@@ -35,7 +35,7 @@ export const PATCH_NOTES = Object.freeze([
     date: '30 nov. 2026',
     title: 'Mondes : départ plus rapide',
     items: [
-      'Un toucher dans un monde rapporte selon le monde : le premier bâtiment coûte toujours 20 touchers, même dans la Nébuleuse.',
+      'Un toucher dans un monde rapporte selon la production du monde, comme à la ferme.',
       'En ouvrant un portail, tu reçois de quoi acheter 5 premiers bâtiments.',
     ],
   },

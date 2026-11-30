@@ -251,7 +251,7 @@ test('nouvelles poules : effets et équilibre', async () => {
   expect(c.settling(moved)).toBe(1)
 })
 
-test('mondes : démarrage rapide même dans la Nébuleuse', async () => {
+test('mondes : départ assuré, touchers à l’échelle de la production', async () => {
   const w = await import('./worlds.js')
   const { WORLDS } = await import('../config/worlds.js')
   let s = { ...c.freshCoop(NOW), eggs: 1e18, grain: 1e6 }
@@ -259,7 +259,9 @@ test('mondes : démarrage rapide même dans la Nébuleuse', async () => {
   for (const world of WORLDS) {
     const first = world.buildings[0]
     expect(s.worlds[world.id].amount >= first.cost * 4).toBe(true)
-    expect(first.cost / w.worldTapValue({ ...s, worlds: { ...s.worlds, [world.id]: { ...s.worlds[world.id], buildings: {} } } }, world.id)).toBe(20)
+    const tap = w.worldTapValue({ ...s, worlds: { ...s.worlds, [world.id]: { ...s.worlds[world.id], buildings: {} } } }, world.id)
+    // a tap is worth 10 s of the first building, like on the farm: taps never beat the buildings by far
+    expect(Math.abs(tap / first.pps - 10) < 1e-9).toBe(true)
   }
 })
 

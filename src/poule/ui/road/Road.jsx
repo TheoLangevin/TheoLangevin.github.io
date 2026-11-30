@@ -1,3 +1,4 @@
+import { PICKUPS } from '../../config/coop.js'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { TIMING } from '../../config/timing.js'
@@ -23,8 +24,9 @@ const henX = (lane) => (lane === 0 ? START_WIDTH / 2 : START_WIDTH + (lane - 1) 
 
 /** The road seen from above: pavement, lanes, finish line, the hen and the traffic. */
 export default function Road() {
-  const { modeId, round, scene, busy, phase, crashId, twin, play } = usePoule(
+  const { modeId, round, scene, busy, phase, crashId, twin, play, pickup } = usePoule(
     useShallow((state) => ({
+      pickup: state.round ? state.pickup : null,
       modeId: state.round?.modeId ?? state.modeId,
       round: state.round,
       scene: state.scene,
@@ -99,6 +101,11 @@ export default function Road() {
         {scene.threat && (
           <div className="road__threat" style={{ left: henX(scene.threat) - LANE_WIDTH / 2, width: LANE_WIDTH }}>
             <Car key={scene.hop} id={-1} {...KILLER_CAR} skin={look.skin} delay={TIMING.crashCarDelay / 1000} />
+          </div>
+        )}
+        {pickup && !pickup.taken && (
+          <div className="road__pickup" style={{ left: henX(pickup.lane) - 18 }} aria-label="Un objet traîne sur la route">
+            {PICKUPS.find((p) => p.id === pickup.kind)?.icon}
           </div>
         )}
         {twin && <Hen x={x - 30} hop={scene.hop} flat={Boolean(scene.deadLane)} look={look} twin />}

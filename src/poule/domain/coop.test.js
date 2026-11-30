@@ -229,7 +229,7 @@ test('déménagement : les poules s’installent, leurs bonus reviennent peu à 
 test('nouvelles poules : effets et équilibre', async () => {
   const w = await import('./worlds.js')
   const { SPECIAL_HENS } = await import('../config/coop.js')
-  expect(SPECIAL_HENS.filter((h) => !h.event).length).toBe(32)
+  expect(SPECIAL_HENS.filter((h) => !h.event && !h.night).length).toBe(32)
   const base = { ...c.freshCoop(NOW), buildings: { perch: 10 }, eggs: 1e9, grain: 1e6 }
   const eq = (ids, levels = 1) => ({ ...base, hens: Object.fromEntries(ids.map((id) => [id, levels])), equipped: ids })
   expect(c.orderReward(eq(['bavarde'])) / c.orderReward(base)).toBe(1.25)
@@ -237,7 +237,7 @@ test('nouvelles poules : effets et équilibre', async () => {
   const pack = c.production(eq(['meneuse', 'cocotte', 'rousse']))
   expect(Math.abs(pack / c.production(base) - 1.09) < 1e-9).toBe(true)
   // the incubator gets dearer as the collection grows
-  const all = { ...base, hens: Object.fromEntries(SPECIAL_HENS.filter((h) => !h.event).map((h) => [h.id, 5])) }
+  const all = { ...base, hens: Object.fromEntries(SPECIAL_HENS.filter((h) => !h.event && !h.night).map((h) => [h.id, 5])) }
   expect(c.hatchCost(all) / c.hatchCost(base) > 15).toBe(true)
   // a full collection at max level stays reasonable: best 3 production hens + collections well under ×4
   const best = { ...all, equipped: ['doree', 'savante', 'meneuse'] }
@@ -251,7 +251,7 @@ test('nouvelles poules : effets et équilibre', async () => {
   expect(c.settling(moved)).toBe(1)
 })
 
-test('mondes : démarrage rapide même dans la Nébuleuse', async () => {
+test('mondes : départ assuré, touchers à l’échelle de la production', async () => {
   const w = await import('./worlds.js')
   const { WORLDS } = await import('../config/worlds.js')
   let s = { ...c.freshCoop(NOW), eggs: 1e18, grain: 1e6 }
@@ -259,7 +259,9 @@ test('mondes : démarrage rapide même dans la Nébuleuse', async () => {
   for (const world of WORLDS) {
     const first = world.buildings[0]
     expect(s.worlds[world.id].amount >= first.cost * 4).toBe(true)
-    expect(first.cost / w.worldTapValue({ ...s, worlds: { ...s.worlds, [world.id]: { ...s.worlds[world.id], buildings: {} } } }, world.id)).toBe(20)
+    const tap = w.worldTapValue({ ...s, worlds: { ...s.worlds, [world.id]: { ...s.worlds[world.id], buildings: {} } } }, world.id)
+    // a tap is worth 10 s of the first building, like on the farm: taps never beat the buildings by far
+    expect(Math.abs(tap / first.pps - 10) < 1e-9).toBe(true)
   }
 })
 
@@ -279,4 +281,59 @@ test('mangeoire : le grain double la production, plafonné à 4 h', async () => 
   const rich = { ...c.freshCoop(NOW), eggs: 1e9 }
   expect(w.openPortal(rich, 'island')).toBe(null)
   expect(w.openPortal({ ...rich, grain: 300 }, 'island').grain).toBe(0)
+})
+
+test('expéditions : la poule part, son bonus s’arrête, elle revient avec son butin', () => {
+  let s = { ...c.freshCoop(NOW), buildings: { perch: 10 }, hens: { fermiere: 3, cocotte: 1 }, equipped: ['fermiere'] }
+  const before = c.production(s)
+  s = c.sendExpedition(s, 'fermiere', 'farm', 'long', NOW)
+  expect(s.equipped).toEqual([])
+  expect(c.production(s) < before).toBe(true)
+  expect(c.equipHen(s, 'fermiere').equipped).toEqual([])
+  expect(c.validCoop(s)).toBe(true)
+  expect(c.claimExpedition(s, 'fermiere', NOW + 3600_000)).toBe(null)
+  const back = c.claimExpedition(s, 'fermiere', NOW + 8 * 3600_000)
+  expect(back.coop.tickets).toBe(2)
+  expect(back.coop.fragments).toBe(1)
+  expect(back.coop.eggs > 0).toBe(true)
+  expect(c.validCoop(back.coop)).toBe(true)
+  const frag = c.hatchFragments({ ...back.coop, fragments: 5 }, 0.1, 0.5)
+  expect(frag.hen.rarity).toBe('legendary')
+  expect(frag.coop.fragments).toBe(0)
+})
+
+test('boss : 3 essais par jour, battu il paie et monte de niveau', () => {
+  let s = { ...c.freshCoop(NOW), buildings: { perch: 10 } }
+  const hp = c.bossToday(s, 'farm', NOW).hp
+  const lost = c.finishBoss(s, 'farm', hp / 2, NOW)
+  expect(lost.won).toBe(false)
+  const won = c.finishBoss(lost.coop, 'farm', hp, NOW)
+  expect(won.won).toBe(true)
+  expect(won.coop.eggs > 0).toBe(true)
+  expect(c.bossToday(won.coop, 'farm', NOW).level).toBe(2)
+  const third = c.finishBoss(won.coop, 'farm', 1, NOW).coop
+  expect(c.finishBoss(third, 'farm', 1e9, NOW)).toBe(null)
+  expect(c.bossToday(third, 'farm', NOW + 86_400_000).left).toBe(3)
+  expect(c.finishBoss(s, 'farm', 1e12, NOW).coop.bosses.farm.level).toBe(2)
+  expect(c.validCoop(third)).toBe(true)
+  expect(c.finishBoss(s, 'island', 1e9, NOW)).toBe(null)
+})
+
+test('fusion : 3 doublons au niveau max donnent une poule étoilée', () => {
+  let s = { ...c.freshCoop(NOW), hens: { cocotte: 5 } }
+  const hen = { id: 'cocotte' }
+  for (let i = 0; i < 3; i++) s = c.receiveHen(s, hen).coop
+  expect(s.dupes.cocotte).toBe(3)
+  const star = c.fuseHen(s, 'cocotte')
+  expect(star.hens.cocotte).toBe(6)
+  expect(c.levelScale(6)).toBe(2.5)
+  expect(c.validCoop(star)).toBe(true)
+  expect(c.fuseHen(star, 'cocotte')).toBe(null)
+})
+
+test('nuit : poules de nuit seulement la nuit, hors du tirage normal', () => {
+  const s = { ...c.freshCoop(NOW), eggs: 1e9 }
+  for (let r = 0; r < 1; r += 0.05) expect(c.drawHen(r, r).night).toBe(undefined)
+  expect(c.hatch(s, 0.5, 0.5, { night: true, rollNight: 0.01 }).hen.night).toBe(true)
+  expect(c.hatch(s, 0.5, 0.5, { night: false, rollNight: 0.01 }).hen.night).toBe(undefined)
 })

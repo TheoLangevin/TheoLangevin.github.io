@@ -694,3 +694,29 @@
   color: #fff;
   font-size: 12px;
 }
+
+/* Starred hens, fusion, night */
+.coop-hencard.is-star {
+  background: linear-gradient(135deg, #fff3c4, #ffd76a);
+  box-shadow: inset 0 0 0 3px #ffc21a, 0 0 12px #ffc21a88;
+  color: #2b1f00;
+}
+.coop-fuse {
+  width: 100%;
+  margin-top: 4px;
+}
+.coop-stage.is-night {
+  background: linear-gradient(#0f1838 0 52%, #2c4a2a 52% 100%);
+  color: #f3efe4;
+}
+.coop-stage.is-night::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 50%;
+  background: radial-gradient(circle at 82% 18%, #fff7cc 0 14px, transparent 16px), radial-gradient(#fff 0 1px, transparent 2px) 0 0 / 34px 34px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.coop-stage.is-night .coop-house {
+  filter: drop-shadow(0 4px 0 #0003) brightness(0.75);
+}

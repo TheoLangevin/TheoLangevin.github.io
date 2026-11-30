@@ -529,3 +529,20 @@
   color: var(--gold);
   font-size: 1.4em;
 }
+
+.road__pickup {
+  position: absolute;
+  top: 58%;
+  z-index: 2;
+  width: 36px;
+  font-size: 28px;
+  text-align: center;
+  filter: drop-shadow(0 3px 0 #0006);
+  animation: pickup-bob 0.9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes pickup-bob {
+  to {
+    transform: translateY(-6px) rotate(8deg);
+  }
+}

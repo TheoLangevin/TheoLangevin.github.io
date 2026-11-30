@@ -24,8 +24,8 @@ import { dailyReward, dailyStatus, dayId, isDayId, tournamentSeed, validDaily, v
 import { talentById } from '../config/talents.js'
 import { freshPass, passStatus, validPass } from '../domain/pass.js'
 import { advanceWorlds } from '../domain/worlds.js'
-import { coopXpBonus, freshCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
-import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP } from '../config/coop.js'
+import { coopXpBonus, production, freshCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
+import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, isNightHour, NIGHT_OFFLINE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP, PICKUP_CHANCE, PICKUPS } from '../config/coop.js'
 import { nextTalentCost, talentEffects, validTalents } from '../domain/talents.js'
 import { activeEvents, isEventActive, xpMultiplier } from '../domain/calendar.js'
 import { BOX_PRICE, collectionStatus, drawBox } from '../domain/collection.js'
@@ -437,6 +437,14 @@ export function createGameService({
           writeJson('duel_tries', { ...all, [duel.id]: { ...mine, tries: mine.tries + 1 } })
           writeJson('duel_round', { id: duel.id, roundId })
         }
+        // Normal rounds may have something lying on a lane (never tokens).
+        writeJson('round_pickup', null)
+        if (!challenge && !duel && rng() < PICKUP_CHANCE) {
+          const lane = 2 + Math.floor(rng() * (Math.min(8, mode.lanes - 1) - 1))
+          let roll = rng()
+          const kind = PICKUPS.find((p) => (roll -= p.weight) < 0) ?? PICKUPS[0]
+          writeJson('round_pickup', { roundId, lane, kind: kind.id, taken: false })
+        }
         return roundId
       })
       current = createRound({ id, mode, betCents, seed, seedHash, outcomes, startedAt })
@@ -451,9 +459,19 @@ export function createGameService({
       if (!current) throw new GameError('no-round', 'Aucune partie en cours')
       const result = advance(current, clock())
       if (result.event === 'crossed') {
-        write(() => store.rounds.update(toUpdate(result.round)))
+        const picked = write(() => {
+          store.rounds.update(toUpdate(result.round))
+          const p = readJson('round_pickup')
+          if (!p || p.roundId !== result.round.id || p.taken || p.lane !== result.round.lane) return null
+          const kind = PICKUPS.find((k) => k.id === p.kind)
+          writeJson('round_pickup', { ...p, taken: true })
+          if (kind.grain) store.settings.set('coop_grain', (Number(store.settings.get('coop_grain', 0)) || 0) + kind.grain)
+          if (kind.seconds) store.settings.set('coop_egg_seconds', (Number(store.settings.get('coop_egg_seconds', 0)) || 0) + kind.seconds)
+          if (kind.xp) store.profile.earn(kind.xp)
+          return kind
+        })
         current = result.round
-        return { ...result, fatalLane: null, progress: null }
+        return { ...result, fatalLane: null, progress: null, pickup: picked }
       }
       const progress = write(() => settle(result.round))
       current = null
@@ -658,16 +676,27 @@ export function createGameService({
       if (boost > 0) store.transaction(() => store.settings.set('coop_boost', 0))
       // Grain earned on the road since the coop was last opened.
       const grain = Number(store.settings.get('coop_grain', 0)) || 0
-      if (grain > 0) store.transaction(() => store.settings.set('coop_grain', 0))
+      const eggSeconds = Number(store.settings.get('coop_egg_seconds', 0)) || 0
+      if (grain > 0 || eggSeconds > 0) {
+        store.transaction(() => {
+          store.settings.set('coop_grain', 0)
+          store.settings.set('coop_egg_seconds', 0)
+        })
+      }
       const boosted = (coop) => {
         let next = boost > 0 ? { ...coop, frenzyUntil: Math.max(coop.frenzyUntil, now) + boost * 1000 } : coop
         if (grain > 0) next = { ...next, grain: next.grain + grain }
+        if (eggSeconds > 0) {
+          const eggs = Math.max(100, production(next) * eggSeconds)
+          next = { ...next, eggs: next.eggs + eggs, total: next.total + eggs, lifetime: next.lifetime + eggs }
+        }
         return next
       }
       if (!stored) return { coop: boosted(rollDay(freshCoop(now), now)), away: null, stamp, boost, grain }
       const seconds = (now - stored.seen) / 1000
       if (!(seconds > ONLINE_GAP)) return { coop: boosted(rollDay({ ...stored, seen: now }, now)), away: null, stamp, boost, grain }
-      const eggs = offlineGain(stored, seconds, now)
+      // Left at night: the farm lays a bit more while away.
+      const eggs = offlineGain(stored, seconds, now, isNightHour(new Date(stored.seen).getHours()) ? NIGHT_OFFLINE : 0)
       const away = advanceWorlds(stored, Math.min(seconds, offlineCap(stored)), offlineShare(stored))
       const grown = { ...away, eggs: stored.eggs + eggs, total: stored.total + eggs, lifetime: stored.lifetime + eggs, seen: now }
       return { coop: boosted(rollDay(refreshCoop(grown).coop, now)), away: { seconds: Math.min(seconds, offlineCap(stored)), eggs }, stamp, boost, grain }
@@ -685,6 +714,12 @@ export function createGameService({
       if (sync) write(() => writeJson('coop', value))
       else store.transaction(() => writeJson('coop', value))
       return true
+    },
+
+    /** What lies on the road in the round in progress: { lane, kind, taken } or null. */
+    pickup() {
+      const p = readJson('round_pickup')
+      return p && current && p.roundId === current.id ? p : null
     },
 
     /** Cooks an omelette from the coop's eggs: the next road round earns more XP. Resolves to { coop, omelettes }. */

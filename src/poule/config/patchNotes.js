@@ -5,6 +5,19 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-11-30-adventures',
+    date: '30 nov. 2026',
+    title: 'Aventures !',
+    items: [
+      '🛣️ Sur la route, un objet traîne parfois sur une voie : sac de grain, panier d’œufs ou étoile d’XP, à ramasser en passant.',
+      '🧭 Expéditions (onglet Aventures) : envoie une poule spéciale 1 h, 4 h ou 8 h ; elle ramène monnaie, tickets et fragments, mais son bonus s’arrête pendant ce temps.',
+      '🧩 5 fragments = un œuf épique ou légendaire assuré.',
+      '⚔️ Boss du jour : un boss par lieu, 60 s pour le battre à coups de touchers, 3 essais par jour ; battu, il paie gros et revient plus fort.',
+      '🌟 Fusion : une poule au niveau 5 + 3 doublons devient étoilée (bonus ×2,5, look doré).',
+      '🌙 La nuit (20 h – 8 h) : la ferme passe en décor nocturne, 3 poules de nuit à attraper, et plus d’œufs quand tu pars la nuit.',
+    ],
+  },
+  {
     id: '2026-11-30-link',
     date: '30 nov. 2026',
     title: 'La route et le Poulailler, main dans la main',
@@ -22,7 +35,7 @@ export const PATCH_NOTES = Object.freeze([
     date: '30 nov. 2026',
     title: 'Mondes : départ plus rapide',
     items: [
-      'Un toucher dans un monde rapporte selon le monde : le premier bâtiment coûte toujours 20 touchers, même dans la Nébuleuse.',
+      'Un toucher dans un monde rapporte selon la production du monde, comme à la ferme.',
       'En ouvrant un portail, tu reçois de quoi acheter 5 premiers bâtiments.',
     ],
   },

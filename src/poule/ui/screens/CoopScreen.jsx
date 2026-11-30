@@ -15,6 +15,10 @@ import {
   CALENDAR,
   MARKET_DAILY_CAP,
   SETTLE_SHARE,
+  STAR_DUPES,
+  FRAGMENTS_FOR_EGG,
+  HEN_MAX_LEVEL as TOP_LEVEL,
+  isNightHour,
   UNLOCKS,
 } from '../../config/coop.js'
 import * as rules from '../../domain/coop.js'
@@ -29,6 +33,7 @@ import CoopYard, { CoopEstate } from '../coop/CoopYard.jsx'
 import { PortalOverlay, WorldBar, WorldView } from '../coop/Worlds.jsx'
 import TapState from '../coop/TapState.jsx'
 import RoadLink from '../coop/RoadLink.jsx'
+import Adventures from '../coop/Adventures.jsx'
 import './coop.css'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -68,6 +73,7 @@ export default function CoopScreen() {
     { id: 'build', label: 'Bâtiments' },
     ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'goals', label: claimable ? 'Objectifs •' : 'Objectifs' }] : []),
     ...PARTS.filter((p) => p.tab && rules.unlocked(coop, p.id)).map((p) => ({ id: p.id, label: p.tab })),
+    ...(rules.unlocked(coop, 'hens') ? [{ id: 'adventures', label: 'Aventures' }] : []),
   ]
   const next = PARTS.find((p) => !rules.unlocked(coop, p.id))
 
@@ -108,6 +114,7 @@ export default function CoopScreen() {
       )}
       {tab === 'build' && <Buildings coop={coop} />}
       {tab === 'goals' && <Goals coop={coop} />}
+      {tab === 'adventures' && <Adventures coop={coop} />}
       {tab === 'upgrades' && <Upgrades coop={coop} />}
       {tab === 'hens' && <Hens coop={coop} />}
       {tab === 'trophies' && <Trophies coop={coop} />}
@@ -149,7 +156,10 @@ function Stage({ coop }) {
   }
 
   return (
-    <section ref={stage} className={`coop-stage coop-decor--${coop.skin.decor}${frenzy ? ' is-frenzy' : ''}`}>
+    <section
+      ref={stage}
+      className={`coop-stage coop-decor--${coop.skin.decor}${frenzy ? ' is-frenzy' : ''}${isNightHour(new Date().getHours()) && coop.skin.decor === 'farm' ? ' is-night' : ''}`}
+    >
       <CoopYard coop={coop} />
       {event && <div className="coop-snow" aria-hidden="true" />}
       <div className="coop-count">
@@ -286,7 +296,8 @@ function Upgrades({ coop }) {
 }
 
 function Hens({ coop }) {
-  const s = useCoop(useShallow((st) => ({ hatch: st.hatch, toggle: st.toggleHen })))
+  const s = useCoop(useShallow((st) => ({ hatch: st.hatch, toggle: st.toggleHen, fuse: st.fuse, fragments: st.hatchFragments })))
+  const away = new Set(coop.expeditions.map((e) => e.hen))
   const cost = rules.hatchCost(coop)
   const slots = rules.henSlots(coop)
   return (
@@ -307,6 +318,17 @@ function Hens({ coop }) {
           <Buy cost={cost} have={coop.eggs} onClick={s.hatch} label="Faire éclore un œuf" />
         )}
       </section>
+      {coop.fragments > 0 && (
+        <section className="card coop-incubator">
+          <div>
+            <b>🧩 Fragments : {coop.fragments}/{FRAGMENTS_FOR_EGG}</b>
+            <small className="muted">Ramenés par les longues expéditions : un œuf sûr d’être épique ou légendaire.</small>
+          </div>
+          <button type="button" className="coop-buy" disabled={coop.fragments < FRAGMENTS_FOR_EGG} onClick={s.fragments}>
+            Faire éclore
+          </button>
+        </section>
+      )}
       <section className="card coop-collections">
         <b>Collections</b>
         <small className="muted">Toutes les poules d’une rareté : un bonus de production pour toujours.</small>
@@ -334,7 +356,9 @@ function Hens({ coop }) {
         n’agissent que sur le poulailler.
       </p>
       <ul className="coop-hens">
-        {SPECIAL_HENS.filter((hen) => !hen.event || coop.hens[hen.id] || rules.activeEvent(Date.now())?.hen === hen.id).map((hen) => {
+        {SPECIAL_HENS.filter(
+          (hen) => (!hen.event || coop.hens[hen.id] || rules.activeEvent(Date.now())?.hen === hen.id) && (!hen.night || coop.hens[hen.id] || isNightHour(new Date().getHours())),
+        ).map((hen) => {
           const level = coop.hens[hen.id]
           const on = coop.equipped.includes(hen.id)
           const rarity = RARITY.get(hen.rarity)
@@ -342,30 +366,40 @@ function Hens({ coop }) {
             <li key={hen.id}>
               <button
                 type="button"
-                className={`coop-hencard${on ? ' is-on' : ''}${level ? '' : ' is-locked'}`}
+                className={`coop-hencard${on ? ' is-on' : ''}${level ? '' : ' is-locked'}${level > TOP_LEVEL ? ' is-star' : ''}`}
                 style={{ '--rarity': rarity.color }}
-                disabled={!level || (!on && coop.equipped.length >= slots)}
+                disabled={!level || away.has(hen.id) || (!on && coop.equipped.length >= slots)}
                 onClick={() => s.toggle(hen.id)}
                 aria-pressed={on}
               >
                 <span className="coop-hencard__icon" aria-hidden="true">{level ? hen.icon : '❔'}</span>
                 <b>{level ? hen.label : '???'}</b>
-                <small style={{ color: rarity.color }}>{hen.event ? 'Événement' : rarity.label}</small>
+                <small style={{ color: rarity.color }}>{hen.event ? 'Événement' : hen.night ? '🌙 Nuit' : rarity.label}</small>
+                {away.has(hen.id) && <small>🧭 En expédition</small>}
                 {level ? (
                   <>
                     <small>
                       {hen.detail}
                       {level > 1 ? ` · ×${rules.henScale(coop, hen.id)}` : ''}
                     </small>
-                    <span className="coop-stars" aria-label={`Niveau ${level}`}>
-                      {'★'.repeat(level)}
-                      {'☆'.repeat(HEN_MAX_LEVEL - level)}
+                    <span className="coop-stars" aria-label={level > TOP_LEVEL ? 'Étoilée' : `Niveau ${level}`}>
+                      {level > TOP_LEVEL ? '🌟 Étoilée' : `${'★'.repeat(level)}${'☆'.repeat(TOP_LEVEL - level)}`}
                     </span>
+                    {level === TOP_LEVEL && (coop.dupes[hen.id] ?? 0) > 0 && (
+                      <small>
+                        Doublons {coop.dupes[hen.id]}/{STAR_DUPES}
+                      </small>
+                    )}
                   </>
                 ) : (
                   <small className="muted">À découvrir</small>
                 )}
               </button>
+              {level === TOP_LEVEL && (coop.dupes[hen.id] ?? 0) >= STAR_DUPES && (
+                <button type="button" className="coop-buy coop-fuse" onClick={() => s.fuse(hen.id)}>
+                  🌟 Fusionner
+                </button>
+              )}
             </li>
           )
         })}

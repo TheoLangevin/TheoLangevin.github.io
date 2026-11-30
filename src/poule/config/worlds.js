@@ -10,8 +10,8 @@ export const WORLD_COST_GROWTH = 1.17
 export const FACTORY_BOOST = 0.05
 /** Farm production bonus per power of ten a world produced in all. */
 export const WORLD_FARM_BONUS = 0.1
-/** What a tap lays in a world: the world's scale (its first building costs 20 taps), plus this share of its production per second. */
-export const WORLD_TAP_SHARE = 0.02
+/** What a tap lays in a world: the world's scale (see worldScale), plus this share of its production per second. */
+export const WORLD_TAP_SHARE = 0.01
 /** Currency given when a portal opens: enough for this many of the world's first building. */
 export const PORTAL_GIFT_FIRST = 5
 
@@ -142,5 +142,10 @@ export const WORLDS = Object.freeze(
 
 export const worldById = (id) => WORLDS.find((world) => world.id === id) ?? null
 
-/** A world's scale: 1 for the island, more for the dearer worlds (its first building costs 20 of it). */
-export const worldScale = (world) => world.buildings[0].cost / 20
+/**
+ * What a bare tap lays in a world: 10 seconds of its first building, like on
+ * the farm (a tap is worth 10 nests a second). Taps help to start, buildings
+ * carry the world.
+ */
+export const WORLD_TAP_SECONDS = 10
+export const worldScale = (world) => world.buildings[0].pps * WORLD_TAP_SECONDS

@@ -1,0 +1,88 @@
+.expedition-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.expedition-form select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+}
+.boss-icon {
+  font-size: 32px;
+}
+.bossfight {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 60%, #5a1d14, #1a0806);
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.bossfight__top {
+  display: flex;
+  justify-content: space-between;
+  font: 400 20px/1.1 var(--display);
+}
+.bossfight__life {
+  height: 16px;
+  border-radius: 8px;
+  background: #ffffff22;
+  overflow: hidden;
+}
+.bossfight__life i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff4b3a, #ffc21a);
+  transition: width 120ms;
+}
+.bossfight__boss {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  font-size: min(48vw, 40dvh);
+  cursor: pointer;
+}
+.bossfight__boss span {
+  display: inline-block;
+  animation: boss-hit 140ms ease-out;
+  filter: drop-shadow(0 10px 0 #0007);
+}
+.bossfight__boss em {
+  position: absolute;
+  top: 40%;
+  font: 400 28px/1 var(--display);
+  font-style: normal;
+  color: #ffc21a;
+  text-shadow: 0 2px 0 #000;
+  animation: coop-float 700ms ease-out forwards;
+  pointer-events: none;
+}
+@keyframes boss-hit {
+  50% {
+    transform: scale(0.92) rotate(-4deg);
+    filter: brightness(1.8);
+  }
+}
+.bossfight__result {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.bossfight__result b {
+  font: 400 34px/1.1 var(--display);
+}

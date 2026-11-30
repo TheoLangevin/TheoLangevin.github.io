@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { GOLDEN_EVERY, GOLDEN_STAYS, RARE_EGG_CHANCE } from '../config/coop.js'
+import { BOSS_SECONDS, GOLDEN_EVERY, GOLDEN_STAYS, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
 import * as worlds from '../domain/worlds.js'
 import { createTapGuard } from '../domain/tapGuard.js'
@@ -12,6 +12,8 @@ import { gameService, pushNotice, usePoule } from './usePoule.js'
 const TICK = 250
 const KEEP = 5_000
 const SYNC = 60_000
+
+const night = () => isNightHour(new Date().getHours())
 
 const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0 }
 
@@ -75,6 +77,8 @@ export const useCoop = create((set, get) => {
     }
     set(patch)
     next = apply(next)
+    const fight = get().fight
+    if (fight && !fight.over && now >= fight.endsAt) get().endFight()
     if (now - runtime.lastSync > SYNC) keep(true)
     else if (now - runtime.lastKeep > KEEP) keep(false)
   }
@@ -133,6 +137,13 @@ export const useCoop = create((set, get) => {
       if (share !== get().tapShare) set({ tapShare: share })
       if (share <= 0) runtime.lastRefused = now
       if (share <= 0) return { laid: 0, lucky: false }
+      const fight = get().fight
+      if (fight && !fight.over) {
+        const hit = rules.bossTapDamage(coop) * share
+        set({ fight: { ...fight, damage: fight.damage + hit } })
+        if (fight.damage + hit >= fight.hp) get().endFight()
+        return { laid: hit, lucky: false, boss: true }
+      }
       const count = 1
       if (coop.world !== 'farm') {
         const next = worlds.tapWorld(coop, coop.world, count, share)
@@ -200,7 +211,7 @@ export const useCoop = create((set, get) => {
     },
 
     hatch() {
-      const result = rules.hatch(get().coop, Math.random(), Math.random())
+      const result = rules.hatch(get().coop, Math.random(), Math.random(), { night: night(), rollNight: Math.random() })
       if (!result) return
       fxBuy()
       apply(result.coop, { sync: true })
@@ -229,7 +240,7 @@ export const useCoop = create((set, get) => {
       const { coop, golden } = get()
       if (!golden) return
       const now = Date.now()
-      const result = rules.caughtGolden(coop, now, Math.random(), Math.random(), Math.random())
+      const result = rules.caughtGolden(coop, now, Math.random(), Math.random(), Math.random(), { night: night() })
       set({ golden: null, frenzyFlash: result.reward === 'frenzy' ? now : get().frenzyFlash })
       usePoule.setState({ fx: { id: now, type: 'win', multiplier: 5 } })
       apply(result.coop, { sync: true })
@@ -311,6 +322,62 @@ export const useCoop = create((set, get) => {
       fxBuy()
       apply(result.coop, { sync: true })
       pushNotice({ kind: 'level', title: `👨‍👩‍👧 Objectif de famille`, detail: `+${result.tickets} ticket${result.tickets > 1 ? 's' : ''} de couveuse` })
+    },
+
+    fight: null,
+
+    startFight(place) {
+      const { coop } = get()
+      const today = rules.bossToday(coop, place, Date.now())
+      if (today.left <= 0 || get().fight) return
+      set({ fight: { place, hp: today.hp, level: today.level, damage: 0, endsAt: Date.now() + BOSS_SECONDS * 1000, over: false } })
+    },
+
+    endFight() {
+      const fight = get().fight
+      if (!fight || fight.over) return
+      const result = rules.finishBoss(get().coop, fight.place, fight.damage, Date.now())
+      set({ fight: { ...fight, over: true, result } })
+      if (!result) return
+      apply(result.coop, { sync: true })
+      usePoule.setState({ fx: { id: Date.now(), type: result.won ? 'win' : 'crash', multiplier: 5 } })
+    },
+
+    closeFight() {
+      set({ fight: null })
+    },
+
+    sendExpedition(hen, place, kind) {
+      const next = rules.sendExpedition(get().coop, hen, place, kind, Date.now())
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+    },
+
+    claimExpedition(hen) {
+      const result = rules.claimExpedition(get().coop, hen, Date.now())
+      if (!result) return
+      usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 3 } })
+      apply(result.coop, { sync: true })
+      const e = result.expedition
+      const extras = [e.tickets && `🎟️ ${e.tickets}`, e.fragments && `🧩 ${e.fragments}`].filter(Boolean).join(' · ')
+      pushNotice({ kind: 'level', title: '🧭 Expédition de retour', detail: `+${eggLabel(e.amount)}${extras ? ` · ${extras}` : ''}` })
+    },
+
+    hatchFragments() {
+      const result = rules.hatchFragments(get().coop, Math.random(), Math.random())
+      if (!result) return
+      usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 8 } })
+      apply(result.coop, { sync: true })
+      hatchedNotice(result, 'Œuf de fragments')
+    },
+
+    fuse(id) {
+      const next = rules.fuseHen(get().coop, id)
+      if (!next) return
+      usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 10 } })
+      apply(next, { sync: true })
+      pushNotice({ kind: 'achievement', title: '🌟 Poule étoilée !', detail: 'Son bonus monte à ×2,5' })
     },
 
     moveHouse() {

@@ -148,6 +148,9 @@ describe('save format', () => {
       team: null,
       coopEggs: 0,
       coopWeek: { week: '', eggs: 0 },
+      coopTrophies: 0,
+      coopWorlds: 0,
+      coopEvent: { id: '', eggs: 0 },
     })
   })
 

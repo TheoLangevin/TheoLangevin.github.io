@@ -720,3 +720,22 @@
 .coop-stage.is-night .coop-house {
   filter: drop-shadow(0 4px 0 #0003) brightness(0.75);
 }
+
+/* Golden farm (coop season top 10), family race, trades */
+.coop-decor--golden-farm {
+  background: linear-gradient(#ffe9a8 0 52%, #e3b23c 52% 100%);
+  color: #2b1f00;
+}
+.family-event {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #ffe08a55, #ff9a3c33);
+}
+.trade__actions {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}

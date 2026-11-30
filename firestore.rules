@@ -16,6 +16,8 @@ rules_version = '2';
 //   teams/{id}           a poulailler (team). Public; members join and leave themselves.
 //   feed/{id}            the public activity feed: big moments, posted by their player.
 //   suggestions/{id}     the idea box: public ideas, votes, and the admin's answers.
+//   coopSeasons/{month}/entries/{uid}, bosses/{day}/entries/{uid}   coop boards
+//   trades/{id}          trades of special hens inside a family
 //
 // Saves are computed in the player's browser, so a determined player can
 // still fake their own numbers; these rules keep the data well formed, private
@@ -145,7 +147,18 @@ service cloud.firestore {
         && week is map && week.keys().hasOnly(['week', 'eggs'])
         && week.week is string && week.week.size() <= 10
         && week.eggs is number && week.eggs >= 0 && week.eggs <= eggs
-        && (eggs == 0 || eggs <= get(/databases/$(database)/documents/users/$(uid)).data.save.coop.lifetime);
+        && (eggs == 0 || eggs <= get(/databases/$(database)/documents/users/$(uid)).data.save.coop.lifetime)
+        && validCoopBadges(data, eggs);
+    }
+
+    // Public badges of the coop and the family event's eggs.
+    function validCoopBadges(data, eggs) {
+      let event = data.get('coopEvent', { 'id': '', 'eggs': 0 });
+      return data.get('coopTrophies', 0) is int && data.get('coopTrophies', 0) >= 0 && data.get('coopTrophies', 0) <= 400
+        && data.get('coopWorlds', 0) is int && data.get('coopWorlds', 0) >= 0 && data.get('coopWorlds', 0) <= 5
+        && event is map && event.keys().hasOnly(['id', 'eggs'])
+        && event.id is string && event.id.size() <= 10
+        && event.eggs is number && event.eggs >= 0 && event.eggs <= eggs;
     }
 
     match /leaderboard/{uid} {
@@ -153,7 +166,7 @@ service cloud.firestore {
 
       // The experience and tokens shown cannot exceed the player's own save.
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['pseudo', 'look', 'title', 'level', 'xp', 'tokens', 'lp', 'division', 'bestMultiplier', 'bestLanes', 'team', 'coopEggs', 'coopWeek', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['pseudo', 'look', 'title', 'level', 'xp', 'tokens', 'lp', 'division', 'bestMultiplier', 'bestLanes', 'team', 'coopEggs', 'coopWeek', 'coopTrophies', 'coopWorlds', 'coopEvent', 'updatedAt'])
         && (request.resource.data.get('team', null) == null
           || request.auth.uid in get(/databases/$(database)/documents/teams/$(request.resource.data.team)).data.members)
         && request.resource.data.lp is int && request.resource.data.lp >= 0
@@ -272,6 +285,67 @@ service cloud.firestore {
 
       // The last member leaving deletes it.
       allow delete: if signedIn() && resource.data.members == [request.auth.uid];
+    }
+
+    // Coop season: eggs laid in the month, no more than the player's saved coop.
+    match /coopSeasons/{month}/entries/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && month.matches('^[0-9]{4}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['pseudo', 'eggs', 'updatedAt'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.eggs is number && request.resource.data.eggs >= 0
+        && request.resource.data.eggs <= get(/databases/$(database)/documents/users/$(uid)).data.save.coop.lifetime
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
+    }
+
+    // The day's bosses: up to 150 points a place, six places.
+    match /bosses/{day}/entries/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['pseudo', 'score', 'updatedAt'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 1000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
+    }
+
+    // Trades of special hens between members of a family: the giver offers,
+    // the receiver accepts or declines, the giver may cancel while it is open.
+    function familyOf(team) {
+      return get(/databases/$(database)/documents/teams/$(team)).data.members;
+    }
+
+    match /trades/{id} {
+      allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'fromPseudo', 'to', 'toPseudo', 'team', 'give', 'want', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && ownsPseudo(request.resource.data.fromPseudo)
+        && request.resource.data.toPseudo is string && request.resource.data.toPseudo.size() <= 20
+        && request.resource.data.team is string
+        && request.auth.uid in familyOf(request.resource.data.team)
+        && request.resource.data.to in familyOf(request.resource.data.team)
+        && request.resource.data.give is string && request.resource.data.give.size() <= 20
+        && (request.resource.data.want == null || (request.resource.data.want is string && request.resource.data.want.size() <= 20))
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && resource.data.status == 'open'
+        && ((resource.data.to == request.auth.uid && request.resource.data.status in ['accepted', 'declined'])
+          || (resource.data.from == request.auth.uid && request.resource.data.status == 'cancelled'));
+
+      allow delete: if signedIn()
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid)
+        && resource.data.status != 'open';
     }
 
     // The idea box: public; a player with a pseudo posts up to 3 ideas a day

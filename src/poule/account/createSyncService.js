@@ -1,5 +1,7 @@
-import { weekOf } from '../domain/coop.js'
+import { familyEventOf, monthOf, weekOf } from '../domain/coop.js'
 import {
+  bossEntry,
+  coopSeasonEntry,
   decideSync,
   describeSave,
   isPristine,
@@ -68,6 +70,12 @@ export function createSyncService({
       seasonEntry(save, pseudo, now()),
       dailyEntry(save, pseudo, now()),
     )
+    // The coop's boards are extras: a refusal there must not stop the rest.
+    try {
+      await cloud.publishCoop(uid, coopSeasonEntry(save, pseudo, now()), bossEntry(save, pseudo, now()))
+    } catch (error) {
+      console.warn('[poule] coop boards refused:', error)
+    }
   }
 
   async function upload(expectedRev) {
@@ -429,7 +437,16 @@ export function createSyncService({
         .sort((a, b) => b.lp - a.lp)
       const mine = uid ? (board.find((team) => team.members.includes(uid)) ?? null) : null
       if (uid && (mine?.id ?? null) !== game.exportSave().team) game.setTeam(mine?.id ?? null)
-      return { teams: board, mine }
+      // The family event of this month: each family's eggs, and all of them together.
+      const event = familyEventOf(now().getTime())
+      const eventEggs = new Map(lines.map((line) => [line.uid, line.coopEvent?.id === event.id ? (line.coopEvent.eggs ?? 0) : 0]))
+      const ranking = board
+        .map((team) => ({ id: team.id, name: team.name, eggs: team.members.reduce((sum, member) => sum + (eventEggs.get(member) ?? 0), 0) }))
+        .filter((team) => team.eggs > 0)
+        .sort((a, b) => b.eggs - a.eggs)
+      const total = ranking.reduce((sum, team) => sum + team.eggs, 0)
+      const rank = mine ? ranking.findIndex((team) => team.id === mine.id) + 1 : 0
+      return { teams: board, mine, event: { ...event, ranking, total, rank } }
     },
 
     async createTeam(name) {
@@ -464,6 +481,23 @@ export function createSyncService({
     },
 
     feed: (size) => cloud.feed(size),
+
+    /** Coop boards: this month's season, today's bosses; and the player's rank in a month. */
+    coopSeasonBoard: (size) => cloud.coopSeasonBoard(monthOf(now().getTime()), size),
+    coopSeasonRank: (month) => (uid ? cloud.coopSeasonRank(month, uid) : Promise.resolve(null)),
+    bossBoard: (size) => cloud.bossBoard(now().toISOString().slice(0, 10), size),
+
+    /** Trades of special hens inside the family. */
+    async offerTrade({ to, toPseudo, give, want }) {
+      const team = game.exportSave().team
+      if (!uid || !pseudo || !team) throw new Error('no-family')
+      const id = `${uid}_${now().getTime().toString(36)}`
+      await cloud.createTrade(id, { from: uid, fromPseudo: pseudo, to, toPseudo, team, give, want: want ?? null, status: 'open' })
+      return id
+    },
+    trades: () => (uid ? cloud.tradesOf(uid) : Promise.resolve([])),
+    answerTrade: (id, status) => cloud.setTradeStatus(id, status),
+    deleteTrade: (id) => cloud.deleteTrade(id),
 
     /** The idea box: anyone reads; a player with a pseudo posts up to 3 ideas a day and votes once per idea. */
     suggestions: (size) => cloud.suggestions(size),

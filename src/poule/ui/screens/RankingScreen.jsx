@@ -28,6 +28,8 @@ const BOARDS = [
   { id: 'xp', label: 'Niveau' },
   { id: 'bestMultiplier', label: 'Record' },
   { id: 'coopEggs', label: 'Poulailler' },
+  { id: 'coopSeason', label: 'Saison Poulailler' },
+  { id: 'boss', label: 'Boss du jour' },
 ]
 
 const valueOf = (kind, entry) => {
@@ -37,6 +39,8 @@ const valueOf = (kind, entry) => {
   if (kind === 'tokens') return tokens(entry.tokens ?? 0)
   if (kind === 'xp') return `Niv. ${count(entry.level)}`
   if (kind === 'coopEggs') return `${eggs(entry.coopEggs ?? 0)} œufs`
+  if (kind === 'coopSeason') return `${eggs(entry.eggs ?? 0)} œufs`
+  if (kind === 'boss') return `${count(entry.score ?? 0)} pts`
   return multiplierLabel(entry.bestMultiplier ?? 0)
 }
 

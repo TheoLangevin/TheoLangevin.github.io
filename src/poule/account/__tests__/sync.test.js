@@ -7,7 +7,8 @@ import { createGameService } from '../../services/gameService.js'
 
 /** A game already in the current big season (the app calls startSeason when it opens). */
 const startedGame = (options) => {
-  const game = createGameService(options)
+  // No random pickup on the road unless a test asks for one (they add XP and grain).
+  const game = createGameService({ rng: () => 0.99, ...options })
   game.startSeason()
   return game
 }

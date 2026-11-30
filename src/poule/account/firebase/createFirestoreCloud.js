@@ -177,6 +177,42 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
       await addDoc(collection(db, 'feed'), item)
     },
 
+    /** This month's coop season line and today's boss line (each may be null). */
+    async publishCoop(uid, season, boss) {
+      const batch = writeBatch(db)
+      if (season) batch.set(doc(db, 'coopSeasons', season.month, 'entries', uid), { pseudo: season.pseudo, eggs: season.eggs, updatedAt: serverTimestamp() })
+      if (boss) batch.set(doc(db, 'bosses', boss.day, 'entries', uid), { pseudo: boss.pseudo, score: boss.score, updatedAt: serverTimestamp() })
+      await batch.commit()
+    },
+    async coopSeasonBoard(month, size = 20) {
+      return rows(await getDocs(query(collection(db, 'coopSeasons', month, 'entries'), orderBy('eggs', 'desc'), limit(size))))
+    },
+    async coopSeasonRank(month, uid) {
+      const mine = await getDoc(doc(db, 'coopSeasons', month, 'entries', uid))
+      if (!mine.exists()) return null
+      const above = await getCountFromServer(query(collection(db, 'coopSeasons', month, 'entries'), where('eggs', '>', mine.data().eggs)))
+      return above.data().count + 1
+    },
+    async bossBoard(day, size = 20) {
+      return rows(await getDocs(query(collection(db, 'bosses', day, 'entries'), orderBy('score', 'desc'), limit(size))))
+    },
+    async createTrade(id, trade) {
+      await setDoc(doc(db, 'trades', id), { ...trade, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+    },
+    async tradesOf(uid) {
+      const [sent, received] = await Promise.all([
+        getDocs(query(collection(db, 'trades'), where('from', '==', uid), limit(50))),
+        getDocs(query(collection(db, 'trades'), where('to', '==', uid), limit(50))),
+      ])
+      return [...sent.docs, ...received.docs].map((entry) => ({ ...entry.data(), id: entry.id, createdAt: entry.data().createdAt?.toMillis?.() ?? 0 }))
+    },
+    async setTradeStatus(id, status) {
+      await updateDoc(doc(db, 'trades', id), { status, updatedAt: serverTimestamp() })
+    },
+    async deleteTrade(id) {
+      await deleteDoc(doc(db, 'trades', id))
+    },
+
     /** The idea box, newest first (public). */
     async suggestions(size = 50) {
       const snap = await getDocs(query(collection(db, 'suggestions'), orderBy('createdAt', 'desc'), limit(size)))

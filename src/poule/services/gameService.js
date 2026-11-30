@@ -234,9 +234,14 @@ export function createGameService({
     const omelette = Boolean(coop) && omelettes() > 0
     if (omelette) store.settings.set('omelettes', omelettes() - 1)
     const coopXp = 1 + coopXpBonus(coop) + (omelette ? OMELETTE_XP : 0)
-    const xp = Math.round(
-      xpFor(round) * (doubled ? 2 : 1) * xpMultiplier(round.mode.id, new Date(round.startedAt)) * effects.xp * coopXp,
-    )
+    // A star picked up on the road adds its XP to the round's.
+    const picked = readJson('round_pickup')
+    const pickupXp =
+      picked && picked.roundId === round.id && picked.taken ? (PICKUPS.find((p) => p.id === picked.kind)?.xp ?? 0) : 0
+    const xp =
+      Math.round(
+        xpFor(round) * (doubled ? 2 : 1) * xpMultiplier(round.mode.id, new Date(round.startedAt)) * effects.xp * coopXp,
+      ) + pickupXp
     const talentCents =
       round.status === ROUND_STATUS.won
         ? Math.round(round.payoutCents * effects.payout)
@@ -467,7 +472,6 @@ export function createGameService({
           writeJson('round_pickup', { ...p, taken: true })
           if (kind.grain) store.settings.set('coop_grain', (Number(store.settings.get('coop_grain', 0)) || 0) + kind.grain)
           if (kind.seconds) store.settings.set('coop_egg_seconds', (Number(store.settings.get('coop_egg_seconds', 0)) || 0) + kind.seconds)
-          if (kind.xp) store.profile.earn(kind.xp)
           return kind
         })
         current = result.round

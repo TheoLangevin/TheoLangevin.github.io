@@ -366,3 +366,18 @@
 .gain--down {
   color: #e8392c;
 }
+
+.player__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+}
+.player__badges span {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 800;
+}

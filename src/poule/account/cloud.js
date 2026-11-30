@@ -63,6 +63,9 @@ export function createMemoryCloud() {
   const teams = new Map()
   const feedItems = []
   const ideas = new Map()
+  const coopSeasons = new Map()
+  const bossDays = new Map()
+  const trades = new Map()
   let nextTeam = 1
   let nextDuel = 1
   const copy = (value) => structuredClone(value)
@@ -179,6 +182,42 @@ export function createMemoryCloud() {
     },
     async postFeed(item) {
       feedItems.push(copy(item))
+    },
+    async publishCoop(uid, season, boss) {
+      if (season) {
+        if (!coopSeasons.has(season.month)) coopSeasons.set(season.month, new Map())
+        coopSeasons.get(season.month).set(uid, { pseudo: season.pseudo, eggs: season.eggs })
+      }
+      if (boss) {
+        if (!bossDays.has(boss.day)) bossDays.set(boss.day, new Map())
+        bossDays.get(boss.day).set(uid, { pseudo: boss.pseudo, score: boss.score })
+      }
+    },
+    async coopSeasonBoard(month, size = 20) {
+      return [...(coopSeasons.get(month) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.eggs - a.eggs).slice(0, size)
+    },
+    async coopSeasonRank(month, uid) {
+      const all = coopSeasons.get(month) ?? new Map()
+      const mine = all.get(uid)
+      if (!mine) return null
+      return [...all.values()].filter((l) => l.eggs > mine.eggs).length + 1
+    },
+    async bossBoard(day, size = 20) {
+      return [...(bossDays.get(day) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.score - a.score).slice(0, size)
+    },
+    async createTrade(id, trade) {
+      trades.set(id, { ...copy(trade), createdAt: Date.now(), updatedAt: Date.now() })
+    },
+    async tradesOf(uid) {
+      return [...trades.entries()].filter(([, t]) => t.from === uid || t.to === uid).map(([id, t]) => ({ ...copy(t), id }))
+    },
+    async setTradeStatus(id, status) {
+      const t = trades.get(id)
+      if (!t || t.status !== 'open') throw new Error('trade-closed')
+      t.status = status
+    },
+    async deleteTrade(id) {
+      trades.delete(id)
     },
     async suggestions(size = 50) {
       return [...ideas.entries()].map(([id, idea]) => ({ ...copy(idea), id })).sort((a, b) => b.createdAt - a.createdAt).slice(0, size)

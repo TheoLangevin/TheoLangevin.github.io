@@ -337,3 +337,54 @@ test('nuit : poules de nuit seulement la nuit, hors du tirage normal', () => {
   expect(c.hatch(s, 0.5, 0.5, { night: true, rollNight: 0.01 }).hen.night).toBe(true)
   expect(c.hatch(s, 0.5, 0.5, { night: false, rollNight: 0.01 }).hen.night).toBe(undefined)
 })
+
+test('échanges : la poule offerte est mise de côté, puis revient ou est échangée', () => {
+  const a0 = { ...c.freshCoop(NOW), hens: { cocotte: 1, rousse: 2 }, equipped: ['cocotte'] }
+  const b0 = { ...c.freshCoop(NOW), hens: { disco: 1 } }
+  const a1 = c.offerTrade(a0, 't1', 'cocotte')
+  expect(a1.hens.cocotte).toBe(undefined)
+  expect(a1.equipped).toEqual([])
+  expect(c.validCoop(a1)).toBe(true)
+  const trade = { id: 't1', give: 'cocotte', want: 'disco', status: 'open' }
+  expect(c.acceptTrade({ ...b0, hens: {} }, trade)).toBe(null)
+  const b1 = c.acceptTrade(b0, trade)
+  expect(b1.hens).toEqual({ cocotte: 1 })
+  const a2 = c.settleTrade(a1, { ...trade, status: 'accepted' })
+  expect(a2.hens.disco).toBe(1)
+  expect(c.settleTrade(a2, { ...trade, status: 'accepted' })).toBe(null)
+  const back = c.settleTrade(c.offerTrade(a0, 't2', 'rousse'), { id: 't2', give: 'rousse', want: null, status: 'declined' })
+  expect(back.hens.rousse).toBe(2)
+  expect(c.validCoop(back)).toBe(true)
+})
+
+test('saison et course des familles', () => {
+  const dec5 = Date.UTC(2026, 11, 5, 12)
+  const ev = c.familyEventOf(dec5)
+  expect(ev.active).toBe(true)
+  expect(new Date(ev.from).getUTCDay()).toBe(6)
+  let s = c.rollDay({ ...c.freshCoop(dec5), lifetime: 100 }, dec5)
+  expect(s.event.id).toBe('2026-12')
+  s = { ...s, lifetime: 600 }
+  expect(c.eventEggs(s, '2026-12')).toBe(500)
+  const r = c.claimFamilyEvent(s, '2026-12', { rank: 1, total: 2e15 })
+  expect(r.tickets).toBe(15)
+  expect(r.fragments).toBe(1)
+  expect(c.claimFamilyEvent(r.coop, '2026-12', { rank: 1, total: 2e15 })).toBe(null)
+  expect(c.monthEggs(s, dec5)).toBe(500)
+  const won = c.claimSeason(s, '2026-11', 3)
+  expect(won.skins.includes('golden-farm')).toBe(true)
+  expect(c.claimSeason(won, '2026-11', 3)).toBe(null)
+  expect(c.claimSeason(s, '2026-11', 11)).toBe(null)
+  expect(c.validCoop(won)).toBe(true)
+  expect(c.buySkin({ ...s, eggs: 1e20 }, 'golden-farm')).toEqual({ ...s, eggs: 1e20 })
+})
+
+test('score des boss du jour', () => {
+  let s = { ...c.freshCoop(NOW), buildings: { perch: 10 } }
+  const hp = c.bossToday(s, 'farm', NOW).hp
+  s = c.finishBoss(s, 'farm', hp / 2, NOW).coop
+  expect(c.bossScore(s, NOW)).toBe(50)
+  s = c.finishBoss(s, 'farm', hp, NOW).coop
+  expect(c.bossScore(s, NOW)).toBe(150)
+  expect(c.bossScore(s, NOW + 86_400_000)).toBe(0)
+})

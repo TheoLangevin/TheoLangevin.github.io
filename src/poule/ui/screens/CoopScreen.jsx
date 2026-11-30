@@ -14,6 +14,7 @@ import {
   FEATHER_BONUS,
   CALENDAR,
   MARKET_DAILY_CAP,
+  FAMILY_EVENT_GOAL,
   SETTLE_SHARE,
   STAR_DUPES,
   FRAGMENTS_FOR_EGG,
@@ -34,6 +35,7 @@ import { PortalOverlay, WorldBar, WorldView } from '../coop/Worlds.jsx'
 import TapState from '../coop/TapState.jsx'
 import RoadLink from '../coop/RoadLink.jsx'
 import Adventures from '../coop/Adventures.jsx'
+import Trades from '../coop/Trades.jsx'
 import './coop.css'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -329,6 +331,7 @@ function Hens({ coop }) {
           </button>
         </section>
       )}
+      <Trades coop={coop} />
       <section className="card coop-collections">
         <b>Collections</b>
         <small className="muted">Toutes les poules d’une rareté : un bonus de production pour toujours.</small>
@@ -493,7 +496,10 @@ function Skins({ coop }) {
       <h2 className="section-title">{title}</h2>
       <ul className="coop-list">
         {COOP_SKINS.filter(
-          (skin) => skin.kind === kind && (!skin.event || coop.skins.includes(skin.id) || rules.activeEvent(Date.now())?.id === skin.event),
+          (skin) =>
+            skin.kind === kind &&
+            (!skin.event || coop.skins.includes(skin.id) || rules.activeEvent(Date.now())?.id === skin.event) &&
+            (!skin.season || coop.skins.includes(skin.id)),
         ).map((skin) => {
           const has = coop.skins.includes(skin.id)
           const worn = coop.skin[kind] === skin.id
@@ -672,9 +678,15 @@ function Goals({ coop }) {
 }
 
 function Family({ coop, claim }) {
-  const { signedIn, mine, loadTeams } = useAccount(
-    useShallow((st) => ({ signedIn: st.status === 'signedIn' && Boolean(st.pseudo), mine: st.teams?.mine ?? null, loadTeams: st.loadTeams })),
+  const { signedIn, mine, loadTeams, event } = useAccount(
+    useShallow((st) => ({
+      signedIn: st.status === 'signedIn' && Boolean(st.pseudo),
+      mine: st.teams?.mine ?? null,
+      loadTeams: st.loadTeams,
+      event: st.teams?.event ?? null,
+    })),
   )
+  const claimEvent = useCoop((st) => st.claimFamilyEvent)
   useEffect(() => {
     if (signedIn) loadTeams()
   }, [signedIn, loadTeams])
@@ -692,6 +704,7 @@ function Family({ coop, claim }) {
           <p className="muted">
             {mine.name} · {eggs(total)} œufs pondus ensemble cette semaine (mis à jour à chaque synchronisation).
           </p>
+          {event && <FamilyEvent coop={coop} event={event} claim={claimEvent} />}
           <ul className="coop-list">
             {rules.familySteps(coop, total).map((step) => (
               <li key={step.index} className="coop-row">
@@ -715,6 +728,43 @@ function Family({ coop, claim }) {
         </>
       )}
     </section>
+  )
+}
+
+/** The family race: first weekend of the month, families' eggs add up toward a shared gauge. */
+function FamilyEvent({ coop, event, claim }) {
+  const now = Date.now()
+  const fmt = (ms) => new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const claimed = coop.claims.includes(`event:${event.id}`)
+  const mine = rules.eventEggs(coop, event.id)
+  return (
+    <div className="family-event">
+      <b>🏁 Course des familles</b>
+      {!event.active && !event.over && (
+        <small className="muted">
+          Le {fmt(event.from)} et le lendemain : les œufs de toutes les familles remplissent une jauge commune, et les 3
+          meilleures familles gagnent des tickets.
+        </small>
+      )}
+      {(event.active || event.over) && (
+        <>
+          <small className="muted">
+            {event.active ? `En cours jusqu’à ${fmt(event.to)} minuit (UTC)` : 'Terminée'} · toutes les familles : {eggs(event.total)} /{' '}
+            {eggs(FAMILY_EVENT_GOAL)}
+          </small>
+          <i className="coop-progress" style={{ '--ratio': Math.min(1, event.total / FAMILY_EVENT_GOAL) }} />
+          <small>
+            {event.rank ? `Ta famille est ${event.rank}ᵉ` : 'Ta famille n’a pas encore pondu'} · toi : {eggs(mine)} œufs
+          </small>
+          {event.over && (
+            <button type="button" className="coop-buy" disabled={claimed || mine <= 0} onClick={claim}>
+              {claimed ? 'Récompense reçue' : mine <= 0 ? 'Pas de participation' : 'Récupérer la récompense'}
+            </button>
+          )}
+        </>
+      )}
+      {now < event.from && null}
+    </div>
   )
 }
 

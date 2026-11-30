@@ -332,3 +332,24 @@ export const BOOST_CAP = 120
 export const COOP_EVENTS = Object.freeze([
   { id: 'noel', label: 'Noël à la ferme', from: '2026-12-01', to: '2026-12-31', hen: 'neige', decor: 'snow' },
 ])
+
+/* ---------- The road and the coop feed each other ---------- */
+
+/** Grain earned per lane crossed on the road (outside challenge, tournament, duel), by mode; doubled when cashed out. */
+export const GRAIN_PER_LANE = Object.freeze({ easy: 1, medium: 1.5, hard: 2, hardcore: 3, night: 2, mystery: 1.5 })
+/** Feeding the hens: this much grain doubles production (farm and worlds) for FED_MINUTES, up to FED_CAP_HOURS ahead. */
+export const FEED_COST = 50
+export const FED_MULTIPLIER = 2
+export const FED_MINUTES = 15
+export const FED_CAP_HOURS = 4
+/** Grain a portal asks for, besides eggs, world by world. */
+export const PORTAL_GRAIN = Object.freeze({ island: 300, pole: 800, desert: 1500, city: 3000, nebula: 6000 })
+
+/** Omelettes: cooked from eggs in the coop, each gives the next road round this XP bonus. */
+export const OMELETTE_XP = 0.5
+export const OMELETTE_MAX = 10
+export const OMELETTE_SECONDS = 1200
+export const OMELETTE_FLOOR = 1000
+/** Each coop trophy gives this XP bonus on the road, up to the cap. */
+export const TROPHY_XP = 0.005
+export const TROPHY_XP_CAP = 0.25

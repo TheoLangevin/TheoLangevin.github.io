@@ -5,6 +5,28 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-11-30-link',
+    date: '30 nov. 2026',
+    title: 'La route et le Poulailler, main dans la main',
+    items: [
+      '🌾 Chaque voie traversée rapporte du grain (plus en Difficile et Hardcore, ×2 quand tu encaisses).',
+      'Au Poulailler, la mangeoire : 50 grains = production ×2 pendant 15 min (jusqu’à 4 h), à la ferme et dans les mondes.',
+      'Les portails des mondes demandent aussi du grain.',
+      '🍳 Cuisine des omelettes avec tes œufs : chacune donne +50 % d’XP à ta prochaine partie (10 en réserve).',
+      'Tes trophées du Poulailler donnent jusqu’à +25 % d’XP sur la route.',
+      'Le défi du jour, le tournoi et les duels restent à égalité : rien de tout ça n’y compte.',
+    ],
+  },
+  {
+    id: '2026-11-30-worlds-start',
+    date: '30 nov. 2026',
+    title: 'Mondes : départ plus rapide',
+    items: [
+      'Un toucher dans un monde rapporte selon le monde : le premier bâtiment coûte toujours 20 touchers, même dans la Nébuleuse.',
+      'En ouvrant un portail, tu reçois de quoi acheter 5 premiers bâtiments.',
+    ],
+  },
+  {
     id: '2026-11-27-fair',
     date: '27 nov. 2026',
     title: 'Poulailler sans bots',

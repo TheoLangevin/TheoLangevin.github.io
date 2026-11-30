@@ -111,7 +111,10 @@ export const usePoule = create((set, get) => {
   const xpDetail = (progress) =>
     (progress.doubled
       ? `+${progress.xp} XP (×2) · +${tokens(progress.bonusCents)} jetons de bonus`
-      : `+${progress.xp} XP`) + (progress.talentCents ? ` · talents +${tokens(progress.talentCents)} jetons` : '')
+      : `+${progress.xp} XP`) +
+    (progress.omelette ? ' 🍳' : '') +
+    (progress.talentCents ? ` · talents +${tokens(progress.talentCents)} jetons` : '') +
+    (progress.grain ? ` · 🌾 +${progress.grain}` : '')
 
   /** After a try of the daily challenge: how it went, and back to normal play when no try is left. */
   function afterDaily(progress) {

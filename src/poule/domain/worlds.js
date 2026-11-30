@@ -1,18 +1,22 @@
-import { FEATHER_BONUS, MILESTONES } from '../config/coop.js'
+import { FEATHER_BONUS, MILESTONES, PORTAL_GRAIN } from '../config/coop.js'
 import {
   FACTORY_BOOST,
-  PORTAL_GIFT,
+  PORTAL_GIFT_FIRST,
   WORLD_COST_GROWTH,
   WORLD_FARM_BONUS,
   WORLD_TAP_SHARE,
   WORLDS,
   worldById,
+  worldScale,
 } from '../config/worlds.js'
 import { worldHenBonus } from './coop.js'
 
 /** Pure rules of the worlds beyond the farm. `coop.worlds` maps an opened world to { amount, lifetime, buildings }. */
 
-const freshWorld = () => ({ amount: PORTAL_GIFT, lifetime: PORTAL_GIFT, buildings: {} })
+const freshWorld = (world) => {
+  const gift = world.buildings[0].cost * PORTAL_GIFT_FIRST
+  return { amount: gift, lifetime: gift, buildings: {} }
+}
 
 export const isOpen = (coop, id) => Boolean(coop.worlds?.[id])
 
@@ -37,8 +41,9 @@ export function openPortal(coop, id) {
   const index = WORLDS.findIndex((world) => world.id === id)
   if (index < 0 || isOpen(coop, id) || (index > 0 && !isOpen(coop, WORLDS[index - 1].id))) return null
   const cost = WORLDS[index].portal
-  if (coop.eggs < cost) return null
-  return { ...coop, eggs: coop.eggs - cost, worlds: { ...coop.worlds, [id]: freshWorld() } }
+  const grain = PORTAL_GRAIN[id] ?? 0
+  if (coop.eggs < cost || coop.grain < grain) return null
+  return { ...coop, eggs: coop.eggs - cost, grain: coop.grain - grain, worlds: { ...coop.worlds, [id]: freshWorld(WORLDS[index]) } }
 }
 
 export const worldOwned = (coop, id, bid) => coop.worlds[id]?.buildings[bid] ?? 0
@@ -63,7 +68,7 @@ export function worldBuildingPps(coop, id, building) {
 export const worldPps = (coop, id) =>
   isOpen(coop, id) ? worldById(id).buildings.reduce((acc, b) => acc + worldBuildingPps(coop, id, b), 0) : 0
 
-export const worldTapValue = (coop, id) => 1 + worldPps(coop, id) * WORLD_TAP_SHARE
+export const worldTapValue = (coop, id) => worldScale(worldById(id)) + worldPps(coop, id) * WORLD_TAP_SHARE
 
 const add = (coop, id, amount) => {
   const w = coop.worlds[id]

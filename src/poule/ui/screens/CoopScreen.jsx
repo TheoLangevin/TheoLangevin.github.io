@@ -28,6 +28,7 @@ import Mannequin from '../road/Mannequin.jsx'
 import CoopYard, { CoopEstate } from '../coop/CoopYard.jsx'
 import { PortalOverlay, WorldBar, WorldView } from '../coop/Worlds.jsx'
 import TapState from '../coop/TapState.jsx'
+import RoadLink from '../coop/RoadLink.jsx'
 import './coop.css'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -75,6 +76,7 @@ export default function CoopScreen() {
       <main className="screen screen--coop">
         <WorldBar coop={coop} />
         <WorldView coop={coop} />
+        <RoadLink coop={coop} />
         <PortalOverlay />
         <Away />
       </main>
@@ -85,6 +87,7 @@ export default function CoopScreen() {
     <main className="screen screen--coop">
       <WorldBar coop={coop} />
       <Stage coop={coop} />
+      {(rules.unlocked(coop, 'upgrades') || coop.grain > 0) && <RoadLink coop={coop} />}
       {Object.keys(coop.buildings).length > 0 && <CoopEstate coop={coop} />}
       {next && (
         <div className="coop-next" aria-label="Prochaine nouveauté">
@@ -154,10 +157,11 @@ function Stage({ coop }) {
         <small>{pps > 0 ? `${eggs(pps)} par seconde` : 'Touche la poule pour pondre !'}</small>
         {event && <span className="coop-event">🎄 {event.label}</span>}
         <TapState share={tapShare} />
+        {rules.isFed(coop, now) && <span className="coop-fed">🌾 Nourries ×2</span>}
         {rules.settling(coop) < 1 && (
           <span className="coop-settle">🚚 Les poules s’installent : {Math.floor(rules.settling(coop) * 100)} %</span>
         )}
-        {frenzy && <span className="coop-frenzy">Frénésie ×7 · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
+        {frenzy && <span className="coop-frenzy">Frénésie ×3 · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
       </div>
       <button
         type="button"

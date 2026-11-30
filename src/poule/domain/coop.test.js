@@ -177,7 +177,7 @@ test('une ancienne sauvegarde du poulailler est mise à niveau', () => {
 
 test('mondes : portail, monnaie, usine, bonus pour la ferme, hors ligne', async () => {
   const w = await import('./worlds.js')
-  let s = { ...c.freshCoop(NOW), eggs: 1e9, buildings: { perch: 10 } }
+  let s = { ...c.freshCoop(NOW), eggs: 1e9, grain: 300, buildings: { perch: 10 } }
   expect(w.openPortal(s, 'pole')).toBe(null)
   s = w.openPortal(s, 'island')
   expect(s.eggs).toBe(5e8)
@@ -205,7 +205,7 @@ test('une vraie session reste toujours sauvegardable (ticks fractionnaires, acha
     s = c.tick(s, 0.25 + (step % 7) * 0.013, now)
     s = c.tap(s, 1 + (step % 3), now, [0.5])
     if (step % 10 === 0) for (const id of ['nest', 'straw', 'perch', 'waterer']) s = c.buyBuildings(s, id, 'max')
-    if (step === 2000) s = { ...s, eggs: s.eggs + 2e9, lifetime: s.lifetime + 9e9, total: s.total + 9e9 }
+    if (step === 2000) s = { ...s, grain: 300, eggs: s.eggs + 2e9, lifetime: s.lifetime + 9e9, total: s.total + 9e9 }
     if (step === 2001) s = w.openPortal(s, 'island') ?? s
     if (step === 2500) s = c.moveHouse(s).coop
     s = c.refresh(c.rollDay(s, now)).coop
@@ -230,7 +230,7 @@ test('nouvelles poules : effets et équilibre', async () => {
   const w = await import('./worlds.js')
   const { SPECIAL_HENS } = await import('../config/coop.js')
   expect(SPECIAL_HENS.filter((h) => !h.event).length).toBe(32)
-  const base = { ...c.freshCoop(NOW), buildings: { perch: 10 }, eggs: 1e9 }
+  const base = { ...c.freshCoop(NOW), buildings: { perch: 10 }, eggs: 1e9, grain: 1e6 }
   const eq = (ids, levels = 1) => ({ ...base, hens: Object.fromEntries(ids.map((id) => [id, levels])), equipped: ids })
   expect(c.orderReward(eq(['bavarde'])) / c.orderReward(base)).toBe(1.25)
   expect(c.hatchCost(eq(['mere'])) < c.hatchCost({ ...eq(['mere']), equipped: [] })).toBe(true)
@@ -249,4 +249,34 @@ test('nouvelles poules : effets et équilibre', async () => {
   // the Déménageuse halves the settling
   const moved = { ...c.moveHouse({ ...eq(['demenageuse']), lifetime: 8e9, total: 8e9 }).coop, total: 4e8 }
   expect(c.settling(moved)).toBe(1)
+})
+
+test('mondes : démarrage rapide même dans la Nébuleuse', async () => {
+  const w = await import('./worlds.js')
+  const { WORLDS } = await import('../config/worlds.js')
+  let s = { ...c.freshCoop(NOW), eggs: 1e18, grain: 1e6 }
+  for (const world of WORLDS) s = w.openPortal(s, world.id)
+  for (const world of WORLDS) {
+    const first = world.buildings[0]
+    expect(s.worlds[world.id].amount >= first.cost * 4).toBe(true)
+    expect(first.cost / w.worldTapValue({ ...s, worlds: { ...s.worlds, [world.id]: { ...s.worlds[world.id], buildings: {} } } }, world.id)).toBe(20)
+  }
+})
+
+test('mangeoire : le grain double la production, plafonné à 4 h', async () => {
+  const w = await import('./worlds.js')
+  let s = { ...c.freshCoop(NOW), buildings: { perch: 10 }, grain: 1000 }
+  expect(c.feed({ ...s, grain: 10 }, NOW)).toBe(null)
+  const fed = c.feed(s, NOW)
+  expect(fed.grain).toBe(950)
+  expect(fed.fedUntil).toBe(NOW + 15 * 60_000)
+  expect(c.tick(fed, 10, NOW + 10_000).eggs).toBe(c.tick(s, 10, NOW + 10_000).eggs * 2)
+  let max = s
+  for (let i = 0; i < 30; i++) max = c.feed(max, NOW) ?? max
+  expect(max.fedUntil).toBe(NOW + 4 * 3_600_000)
+  expect(c.validCoop(max)).toBe(true)
+  // portals need grain too
+  const rich = { ...c.freshCoop(NOW), eggs: 1e9 }
+  expect(w.openPortal(rich, 'island')).toBe(null)
+  expect(w.openPortal({ ...rich, grain: 300 }, 'island').grain).toBe(0)
 })

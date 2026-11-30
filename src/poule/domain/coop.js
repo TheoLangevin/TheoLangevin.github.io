@@ -15,6 +15,14 @@ import {
   COST_GROWTH,
   DUPLICATE_SECONDS,
   FEATHER_BASE,
+  FED_CAP_HOURS,
+  FED_MINUTES,
+  FED_MULTIPLIER,
+  FEED_COST,
+  OMELETTE_FLOOR,
+  OMELETTE_SECONDS,
+  TROPHY_XP,
+  TROPHY_XP_CAP,
   FEATHER_BONUS,
   FRENZY_MULTIPLIER,
   FRENZY_SECONDS,
@@ -102,6 +110,8 @@ const LATER_FIELDS = () => ({
   worlds: {},
   world: 'farm',
   lastRun: 0,
+  grain: 0,
+  fedUntil: 0,
 })
 
 /** A saved coop from an older version, with the fields added since. */
@@ -137,7 +147,7 @@ export function validCoop(value) {
   const day = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)
   if (!(isMap(m) && day(m.day) && int(m.sold, MARKET_DAILY_CAP))) return false
   if (![value.hatched, value.bought, value.tickets].every((n) => int(n, 1e12))) return false
-  if (![value.played, value.bestPps, value.lastRun].every(num)) return false
+  if (![value.played, value.bestPps, value.lastRun, value.grain, value.fedUntil].every(num)) return false
   const cal = value.calendar
   if (!isMap(cal) || !(cal.last === null || day(cal.last)) || !int(cal.streak, 1e6)) return false
   const week = value.week
@@ -252,7 +262,27 @@ export function production(coop) {
   return BUILDINGS.reduce((acc, b) => acc + buildingPps(coop, b.id), 0) * globalMultiplier(coop)
 }
 
-export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? FRENZY_MULTIPLIER : 1)
+export const isFed = (coop, now) => now < coop.fedUntil
+export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? FRENZY_MULTIPLIER : 1) * (isFed(coop, now) ? FED_MULTIPLIER : 1)
+
+/** Seconds of [now − seconds, now] that fall before `until` (ms). */
+const overlap = (until, seconds, now) => Math.max(0, Math.min(now, until) - Math.max(now - seconds * 1000, 0)) / 1000
+
+/** Production factor over a past span: the fed share of it counts FED_MULTIPLIER times. */
+const fedFactor = (coop, seconds, now) => (seconds > 0 ? 1 + (overlap(coop.fedUntil, seconds, now) / seconds) * (FED_MULTIPLIER - 1) : 1)
+
+/** Feeds the hens with grain from the road; null without enough grain or when fed to the cap. */
+export function feed(coop, now) {
+  const cap = now + FED_CAP_HOURS * 3_600_000
+  if (coop.grain < FEED_COST || coop.fedUntil >= cap - 60_000) return null
+  return { ...coop, grain: coop.grain - FEED_COST, fedUntil: Math.min(cap, Math.max(coop.fedUntil, now) + FED_MINUTES * 60_000) }
+}
+
+/** XP bonus the coop's trophies give on the road. */
+export const coopXpBonus = (coop) => (coop ? Math.min(TROPHY_XP_CAP, coop.trophies.length * TROPHY_XP) : 0)
+
+/** Eggs an omelette costs: a share of production, never less than the floor. */
+export const omeletteCost = (coop) => Math.ceil(Math.max(OMELETTE_FLOOR, production(coop) * OMELETTE_SECONDS))
 
 export function tapValue(coop, now = 0, { lucky = false } = {}) {
   let mult = has(coop, 'gold-fingers') ? 3 : 1
@@ -289,14 +319,18 @@ export function tap(coop, n, now, rolls = [], share = 1) {
 /** Production over the `seconds` before `now`, honouring the frenzy window. */
 export function tick(coop, seconds, now) {
   if (seconds <= 0) return coop
-  const boosted = Math.max(0, Math.min(now, coop.frenzyUntil) - Math.max(now - seconds * 1000, 0)) / 1000
+  const boosted = overlap(coop.frenzyUntil, seconds, now)
   const rate = production(coop)
-  const grown = gain(advanceWorlds(coop, seconds), rate * (seconds + boosted * (FRENZY_MULTIPLIER - 1)))
+  const fed = fedFactor(coop, seconds, now)
+  const grown = gain(advanceWorlds(coop, seconds * fed), rate * (seconds + boosted * (FRENZY_MULTIPLIER - 1)) * fed)
   return { ...grown, played: coop.played + seconds, bestPps: Math.max(coop.bestPps, rate * eventMultiplier(coop, now)) }
 }
 
-export function offlineGain(coop, seconds) {
-  return production(coop) * Math.min(Math.max(0, seconds), offlineCap(coop)) * offlineShare(coop)
+/** Eggs laid while away for `seconds` up to `now` (ms): a share of production, more while the hens were fed. */
+export function offlineGain(coop, seconds, now = null) {
+  const away = Math.min(Math.max(0, seconds), offlineCap(coop))
+  const fed = now == null ? 1 : fedFactor(coop, away, now)
+  return production(coop) * away * offlineShare(coop) * fed
 }
 
 /* ---------- Spending ---------- */

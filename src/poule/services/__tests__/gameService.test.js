@@ -543,3 +543,25 @@ describe('the coop', () => {
     expect(game.coopSave(opened.coop, { stamp: opened.stamp })).toBe(false)
   })
 })
+
+describe('road and coop linked', () => {
+  it('pays grain on the road, spends an omelette for XP, cooks omelettes in the coop', async () => {
+    const store = createMemoryStore()
+    const seed = await seedSafeFor(3)
+    const game = startedGame({ store, seeds: () => seed, clock: () => '2026-11-30T10:00:00.000Z' })
+    const opened = game.coopOpen()
+    const coop = { ...opened.coop, eggs: 1e6, total: 1e6, lifetime: 1e6, buildings: { perch: 5 } }
+    game.coopSave(coop, { stamp: opened.stamp })
+    const cooked = game.coopCook(coop, { stamp: opened.stamp })
+    expect(game.summary().coopLink.omelettes).toBe(1)
+    expect(cooked.coop.eggs < coop.eggs).toBe(true)
+    await game.start({ modeId: 'easy', betCents: 1000 })
+    game.step()
+    game.step()
+    const result = game.cashOut()
+    expect(result.progress.grain).toBe(4)
+    expect(result.progress.omelette).toBe(true)
+    expect(game.summary().coopLink.omelettes).toBe(0)
+    expect(game.coopOpen().coop.grain).toBe(4)
+  })
+})

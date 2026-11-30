@@ -565,3 +565,23 @@ describe('road and coop linked', () => {
     expect(game.coopOpen().coop.grain).toBe(4)
   })
 })
+
+describe('road pickups', () => {
+  it('lays something on a lane of normal rounds and pays it when crossed', async () => {
+    const store = createMemoryStore()
+    const seed = await seedSafeFor(8)
+    let n = 0
+    const rolls = [0.1, 0, 0.1]
+    const game = startedGame({ store, seeds: () => seed, rng: () => rolls[n++ % rolls.length] })
+    game.coopOpen()
+    await game.start({ modeId: 'easy', betCents: 1000 })
+    const pickup = game.pickup()
+    expect(pickup.lane).toBe(2)
+    expect(pickup.kind).toBe('grain')
+    expect(game.step().pickup).toBe(null)
+    expect(game.step().pickup.id).toBe('grain')
+    expect(game.pickup().taken).toBe(true)
+    game.cashOut()
+    expect(game.coopOpen().coop.grain).toBe(15)
+  })
+})

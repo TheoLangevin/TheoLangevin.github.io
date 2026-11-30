@@ -1,5 +1,20 @@
 import {
+  BOSS_BASE_HP,
+  BOSS_GROWTH,
+  BOSS_REWARD_SECONDS,
+  BOSS_SECONDS,
+  BOSS_TRIES,
+  BOSSES,
   BUILDING_REVEAL,
+  EXPEDITION_SHARE,
+  EXPEDITIONS,
+  FRAGMENT_LEGENDARY,
+  FRAGMENTS_FOR_EGG,
+  MAX_EXPEDITIONS,
+  NIGHT_HEN_CHANCE,
+  STAR_DUPES,
+  STAR_LEVEL,
+  STAR_SCALE,
   BUILDINGS,
   CALENDAR,
   CALENDAR_FLOOR,
@@ -48,7 +63,7 @@ import {
   TROPHY_BONUS,
   UNLOCKS,
 } from '../config/coop.js'
-import { advanceWorlds, validWorlds, worldsFarmBonus } from './worlds.js'
+import { addWorld, advanceWorlds, isOpen, validWorlds, worldPps, worldsFarmBonus } from './worlds.js'
 
 /** Pure rules of the coop. State is plain data; every function returns a new state. */
 
@@ -112,6 +127,10 @@ const LATER_FIELDS = () => ({
   lastRun: 0,
   grain: 0,
   fedUntil: 0,
+  expeditions: [],
+  fragments: 0,
+  bosses: {},
+  dupes: {},
 })
 
 /** A saved coop from an older version, with the fields added since. */
@@ -133,7 +152,7 @@ export function validCoop(value) {
   const isMap = (m) => Boolean(m) && typeof m === 'object' && !Array.isArray(m)
   if (!isMap(value.buildings) || !isMap(value.hens)) return false
   for (const [id, n] of Object.entries(value.buildings)) if (!BUILDING.has(id) || !int(n, 10000)) return false
-  for (const [id, n] of Object.entries(value.hens)) if (!HEN.has(id) || !int(n, HEN_MAX_LEVEL) || n < 1) return false
+  for (const [id, n] of Object.entries(value.hens)) if (!HEN.has(id) || !int(n, STAR_LEVEL) || n < 1) return false
   const listOk = (list, known) =>
     Array.isArray(list) && list.length <= known.size && new Set(list).size === list.length && list.every((id) => known.has(id))
   if (!listOk(value.upgrades, UPGRADE) || !listOk(value.revealed, BUILDING) || !listOk(value.skins, SKIN)) return false
@@ -156,6 +175,18 @@ export function validCoop(value) {
   if (!isMap(fam) || typeof fam.week !== 'string' || !Array.isArray(fam.claimed) || fam.claimed.length > FAMILY_TIERS.length) return false
   if (!fam.claimed.every((i) => int(i, FAMILY_TIERS.length - 1))) return false
   if (!validWorlds(value.worlds)) return false
+  if (!int(value.fragments, 1e6) || !isMap(value.dupes) || !isMap(value.bosses)) return false
+  if (!Object.entries(value.dupes).every(([id, n]) => HEN.has(id) && int(n, 1e6))) return false
+  const places = (id) => id === 'farm' || Boolean(value.worlds[id])
+  for (const [id, b] of Object.entries(value.bosses)) {
+    if (!BOSSES[id] || !places(id) || !isMap(b) || !int(b.level, 1e4) || b.level < 1 || !day(b.day) || !int(b.tries, BOSS_TRIES)) return false
+  }
+  const ex = value.expeditions
+  if (!Array.isArray(ex) || ex.length > MAX_EXPEDITIONS || new Set(ex.map((e) => e?.hen)).size !== ex.length) return false
+  for (const e of ex) {
+    if (!isMap(e) || !value.hens[e.hen] || value.equipped.includes(e.hen) || !places(e.place)) return false
+    if (![e.start, e.end, e.amount].every(num) || e.end < e.start || !int(e.tickets, 10) || !int(e.fragments, 10)) return false
+  }
   if (value.world !== 'farm' && !value.worlds[value.world]) return false
   const o = value.orders
   if (o === null) return true
@@ -194,7 +225,7 @@ export function settling(coop) {
 
 /** Sum of one bonus of the equipped hens, by level, not settled. */
 function rawHenSum(coop, key) {
-  return coop.equipped.reduce((acc, id) => acc + (HEN.get(id).bonus[key] ?? 0) * (1 + HEN_LEVEL_STEP * ((coop.hens[id] ?? 1) - 1)), 0)
+  return coop.equipped.reduce((acc, id) => acc + (HEN.get(id).bonus[key] ?? 0) * levelScale(coop.hens[id]), 0)
 }
 
 /** A bonus of the equipped hens (settled), e.g. 'orders' or 'rain'. */
@@ -204,11 +235,14 @@ export const henSum = (coop, key) => sum(henBonuses(coop), key)
 export const worldHenBonus = (coop, id) =>
   henBonuses(coop).reduce((acc, bonus) => acc + (bonus.worlds?.[id] ?? 0) + (bonus.worlds?.all ?? 0), 0)
 
+/** A hen's bonus factor by level: +HEN_LEVEL_STEP a level, and more once starred. */
+export const levelScale = (level = 1) => (level >= STAR_LEVEL ? STAR_SCALE : 1 + HEN_LEVEL_STEP * (level - 1))
+
 /** Bonuses of equipped hens, scaled by their level and by how settled they are. */
 function henBonuses(coop) {
   const settled = settling(coop)
   return coop.equipped.map((id) => {
-    const scale = (1 + HEN_LEVEL_STEP * ((coop.hens[id] ?? 1) - 1)) * settled
+    const scale = levelScale(coop.hens[id]) * settled
     const bonus = {}
     for (const [key, value] of Object.entries(HEN.get(id).bonus)) {
       bonus[key] = typeof value === 'number' ? value * scale : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, v * scale]))
@@ -220,7 +254,7 @@ const sum = (bonuses, key) => bonuses.reduce((acc, bonus) => acc + (bonus[key] ?
 
 /** Effective bonus of one hen at its level, for display. */
 export function henScale(coop, id) {
-  return 1 + HEN_LEVEL_STEP * ((coop.hens[id] ?? 1) - 1)
+  return levelScale(coop.hens[id])
 }
 
 export const milestoneCount = (count) => MILESTONES.filter((m) => count >= m).length
@@ -250,7 +284,7 @@ export function globalMultiplier(coop) {
 /** Hen collections, by rarity: done when every hen of it (event hens aside) is owned. */
 export function collections(coop) {
   return HEN_RARITIES.map((rarity) => {
-    const hens = SPECIAL_HENS.filter((hen) => hen.rarity === rarity.id && !hen.event)
+    const hens = SPECIAL_HENS.filter((hen) => hen.rarity === rarity.id && !hen.event && !hen.night)
     const got = hens.filter((hen) => coop.hens[hen.id]).length
     return { ...rarity, got, total: hens.length, done: got === hens.length, bonus: COLLECTION_BONUS[rarity.id] }
   })
@@ -327,10 +361,10 @@ export function tick(coop, seconds, now) {
 }
 
 /** Eggs laid while away for `seconds` up to `now` (ms): a share of production, more while the hens were fed. */
-export function offlineGain(coop, seconds, now = null) {
+export function offlineGain(coop, seconds, now = null, extraShare = 0) {
   const away = Math.min(Math.max(0, seconds), offlineCap(coop))
   const fed = now == null ? 1 : fedFactor(coop, away, now)
-  return production(coop) * away * offlineShare(coop) * fed
+  return production(coop) * away * (offlineShare(coop) + extraShare) * fed
 }
 
 /* ---------- Spending ---------- */
@@ -400,6 +434,7 @@ export function wearSkin(coop, id) {
 
 export function equipHen(coop, id) {
   if (!coop.hens[id] || coop.equipped.includes(id) || coop.equipped.length >= henSlots(coop)) return coop
+  if (coop.expeditions.some((e) => e.hen === id)) return coop
   return { ...coop, equipped: [...coop.equipped, id] }
 }
 
@@ -419,7 +454,7 @@ function pick(items, roll, weightOf) {
 
 export function drawHen(rollRarity, rollHen) {
   const rarity = pick(HEN_RARITIES, rollRarity, (r) => r.chance)
-  const pool = SPECIAL_HENS.filter((hen) => hen.rarity === rarity.id && !hen.event)
+  const pool = SPECIAL_HENS.filter((hen) => hen.rarity === rarity.id && !hen.event && !hen.night)
   return pool[Math.min(pool.length - 1, Math.floor(rollHen * pool.length))]
 }
 
@@ -429,8 +464,22 @@ export function receiveHen(coop, hen) {
   if (level < HEN_MAX_LEVEL) {
     return { coop: { ...coop, hens: { ...coop.hens, [hen.id]: level + 1 } }, fresh: level === 0, level: level + 1, eggs: 0 }
   }
+  // At the top level, a duplicate is kept for a fusion, and pays a few eggs.
   const eggs = production(coop) * DUPLICATE_SECONDS
-  return { coop: gain(coop, eggs), fresh: false, level, eggs }
+  const dupes = { ...coop.dupes, [hen.id]: (coop.dupes[hen.id] ?? 0) + 1 }
+  return { coop: gain({ ...coop, dupes }, eggs), fresh: false, level, eggs, dupe: true }
+}
+
+/** Fuses a hen at the top level with STAR_DUPES duplicates: it becomes starred. */
+export function fuseHen(coop, id) {
+  if (coop.hens[id] !== HEN_MAX_LEVEL || (coop.dupes[id] ?? 0) < STAR_DUPES) return null
+  return { ...coop, hens: { ...coop.hens, [id]: STAR_LEVEL }, dupes: { ...coop.dupes, [id]: coop.dupes[id] - STAR_DUPES } }
+}
+
+/** A night hen, at random (or null if there is none). */
+const nightHen = (roll) => {
+  const pool = SPECIAL_HENS.filter((hen) => hen.night)
+  return pool[Math.min(pool.length - 1, Math.floor(roll * pool.length))] ?? null
 }
 
 /** Levels of special hens owned in all: the incubator gets dearer with each. */
@@ -445,16 +494,16 @@ export const hatchCost = (coop) =>
   )
 
 /** Hatches an egg: with a ticket when there is one, else for eggs. */
-export function hatch(coop, rollRarity, rollHen) {
+export function hatch(coop, rollRarity, rollHen, { night = false, rollNight = 1 } = {}) {
   const cost = hatchCost(coop)
   const ticket = coop.tickets > 0
   if (!ticket && coop.eggs < cost) return null
-  const hen = drawHen(rollRarity, rollHen)
+  const hen = night && rollNight < NIGHT_HEN_CHANCE ? nightHen(rollHen) : drawHen(rollRarity, rollHen)
   const paid = ticket ? { ...coop, tickets: coop.tickets - 1 } : { ...coop, eggs: coop.eggs - cost }
   return { ...receiveHen({ ...paid, hatched: coop.hatched + 1 }, hen), hen, ticket }
 }
 
-export function caughtGolden(coop, now, roll, rollRarity, rollHen) {
+export function caughtGolden(coop, now, roll, rollRarity, rollHen, { night = false } = {}) {
   const counted = { ...coop, golden: coop.golden + 1 }
   const reward = pick(GOLDEN_REWARDS, roll, (r) => r.weight)
   if (reward.id === 'frenzy') {
@@ -465,7 +514,12 @@ export function caughtGolden(coop, now, roll, rollRarity, rollHen) {
     return { coop: gain(counted, eggs), reward: 'rain', eggs }
   }
   const event = activeEvent(now)
-  const hen = event && rollHen < 0.3 ? SPECIAL_HENS.find((h) => h.id === event.hen) : drawHen(rollRarity, rollHen)
+  const hen =
+    event && rollHen < 0.3
+      ? SPECIAL_HENS.find((h) => h.id === event.hen)
+      : night && rollRarity < 0.4
+        ? nightHen(rollHen)
+        : drawHen(rollRarity, rollHen)
   return { ...receiveHen(counted, hen), reward: 'hen', hen }
 }
 
@@ -656,4 +710,73 @@ export function claimFamily(coop, index, familyEggs) {
     coop: { ...coop, tickets: coop.tickets + step.tickets, family: { ...coop.family, claimed: [...coop.family.claimed, index] } },
     tickets: step.tickets,
   }
+}
+
+/* ---------- Adventures: expeditions, fragments, bosses ---------- */
+
+/** Production per second of a place: the farm or an opened world. */
+export const placePps = (coop, place) => (place === 'farm' ? production(coop) : worldPps(coop, place))
+const pay = (coop, place, amount) => (place === 'farm' ? gain(coop, amount) : addWorld(coop, place, amount))
+const placeOk = (coop, place) => place === 'farm' || isOpen(coop, place)
+
+/** Sends a special hen on an expedition: it leaves the perch until it comes back. */
+export function sendExpedition(coop, hen, place, kind, now) {
+  const trip = EXPEDITIONS.find((e) => e.id === kind)
+  if (!trip || !coop.hens[hen] || !placeOk(coop, place) || coop.expeditions.length >= MAX_EXPEDITIONS) return null
+  if (coop.expeditions.some((e) => e.hen === hen)) return null
+  const seconds = trip.hours * 3600
+  const amount = Math.max(100, placePps(coop, place) * seconds * EXPEDITION_SHARE * levelScale(coop.hens[hen]))
+  const expedition = { hen, place, kind, start: now, end: now + seconds * 1000, amount, tickets: trip.tickets, fragments: trip.fragments }
+  return { ...unequipHen(coop, hen), expeditions: [...coop.expeditions, expedition] }
+}
+
+/** Brings back a finished expedition: its haul, tickets and fragments. */
+export function claimExpedition(coop, hen, now) {
+  const e = coop.expeditions.find((x) => x.hen === hen)
+  if (!e || now < e.end) return null
+  const rest = coop.expeditions.filter((x) => x.hen !== hen)
+  const paid = pay({ ...coop, expeditions: rest }, placeOk(coop, e.place) ? e.place : 'farm', e.amount)
+  return { coop: { ...paid, tickets: paid.tickets + e.tickets, fragments: paid.fragments + e.fragments }, expedition: e }
+}
+
+/** FRAGMENTS_FOR_EGG fragments hatch an epic or legendary hen. */
+export function hatchFragments(coop, rollRarity, rollHen) {
+  if (coop.fragments < FRAGMENTS_FOR_EGG) return null
+  const rarity = rollRarity < FRAGMENT_LEGENDARY ? 'legendary' : 'epic'
+  const pool = SPECIAL_HENS.filter((h) => h.rarity === rarity && !h.event && !h.night)
+  const hen = pool[Math.min(pool.length - 1, Math.floor(rollHen * pool.length))]
+  return { ...receiveHen({ ...coop, fragments: coop.fragments - FRAGMENTS_FOR_EGG }, hen), hen }
+}
+
+export const bossHp = (level) => Math.round(BOSS_BASE_HP * BOSS_GROWTH ** (level - 1))
+
+/** A place's boss today: its level and the tries left. */
+export function bossToday(coop, place, now) {
+  const b = coop.bosses[place]
+  const level = b?.level ?? 1
+  const tries = b && b.day === dayOf(now) ? b.tries : 0
+  return { level, hp: bossHp(level), left: BOSS_TRIES - tries }
+}
+
+/** Damage of one tap on a boss (before the tap guard's share): the hens' tap bonus helps. */
+export const bossTapDamage = (coop) => 1 + Math.min(3, henSum(coop, 'tap'))
+
+/** Ends a fight with `damage` dealt. Beaten, the boss pays and comes back a level up. */
+export function finishBoss(coop, place, damage, now) {
+  if (!BOSSES[place] || !placeOk(coop, place)) return null
+  const today = bossToday(coop, place, now)
+  if (today.left <= 0) return null
+  // No more than a person could tap in the time.
+  const dealt = Math.min(damage, BOSS_SECONDS * 20 * bossTapDamage(coop))
+  const won = dealt >= today.hp
+  const level = won ? today.level + 1 : today.level
+  let next = { ...coop, bosses: { ...coop.bosses, [place]: { level, day: dayOf(now), tries: BOSS_TRIES - today.left + 1 } } }
+  let amount = 0
+  let tickets = 0
+  if (won) {
+    amount = Math.max(500, placePps(coop, place) * BOSS_REWARD_SECONDS)
+    tickets = today.level % 5 === 0 ? 1 : 0
+    next = { ...pay(next, place, amount), tickets: next.tickets + tickets }
+  }
+  return { coop: next, won, amount, tickets, level: today.level }
 }

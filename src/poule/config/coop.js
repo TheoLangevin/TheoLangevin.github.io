@@ -112,6 +112,10 @@ export const SPECIAL_HENS = Object.freeze(
     { id: 'licorne', icon: '🦄', label: 'Licorne', rarity: 'legendary', bonus: { trophies: 0.5 }, detail: 'Trophées 50 % plus efficaces' },
     { id: 'reine', icon: '🐝', label: 'Reine des mondes', rarity: 'legendary', bonus: { worlds: { all: 0.15 } }, detail: 'Tous les mondes +15 %' },
     { id: 'oracle', icon: '🔮', label: 'Oracle', rarity: 'legendary', bonus: { golden: 0.3, frenzy: 5, rain: 0.2 }, detail: 'Œuf doré +30 % fréquent, frénésie +5 s, pluie +20 %' },
+    // Night hens: hatched or won only at night (20 h – 8 h, the player's time).
+    { id: 'chouette', icon: '🦉', label: 'Chouette', rarity: 'rare', night: true, bonus: { offline: 0.15 }, detail: 'Hors ligne : +15 % de la production' },
+    { id: 'chauvepoule', icon: '🦇', label: 'Chauve-poule', rarity: 'rare', night: true, bonus: { tap: 0.3 }, detail: '+30 % par toucher' },
+    { id: 'lune', icon: '🌙', label: 'Poule de Lune', rarity: 'epic', night: true, bonus: { production: 0.12, golden: 0.15 }, detail: '+12 % de production, œuf doré 15 % plus fréquent' },
     { id: 'neige', icon: '☃️', label: 'Poule des Neiges', rarity: 'epic', event: 'noel', bonus: { production: 0.15, golden: 0.25 }, detail: '+15 % de production, œuf doré 25 % plus fréquent' },
   ].map((hen) => Object.freeze(hen)),
 )
@@ -353,3 +357,54 @@ export const OMELETTE_FLOOR = 1000
 /** Each coop trophy gives this XP bonus on the road, up to the cap. */
 export const TROPHY_XP = 0.005
 export const TROPHY_XP_CAP = 0.25
+
+/* ---------- Adventures ---------- */
+
+/** Expeditions: a special hen leaves for a place (the farm or a world); while away it gives no bonus. */
+export const EXPEDITIONS = Object.freeze([
+  { id: 'short', label: '1 h', hours: 1, tickets: 0, fragments: 0 },
+  { id: 'mid', label: '4 h', hours: 4, tickets: 1, fragments: 0 },
+  { id: 'long', label: '8 h', hours: 8, tickets: 2, fragments: 1 },
+])
+export const MAX_EXPEDITIONS = 3
+/** An expedition brings back this share of the place's production over its length (more with the hen's level). */
+export const EXPEDITION_SHARE = 0.5
+/** Fragments of hen: this many hatch a sure epic or legendary hen. */
+export const FRAGMENTS_FOR_EGG = 5
+export const FRAGMENT_LEGENDARY = 0.2
+
+/** Bosses: one per place, a fight of BOSS_SECONDS of taps; beaten, it comes back one level stronger. */
+export const BOSSES = Object.freeze({
+  farm: { icon: '🦊', label: 'Renard géant' },
+  island: { icon: '🦀', label: 'Crabe géant' },
+  pole: { icon: '🦣', label: 'Mammouth des neiges' },
+  desert: { icon: '🦂', label: 'Scorpion d’or' },
+  city: { icon: '🤖', label: 'Méga-robot' },
+  nebula: { icon: '👾', label: 'Envahisseur cosmique' },
+})
+export const BOSS_SECONDS = 60
+export const BOSS_TRIES = 3
+export const BOSS_BASE_HP = 300
+export const BOSS_GROWTH = 1.12
+/** A boss beaten pays this many seconds of the place's production; every 5th level, a ticket too. */
+export const BOSS_REWARD_SECONDS = 900
+
+/** Fusion: a hen at the top level plus this many duplicates becomes a starred hen. */
+export const STAR_DUPES = 3
+export const STAR_LEVEL = 6
+export const STAR_SCALE = 2.5
+
+/** Night (the player's time): night hens can come, and the time away from a night pays more. */
+export const NIGHT_FROM = 20
+export const NIGHT_TO = 8
+export const NIGHT_OFFLINE = 0.15
+export const NIGHT_HEN_CHANCE = 0.15
+export const isNightHour = (hour) => hour >= NIGHT_FROM || hour < NIGHT_TO
+
+/** Things lying on the road (normal rounds only): never tokens, so the game's payout stays the same. */
+export const PICKUP_CHANCE = 0.6
+export const PICKUPS = Object.freeze([
+  { id: 'grain', icon: '🌾', label: 'Sac de grain', weight: 0.5, grain: 15 },
+  { id: 'eggs', icon: '🥚', label: 'Panier d’œufs', weight: 0.3, seconds: 120 },
+  { id: 'xp', icon: '⭐', label: 'Étoile', weight: 0.2, xp: 10 },
+])

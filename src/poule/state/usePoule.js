@@ -226,6 +226,7 @@ export const usePoule = create((set, get) => {
     challenge: false,
     /** Shown once when this device enters a new big season: { beta, previousBalanceCents }. */
     seasonIntro: null,
+    pickup: null,
     league: null,
     daily: null,
     missions: [],
@@ -306,7 +307,7 @@ export const usePoule = create((set, get) => {
       set({ busy: true, toast: null, reveal: null })
       try {
         await runtime.service.start({ modeId, betCents, daily: challenge, duel })
-        refresh({ busy: false, scene: EMPTY_SCENE, ...fx('start') })
+        refresh({ busy: false, scene: EMPTY_SCENE, pickup: runtime.service.pickup(), ...fx('start') })
       } catch (error) {
         fail(error)
       }
@@ -322,6 +323,18 @@ export const usePoule = create((set, get) => {
       }
       const { lane } = result
       const hit = result.event === 'hit'
+      if (result.pickup) {
+        const kind = result.pickup
+        set((state) => ({ pickup: state.pickup && { ...state.pickup, taken: true } }))
+        notify([
+          {
+            id: uid(),
+            kind: 'level',
+            title: `${kind.icon} ${kind.label} ramassé !`,
+            detail: kind.grain ? `+${kind.grain} grains pour le Poulailler` : kind.xp ? `+${kind.xp} XP` : '+2 min de production au Poulailler',
+          },
+        ])
+      }
       set((state) => ({
         busy: true,
         scene: { lane, hop: state.scene.hop + 1, deadLane: null, threat: hit ? lane : null },

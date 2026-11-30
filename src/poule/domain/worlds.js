@@ -70,6 +70,9 @@ export const worldPps = (coop, id) =>
 
 export const worldTapValue = (coop, id) => worldScale(worldById(id)) + worldPps(coop, id) * WORLD_TAP_SHARE
 
+/** Adds `amount` of a world's currency. */
+export const addWorld = (coop, id, amount) => add(coop, id, amount)
+
 const add = (coop, id, amount) => {
   const w = coop.worlds[id]
   return { ...coop, worlds: { ...coop.worlds, [id]: { ...w, amount: w.amount + amount, lifetime: w.lifetime + amount } } }

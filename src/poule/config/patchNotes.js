@@ -5,6 +5,17 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-11-30-iso',
+    date: '30 nov. 2026',
+    title: 'La ferme en relief',
+    items: [
+      'Le Poulailler passe en vue isométrique : une vraie petite ferme, avec sa grange, sa clôture et ses chemins.',
+      'Chaque bâtiment a son dessin (grange, silo, moulin qui tourne, serre, fusée…) sur un socle à la couleur de son niveau.',
+      'Des poules se baladent dans la cour ; tes poules spéciales portent leur emblème. À chaque toucher, l’une d’elles saute.',
+      'La ferme passe en nuit le soir, et suit tes décors (grange de nuit, neige, ferme dorée, station spatiale).',
+    ],
+  },
+  {
     id: '2026-11-30-together',
     date: '30 nov. 2026',
     title: 'Le Poulailler à plusieurs',

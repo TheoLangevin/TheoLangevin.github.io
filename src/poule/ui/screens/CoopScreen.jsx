@@ -30,7 +30,8 @@ import Dialog from '../account/Dialog.jsx'
 import { tokens } from '../format.js'
 import { duration, eggs } from '../coop/format.js'
 import Mannequin from '../road/Mannequin.jsx'
-import CoopYard, { CoopEstate } from '../coop/CoopYard.jsx'
+import { CoopEstate } from '../coop/CoopYard.jsx'
+import IsoFarm from '../coop/IsoFarm.jsx'
 import { PortalOverlay, WorldBar, WorldView } from '../coop/Worlds.jsx'
 import TapState from '../coop/TapState.jsx'
 import RoadLink from '../coop/RoadLink.jsx'
@@ -150,6 +151,7 @@ function Stage({ coop }) {
     // Taps made by a script (dispatched events) do not count.
     if (!event.isTrusted) return
     const { laid, lucky } = tap(1)
+    if (laid > 0) window.dispatchEvent(new Event('coop:tap'))
     const box = stage.current.getBoundingClientRect()
     const id = Math.random()
     setFloaters((list) => [...list.slice(-12), { id, x: event.clientX - box.left, y: event.clientY - box.top, laid, lucky }])
@@ -160,9 +162,9 @@ function Stage({ coop }) {
   return (
     <section
       ref={stage}
-      className={`coop-stage coop-decor--${coop.skin.decor}${frenzy ? ' is-frenzy' : ''}${isNightHour(new Date().getHours()) && coop.skin.decor === 'farm' ? ' is-night' : ''}`}
+      className={`coop-stage is-iso coop-decor--${coop.skin.decor}${frenzy ? ' is-frenzy' : ''}${coop.skin.decor === 'farm' && isNightHour(new Date().getHours()) ? ' is-dark' : ''}`}
     >
-      <CoopYard coop={coop} />
+      <IsoFarm coop={coop} />
       {event && <div className="coop-snow" aria-hidden="true" />}
       <div className="coop-count">
         <b>{eggs(coop.eggs)}</b> œufs

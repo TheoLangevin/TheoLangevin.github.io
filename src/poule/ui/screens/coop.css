@@ -739,3 +739,50 @@
   gap: 4px;
   justify-items: center;
 }
+
+/* The isometric farm behind the big hen */
+.iso-farm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.coop-stage.is-iso::before,
+.coop-stage.is-iso::after {
+  display: none;
+}
+.coop-stage.is-iso .coop-hen {
+  width: min(140px, 36vw, 20dvh);
+  bottom: 2%;
+  background: radial-gradient(#ffffff55 0 50%, transparent 70%);
+}
+.coop-stage.is-iso .coop-count {
+  text-shadow: 0 1px 0 #fff8;
+}
+.coop-decor--barn-night.is-iso .coop-count,
+.coop-decor--station.is-iso .coop-count {
+  text-shadow: 0 1px 2px #0008;
+}
+.iso-glow,
+.iso-spark {
+  animation: iso-twinkle 1.4s ease-in-out infinite alternate;
+}
+@keyframes iso-twinkle {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iso-glow,
+  .iso-spark {
+    animation: none;
+  }
+}
+
+.coop-stage.is-dark {
+  color: #f3efe4;
+}
+.coop-stage.is-dark .coop-count {
+  text-shadow: 0 1px 2px #0008;
+}

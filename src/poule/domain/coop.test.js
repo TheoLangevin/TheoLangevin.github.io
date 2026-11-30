@@ -250,3 +250,15 @@ test('nouvelles poules : effets et équilibre', async () => {
   const moved = { ...c.moveHouse({ ...eq(['demenageuse']), lifetime: 8e9, total: 8e9 }).coop, total: 4e8 }
   expect(c.settling(moved)).toBe(1)
 })
+
+test('mondes : démarrage rapide même dans la Nébuleuse', async () => {
+  const w = await import('./worlds.js')
+  const { WORLDS } = await import('../config/worlds.js')
+  let s = { ...c.freshCoop(NOW), eggs: 1e18 }
+  for (const world of WORLDS) s = w.openPortal(s, world.id)
+  for (const world of WORLDS) {
+    const first = world.buildings[0]
+    expect(s.worlds[world.id].amount >= first.cost * 4).toBe(true)
+    expect(first.cost / w.worldTapValue({ ...s, worlds: { ...s.worlds, [world.id]: { ...s.worlds[world.id], buildings: {} } } }, world.id)).toBe(20)
+  }
+})

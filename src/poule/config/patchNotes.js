@@ -5,6 +5,15 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-11-30-worlds-start',
+    date: '30 nov. 2026',
+    title: 'Mondes : départ plus rapide',
+    items: [
+      'Un toucher dans un monde rapporte selon le monde : le premier bâtiment coûte toujours 20 touchers, même dans la Nébuleuse.',
+      'En ouvrant un portail, tu reçois de quoi acheter 5 premiers bâtiments.',
+    ],
+  },
+  {
     id: '2026-11-27-fair',
     date: '27 nov. 2026',
     title: 'Poulailler sans bots',

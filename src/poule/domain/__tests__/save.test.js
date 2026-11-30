@@ -63,6 +63,7 @@ const save = (extra = {}) => ({
   talents: { instinct: 2 },
   pass: { season: 1, startXp: 0, claimed: [1, 2] },
   coop: null,
+  omelettes: 0,
   ...extra,
 })
 

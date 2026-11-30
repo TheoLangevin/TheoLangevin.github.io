@@ -52,8 +52,9 @@ export const useCoop = create((set, get) => {
   function reopen() {
     const opened = runtime.service.coopOpen()
     set({ coop: opened.coop, stamp: opened.stamp, away: opened.away })
+    if (opened.grain > 0) pushNotice({ kind: 'level', title: `🌾 +${opened.grain} grains`, detail: 'Gagnés sur la route : nourris tes poules à la mangeoire' })
     if (opened.boost > 0) pushNotice({ kind: 'level', title: `🔥 Frénésie de la route : ${opened.boost} s`, detail: 'Gagnée en traversant à ×3 ou plus' })
-    if (opened.away || opened.boost > 0) keep(true)
+    if (opened.away || opened.boost > 0 || opened.grain > 0) keep(true)
   }
 
   function loop() {
@@ -247,6 +248,29 @@ export const useCoop = create((set, get) => {
         usePoule.getState().reload()
         usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 2 } })
         pushNotice({ kind: 'level', title: `+${tokens(result.cents)} jetons`, detail: 'Vendu au marché aux œufs' })
+      } catch (error) {
+        if (!(error instanceof GameError)) console.error(error)
+        pushNotice({ kind: 'break', title: error.message, detail: null })
+        if (error.code === 'coop-stale') reopen()
+      }
+    },
+
+    feed() {
+      const next = rules.feed(get().coop, Date.now())
+      if (!next) return
+      usePoule.setState({ fx: { id: Date.now(), type: 'buy' } })
+      apply(next, { sync: true })
+    },
+
+    cook() {
+      const { coop, stamp } = get()
+      try {
+        const result = runtime.service.coopCook(coop, { stamp })
+        set({ coop: result.coop })
+        runtime.lastKeep = Date.now()
+        usePoule.getState().reload()
+        usePoule.setState({ fx: { id: Date.now(), type: 'buy' } })
+        pushNotice({ kind: 'level', title: `🍳 Omelette prête (${result.omelettes})`, detail: 'Ta prochaine partie sur la route rapportera +50 % d’XP' })
       } catch (error) {
         if (!(error instanceof GameError)) console.error(error)
         pushNotice({ kind: 'break', title: error.message, detail: null })

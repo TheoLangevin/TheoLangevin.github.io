@@ -24,8 +24,8 @@ import { dailyReward, dailyStatus, dayId, isDayId, tournamentSeed, validDaily, v
 import { talentById } from '../config/talents.js'
 import { freshPass, passStatus, validPass } from '../domain/pass.js'
 import { advanceWorlds } from '../domain/worlds.js'
-import { freshCoop, offlineCap, offlineGain, offlineShare, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
-import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, ONLINE_GAP } from '../config/coop.js'
+import { coopXpBonus, freshCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
+import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP } from '../config/coop.js'
 import { nextTalentCost, talentEffects, validTalents } from '../domain/talents.js'
 import { activeEvents, isEventActive, xpMultiplier } from '../domain/calendar.js'
 import { BOX_PRICE, collectionStatus, drawBox } from '../domain/collection.js'
@@ -125,6 +125,7 @@ export function createGameService({
     return validCoop(value) ? value : null
   }
   const coopStamp = () => Number(store.settings.get('coop_stamp', 0))
+  const omelettes = () => Math.max(0, Math.min(OMELETTE_MAX, Number(store.settings.get('omelettes', 0)) || 0))
   /** The season pass: the stored one, or a new one starting at the current XP. */
   const storedPass = () => {
     const pass = validPass(readJson('pass'))
@@ -228,8 +229,13 @@ export function createGameService({
     const paidBefore = Number(store.settings.get('level_paid', 0)) || levelBefore
     // "Double poule" (random event): this round's XP counts twice and every lane pays tokens.
     const doubled = store.settings.get('double_next', '0') === '1'
+    // The coop helps the road: its trophies add XP, and an omelette adds more to this round.
+    const coop = special ? null : storedCoop()
+    const omelette = Boolean(coop) && omelettes() > 0
+    if (omelette) store.settings.set('omelettes', omelettes() - 1)
+    const coopXp = 1 + coopXpBonus(coop) + (omelette ? OMELETTE_XP : 0)
     const xp = Math.round(
-      xpFor(round) * (doubled ? 2 : 1) * xpMultiplier(round.mode.id, new Date(round.startedAt)) * effects.xp,
+      xpFor(round) * (doubled ? 2 : 1) * xpMultiplier(round.mode.id, new Date(round.startedAt)) * effects.xp * coopXp,
     )
     const talentCents =
       round.status === ROUND_STATUS.won
@@ -271,6 +277,12 @@ export function createGameService({
     if (levelCents > 0) store.wallet.credit(levelCents)
     store.settings.set('level_paid', Math.max(paidBefore, levelAfter))
     const achievements = unlockAchievements()
+    // The road helps the coop: grain for every lane crossed, doubled when cashed out.
+    let grain = 0
+    if (coop) {
+      grain = Math.round(lanesCrossed(round) * (GRAIN_PER_LANE[round.mode.id] ?? 1) * (round.status === ROUND_STATUS.won ? 2 : 1))
+      if (grain > 0) store.settings.set('coop_grain', (Number(store.settings.get('coop_grain', 0)) || 0) + grain)
+    }
     let coopBoost = 0
     if (!special && round.status === ROUND_STATUS.won && round.multiplier >= BOOST_MULTIPLIER && storedCoop()) {
       const before = Number(store.settings.get('coop_boost', 0)) || 0
@@ -281,6 +293,9 @@ export function createGameService({
       xp,
       doubled,
       coopBoost,
+      grain,
+      omelette,
+      coopXp,
       bonusCents,
       talentCents,
       levelCents,
@@ -360,6 +375,7 @@ export function createGameService({
         })),
         collection: collectionStatus(store.upgrades.owned(), setsClaimed()),
         talents: talents(),
+        coopLink: { omelettes: omelettes(), xpBonus: storedCoop() ? coopXpBonus(storedCoop()) : 0, grain: Number(store.settings.get('coop_grain', 0)) || 0 },
         pass: passStatus(pass(), profile.xp),
         team: team(),
         progression: {
@@ -640,14 +656,21 @@ export function createGameService({
       // Road wins at ×3 or more charged a frenzy for the coop.
       const boost = Number(store.settings.get('coop_boost', 0)) || 0
       if (boost > 0) store.transaction(() => store.settings.set('coop_boost', 0))
-      const boosted = (coop) => (boost > 0 ? { ...coop, frenzyUntil: Math.max(coop.frenzyUntil, now) + boost * 1000 } : coop)
-      if (!stored) return { coop: boosted(rollDay(freshCoop(now), now)), away: null, stamp, boost }
+      // Grain earned on the road since the coop was last opened.
+      const grain = Number(store.settings.get('coop_grain', 0)) || 0
+      if (grain > 0) store.transaction(() => store.settings.set('coop_grain', 0))
+      const boosted = (coop) => {
+        let next = boost > 0 ? { ...coop, frenzyUntil: Math.max(coop.frenzyUntil, now) + boost * 1000 } : coop
+        if (grain > 0) next = { ...next, grain: next.grain + grain }
+        return next
+      }
+      if (!stored) return { coop: boosted(rollDay(freshCoop(now), now)), away: null, stamp, boost, grain }
       const seconds = (now - stored.seen) / 1000
-      if (!(seconds > ONLINE_GAP)) return { coop: boosted(rollDay({ ...stored, seen: now }, now)), away: null, stamp, boost }
-      const eggs = offlineGain(stored, seconds)
+      if (!(seconds > ONLINE_GAP)) return { coop: boosted(rollDay({ ...stored, seen: now }, now)), away: null, stamp, boost, grain }
+      const eggs = offlineGain(stored, seconds, now)
       const away = advanceWorlds(stored, Math.min(seconds, offlineCap(stored)), offlineShare(stored))
       const grown = { ...away, eggs: stored.eggs + eggs, total: stored.total + eggs, lifetime: stored.lifetime + eggs, seen: now }
-      return { coop: boosted(rollDay(refreshCoop(grown).coop, now)), away: { seconds: Math.min(seconds, offlineCap(stored)), eggs }, stamp, boost }
+      return { coop: boosted(rollDay(refreshCoop(grown).coop, now)), away: { seconds: Math.min(seconds, offlineCap(stored)), eggs }, stamp, boost, grain }
     },
 
     /**
@@ -662,6 +685,21 @@ export function createGameService({
       if (sync) write(() => writeJson('coop', value))
       else store.transaction(() => writeJson('coop', value))
       return true
+    },
+
+    /** Cooks an omelette from the coop's eggs: the next road round earns more XP. Resolves to { coop, omelettes }. */
+    coopCook(coop, { stamp } = {}) {
+      if (stamp !== coopStamp()) throw new GameError('coop-stale', 'Poulailler mis à jour depuis ton compte, réessaie')
+      if (!validCoop(coop)) throw new GameError('coop-invalid', 'Poulailler illisible')
+      if (omelettes() >= OMELETTE_MAX) throw new GameError('omelette-full', 'Le frigo est plein : joue à la route !')
+      const cost = omeletteCost(coop)
+      if (coop.eggs < cost) throw new GameError('omelette-eggs', 'Pas assez d’œufs')
+      const after = { ...coop, eggs: coop.eggs - cost }
+      write(() => {
+        writeJson('coop', { ...after, seen: nowMs() })
+        store.settings.set('omelettes', omelettes() + 1)
+      })
+      return { coop: after, omelettes: omelettes() }
     },
 
     /** Sells eggs on the market, up to the daily cap. Resolves to { coop, cents }. */
@@ -825,6 +863,7 @@ export function createGameService({
         talents: talents(),
         pass: storedPass(),
         coop: storedCoop(),
+        omelettes: omelettes(),
       }
     },
 
@@ -864,6 +903,7 @@ export function createGameService({
         writeJson('talents', save.talents)
         writeJson('pass', save.pass)
         writeJson('coop', save.coop)
+        store.settings.set('omelettes', save.omelettes)
         store.settings.set('coop_stamp', coopStamp() + 1)
         store.settings.set('daily_round', 0)
       })

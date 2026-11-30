@@ -15,7 +15,7 @@ import './play.css'
 
 /** Three figures above the road: before a round, what it offers; during it, where it stands. */
 function RoundHud() {
-  const { round, modeId, betCents, autocash, twin, xpEvent } = usePoule(
+  const { round, modeId, betCents, autocash, twin, xpEvent, omelettes } = usePoule(
     useShallow((state) => ({
       round: state.round,
       modeId: state.round?.modeId ?? state.modeId,
@@ -23,6 +23,7 @@ function RoundHud() {
       autocash: state.progression?.owned.includes('autocash') ? state.autocashTarget : null,
       twin: state.doubleNext,
       xpEvent: state.events.find((event) => event.xp?.[state.round?.modeId ?? state.modeId]) ?? null,
+      omelettes: state.coopLink?.omelettes ?? 0,
     })),
   )
   const mode = modeById(modeId)
@@ -49,6 +50,9 @@ function RoundHud() {
       ))}
       {twin && <span className="hud__twin">Double poule · XP ×2 et bonus de jetons</span>}
       {!twin && !round && xpEvent && <span className="hud__twin hud__event">{xpEvent.label}</span>}
+      {!twin && !round && !xpEvent && omelettes > 0 && (
+        <span className="hud__twin hud__event">🍳 {omelettes} omelette{omelettes > 1 ? 's' : ''} : +50 % d’XP à la prochaine partie</span>
+      )}
       {round && autocash && (
         <span className="hud__auto">
           <BoltIcon size={12} /> auto {multiplierLabel(autocash)}

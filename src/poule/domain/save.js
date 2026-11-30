@@ -142,6 +142,7 @@ export function validateSave(raw) {
     talents: validTalents(raw.talents),
     pass: validPass(raw.pass),
     coop: validCoop(upgradeCoop(raw.coop)) ? upgradeCoop(raw.coop) : null,
+    omelettes: int(raw.omelettes, 0, 10) ?? 0,
   }
   return save.epoch < CURRENT_SEASON.id ? seasonReset(save) : save
 }

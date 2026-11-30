@@ -12,7 +12,8 @@ import { createGameService } from '../gameService.js'
 
 /** A game already in the current big season (the app calls startSeason when it opens). */
 const startedGame = (options) => {
-  const game = createGameService(options)
+  // No random pickup on the road unless a test asks for one (they add XP and grain).
+  const game = createGameService({ rng: () => 0.99, ...options })
   game.startSeason()
   return game
 }
@@ -548,7 +549,7 @@ describe('road and coop linked', () => {
   it('pays grain on the road, spends an omelette for XP, cooks omelettes in the coop', async () => {
     const store = createMemoryStore()
     const seed = await seedSafeFor(3)
-    const game = startedGame({ store, seeds: () => seed, clock: () => '2026-11-30T10:00:00.000Z' })
+    const game = startedGame({ store, seeds: () => seed, clock: () => '2026-11-30T10:00:00.000Z', rng: () => 0.99 })
     const opened = game.coopOpen()
     const coop = { ...opened.coop, eggs: 1e6, total: 1e6, lifetime: 1e6, buildings: { perch: 5 } }
     game.coopSave(coop, { stamp: opened.stamp })
@@ -583,5 +584,23 @@ describe('road pickups', () => {
     expect(game.pickup().taken).toBe(true)
     game.cashOut()
     expect(game.coopOpen().coop.grain).toBe(15)
+  })
+})
+
+describe('road pickups and XP', () => {
+  it('counts a star picked up in the round’s XP (and its level-up)', async () => {
+    const store = createMemoryStore()
+    store.profile.earn(88)
+    const seed = await seedSafeFor(8)
+    let n = 0
+    const rolls = [0.1, 0, 0.95]
+    const game = startedGame({ store, seeds: () => seed, rng: () => rolls[n++ % rolls.length] })
+    await game.start({ modeId: 'easy', betCents: 1000 })
+    expect(game.pickup().kind).toBe('xp')
+    game.step()
+    expect(game.step().pickup.id).toBe('xp')
+    const progress = game.cashOut().progress
+    expect(progress.levelUp).toBe(3)
+    expect(store.profile.get().xp >= 88 + 10).toBe(true)
   })
 })

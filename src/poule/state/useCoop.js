@@ -7,6 +7,7 @@ import { GameError } from '../services/gameService.js'
 import { tokens } from '../ui/format.js'
 import { eggs as eggLabel } from '../ui/coop/format.js'
 import { gameService, pushNotice, usePoule } from './usePoule.js'
+import { accountSync, useAccount } from './useAccount.js'
 
 /** How often the coop lays (ms), keeps itself (ms) and tells the account (ms). */
 const TICK = 250
@@ -378,6 +379,112 @@ export const useCoop = create((set, get) => {
       usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 10 } })
       apply(next, { sync: true })
       pushNotice({ kind: 'achievement', title: '🌟 Poule étoilée !', detail: 'Son bonus monte à ×2,5' })
+    },
+
+    social: { trades: [], loading: false, error: null },
+
+    /** Trades, last month's season and the family event: what needs the account. */
+    async loadSocial() {
+      const sync = accountSync()
+      if (!sync?.uid || !get().coop) return
+      set({ social: { ...get().social, loading: true, error: null } })
+      try {
+        const trades = await sync.trades()
+        // Our offers that ended: settle them once (hen back, or the hen asked), then clear them.
+        for (const trade of trades) {
+          if (trade.from === sync.uid && trade.status !== 'open' && get().coop.trades[trade.id] === 'sent') {
+            const next = rules.settleTrade(get().coop, trade)
+            if (next) {
+              apply(next, { sync: true })
+              pushNotice({
+                kind: 'level',
+                title: trade.status === 'accepted' ? '🤝 Échange accepté' : '↩️ Échange terminé',
+                detail: trade.status === 'accepted' ? `${trade.toPseudo} a accepté` : 'Ta poule est revenue',
+              })
+            }
+          }
+          if (trade.from === sync.uid && trade.status !== 'open' && get().coop.trades[trade.id] !== 'sent') sync.deleteTrade(trade.id).catch(() => {})
+        }
+        set({ social: { trades: trades.filter((t) => t.status === 'open'), loading: false, error: null } })
+        // Last month's coop season: its decor for the top 10, once.
+        const prev = new Date()
+        prev.setUTCDate(0)
+        const month = prev.toISOString().slice(0, 7)
+        if (!get().coop.claims.includes(`season:${month}`)) {
+          const rank = await sync.coopSeasonRank(month)
+          const next = rank && rules.claimSeason(get().coop, month, rank)
+          if (next) {
+            apply(next, { sync: true })
+            pushNotice({ kind: 'achievement', title: `🏆 Saison ${month} : ${rank}ᵉ !`, detail: 'Tu gagnes le décor Ferme dorée' })
+          }
+        }
+      } catch (error) {
+        console.error(error)
+        set({ social: { ...get().social, loading: false, error: 'Échanges indisponibles pour le moment.' } })
+      }
+    },
+
+    async offerTrade(to, toPseudo, give, want) {
+      const sync = accountSync()
+      if (!sync || !rules.giveHen(get().coop, give)) return
+      try {
+        const id = await sync.offerTrade({ to, toPseudo, give, want })
+        const next = rules.offerTrade(get().coop, id, give)
+        if (!next) {
+          await sync.answerTrade(id, 'cancelled').catch(() => {})
+          return
+        }
+        apply(next, { sync: true })
+        pushNotice({ kind: 'level', title: '🤝 Offre envoyée', detail: `À ${toPseudo}` })
+        get().loadSocial()
+      } catch (error) {
+        console.error(error)
+        pushNotice({ kind: 'break', title: 'Offre impossible pour le moment', detail: null })
+      }
+    },
+
+    async answerTrade(trade, accept) {
+      const sync = accountSync()
+      if (!sync) return
+      const next = accept ? rules.acceptTrade(get().coop, trade) : null
+      if (accept && !next) return pushNotice({ kind: 'break', title: 'Tu n’as pas la poule demandée', detail: null })
+      try {
+        await sync.answerTrade(trade.id, accept ? 'accepted' : 'declined')
+        if (next) {
+          apply(next, { sync: true })
+          usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 3 } })
+        }
+        get().loadSocial()
+      } catch (error) {
+        console.error(error)
+        pushNotice({ kind: 'break', title: 'Cet échange n’est plus disponible', detail: null })
+        get().loadSocial()
+      }
+    },
+
+    async cancelTrade(trade) {
+      const sync = accountSync()
+      if (!sync) return
+      try {
+        await sync.answerTrade(trade.id, 'cancelled')
+      } catch (error) {
+        console.error(error)
+      }
+      get().loadSocial()
+    },
+
+    claimFamilyEvent() {
+      const event = useAccount.getState().teams?.event
+      if (!event?.over) return
+      const result = rules.claimFamilyEvent(get().coop, event.id, { rank: event.rank, total: event.total })
+      if (!result) return
+      usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 10 } })
+      apply(result.coop, { sync: true })
+      pushNotice({
+        kind: 'level',
+        title: '🏁 Course des familles',
+        detail: `+${result.tickets} tickets${result.fragments ? ` · +${result.fragments} fragment` : ''}`,
+      })
     },
 
     moveHouse() {

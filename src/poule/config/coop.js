@@ -244,6 +244,7 @@ export const COOP_SKINS = Object.freeze(
     { id: 'barn-night', kind: 'decor', label: 'Grange de nuit', cost: 200000 },
     { id: 'station', kind: 'decor', label: 'Station spatiale', cost: 20000000 },
     { id: 'snow', kind: 'decor', label: 'Ferme enneigée', cost: 1000, event: 'noel' },
+    { id: 'golden-farm', kind: 'decor', label: 'Ferme dorée', cost: null, season: true },
   ].map((skin) => Object.freeze(skin)),
 )
 
@@ -408,3 +409,24 @@ export const PICKUPS = Object.freeze([
   { id: 'eggs', icon: '🥚', label: 'Panier d’œufs', weight: 0.3, seconds: 120 },
   { id: 'xp', icon: '⭐', label: 'Étoile', weight: 0.2, xp: 10 },
 ])
+
+/* ---------- With the others ---------- */
+
+/** Coop season: eggs laid in the month (UTC); the top 10 of a month win its exclusive decor. */
+export const SEASON_TOP = 10
+export const SEASON_DECOR = 'golden-farm'
+
+/** Boss board of the day: a place's best fight today counts up to 100 points, a boss beaten 50 more. */
+export const BOSS_WIN_POINTS = 50
+
+/**
+ * Family event: the first weekend (Saturday and Sunday, UTC) of each month.
+ * Eggs laid then by family members add up: the families' total fills a
+ * shared gauge, and the best families win tickets.
+ */
+export const FAMILY_EVENT_GOAL = 1e15
+export const FAMILY_EVENT_PODIUM = Object.freeze([10, 6, 4])
+export const FAMILY_EVENT_GAUGE = Object.freeze({ tickets: 5, fragments: 1 })
+
+/** Trades between members of a family: open offers a player may have at once. */
+export const MAX_OPEN_TRADES = 5

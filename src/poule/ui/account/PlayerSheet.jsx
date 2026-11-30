@@ -1,3 +1,4 @@
+import { eggs } from '../coop/format.js'
 import { useShallow } from 'zustand/react/shallow'
 import { upgradeById } from '../../config/upgrades.js'
 import { useAccount } from '../../state/useAccount.js'
@@ -35,6 +36,11 @@ export default function PlayerSheet() {
     ['Record', profile.bestMultiplier ? multiplierLabel(profile.bestMultiplier) : '—'],
     ['Voies d’affilée', profile.bestLanes != null ? count(profile.bestLanes) : '—'],
   ]
+  const badges = [
+    profile.coopEggs > 0 && `🥚 ${eggs(profile.coopEggs)} œufs`,
+    profile.coopTrophies > 0 && `🏆 ${profile.coopTrophies} trophées`,
+    profile.coopWorlds > 0 && `🌀 ${profile.coopWorlds} monde${profile.coopWorlds > 1 ? 's' : ''}`,
+  ].filter(Boolean)
 
   return (
     <Dialog
@@ -56,6 +62,13 @@ export default function PlayerSheet() {
         <Mannequin equipped={look} size="large" />
         {player.uid === me && <p className="player__me">C’est vous !</p>}
         {error && <p className="note">{error}</p>}
+        {badges.length > 0 && (
+          <p className="player__badges" aria-label="Poulailler">
+            {badges.map((badge) => (
+              <span key={badge}>{badge}</span>
+            ))}
+          </p>
+        )}
         <dl className="figures">
           {figures.map(([label, value]) => (
             <div key={label}>

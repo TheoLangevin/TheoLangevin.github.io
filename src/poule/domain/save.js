@@ -11,7 +11,7 @@ import { divisionFor, freshLeague, validLeague } from './leagues.js'
 import { validMissions, validStreak } from './missions.js'
 import { validPass } from './pass.js'
 import { validTalents } from './talents.js'
-import { upgradeCoop, validCoop } from './coop.js'
+import { bossScore, dayOf as coopDay, eventEggs, familyEventOf, monthEggs, monthOf, upgradeCoop, validCoop } from './coop.js'
 import { isSeasonId, seasonId, weeklyStats } from './seasons.js'
 
 /**
@@ -235,8 +235,29 @@ export function leaderboardEntry(save, pseudo) {
       week: save.coop?.week?.id ?? '',
       eggs: Math.floor(save.coop ? Math.max(0, save.coop.lifetime - save.coop.week.start) : 0),
     },
+    coopTrophies: save.coop?.trophies.length ?? 0,
+    coopWorlds: save.coop ? Object.keys(save.coop.worlds).length : 0,
+    coopEvent: {
+      id: save.coop?.event?.id ?? '',
+      eggs: Math.floor(save.coop?.event?.id ? eventEggs(save.coop, save.coop.event.id) : 0),
+    },
   }
 }
+
+/** The player's line in this month's coop season, or null without a coop. */
+export function coopSeasonEntry(save, pseudo, date = new Date()) {
+  if (!save.coop) return null
+  return { month: monthOf(date.getTime()), pseudo, eggs: Math.floor(monthEggs(save.coop, date.getTime())) }
+}
+
+/** The player's line in today's boss board, or null when no boss was fought today. */
+export function bossEntry(save, pseudo, date = new Date()) {
+  const score = save.coop ? bossScore(save.coop, date.getTime()) : 0
+  if (!score) return null
+  return { day: coopDay(date.getTime()), pseudo, score }
+}
+
+export { familyEventOf }
 
 /** The player's line in this week's season board. */
 export function seasonEntry(save, pseudo, date = new Date()) {

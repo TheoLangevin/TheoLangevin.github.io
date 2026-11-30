@@ -5,6 +5,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-11-30-together',
+    date: '30 nov. 2026',
+    title: 'Le Poulailler à plusieurs',
+    items: [
+      '🏅 Badges sur les profils : œufs pondus, trophées et mondes ouverts du Poulailler.',
+      '⚔️ Classement « Boss du jour » : jusqu’à 100 points par boss selon ton meilleur combat, 50 de plus s’il est battu.',
+      '📅 Saison du Poulailler : classement des œufs pondus dans le mois ; le top 10 gagne le décor Ferme dorée.',
+      '🤝 Échanges de poules spéciales entre membres d’une famille poule (onglet Poules).',
+      '🏁 Course des familles, le premier week-end de chaque mois : une jauge commune et des tickets pour le podium.',
+    ],
+  },
+  {
     id: '2026-11-30-adventures',
     date: '30 nov. 2026',
     title: 'Aventures !',

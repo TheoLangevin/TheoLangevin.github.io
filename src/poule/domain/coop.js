@@ -1,5 +1,10 @@
 import {
   BOSS_BASE_HP,
+  BOSS_WIN_POINTS,
+  FAMILY_EVENT_GAUGE,
+  FAMILY_EVENT_GOAL,
+  FAMILY_EVENT_PODIUM,
+  SEASON_DECOR,
   BOSS_GROWTH,
   BOSS_REWARD_SECONDS,
   BOSS_SECONDS,
@@ -131,6 +136,10 @@ const LATER_FIELDS = () => ({
   fragments: 0,
   bosses: {},
   dupes: {},
+  month: { id: '', start: 0 },
+  event: { id: '', start: 0 },
+  claims: [],
+  trades: {},
 })
 
 /** A saved coop from an older version, with the fields added since. */
@@ -180,7 +189,16 @@ export function validCoop(value) {
   const places = (id) => id === 'farm' || Boolean(value.worlds[id])
   for (const [id, b] of Object.entries(value.bosses)) {
     if (!BOSSES[id] || !places(id) || !isMap(b) || !int(b.level, 1e4) || b.level < 1 || !day(b.day) || !int(b.tries, BOSS_TRIES)) return false
+    if (b.best !== undefined && !(num(b.best) && b.best <= 1)) return false
+    if (b.won !== undefined && typeof b.won !== 'boolean') return false
   }
+  for (const key of ['month', 'event']) {
+    const m = value[key]
+    if (!isMap(m) || typeof m.id !== 'string' || m.id.length > 10 || !num(m.start) || m.start > value.lifetime) return false
+  }
+  if (!Array.isArray(value.claims) || value.claims.length > 100 || !value.claims.every((c) => typeof c === 'string' && c.length <= 40)) return false
+  if (!isMap(value.trades) || Object.keys(value.trades).length > 200) return false
+  if (!Object.entries(value.trades).every(([id, state]) => id.length <= 60 && (state === 'sent' || state === 'done'))) return false
   const ex = value.expeditions
   if (!Array.isArray(ex) || ex.length > MAX_EXPEDITIONS || new Set(ex.map((e) => e?.hen)).size !== ex.length) return false
   for (const e of ex) {
@@ -421,7 +439,7 @@ export function buyUpgrade(coop, id) {
 
 export function buySkin(coop, id, now = Date.now()) {
   const skin = SKIN.get(id)
-  if (!skin || coop.skins.includes(id) || coop.eggs < skin.cost) return coop
+  if (!skin || skin.season || coop.skins.includes(id) || coop.eggs < skin.cost) return coop
   if (skin.event && activeEvent(now)?.id !== skin.event) return coop
   return { ...coop, eggs: coop.eggs - skin.cost, skins: [...coop.skins, id] }
 }
@@ -641,7 +659,103 @@ export function rollDay(coop, now) {
   if (next.orders?.day !== dayOf(now)) next = { ...next, orders: makeOrders(next, now) }
   if (next.week.id !== weekOf(now)) next = { ...next, week: { id: weekOf(now), start: next.lifetime } }
   if (next.family.week !== weekOf(now)) next = { ...next, family: { week: weekOf(now), claimed: [] } }
+  if (next.month.id !== monthOf(now)) next = { ...next, month: { id: monthOf(now), start: next.lifetime } }
+  const event = familyEventOf(now)
+  if (event.active && next.event.id !== event.id) next = { ...next, event: { id: event.id, start: next.lifetime } }
   return next
+}
+
+export const monthOf = (now) => dayOf(now).slice(0, 7)
+export const monthEggs = (coop, now) => (coop.month.id === monthOf(now) ? Math.max(0, coop.lifetime - coop.month.start) : 0)
+
+/** The family event of the month of `now`: its id, its first weekend (UTC), and whether it is on. */
+export function familyEventOf(now) {
+  const date = new Date(now)
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth()
+  const first = new Date(Date.UTC(year, month, 1))
+  const saturday = 1 + ((6 - first.getUTCDay() + 7) % 7)
+  const from = Date.UTC(year, month, saturday)
+  const to = from + 2 * 86_400_000
+  return { id: monthOf(now), from, to, active: now >= from && now < to, over: now >= to }
+}
+
+/** Eggs this coop laid during the family event `id` (0 if it took no part). */
+export const eventEggs = (coop, id) => (coop.event.id === id ? Math.max(0, coop.lifetime - coop.event.start) : 0)
+
+/** The day's boss score: each place's best fight today (up to 100), plus BOSS_WIN_POINTS per boss beaten. */
+export function bossScore(coop, now) {
+  return Math.round(
+    Object.values(coop.bosses)
+      .filter((b) => b.day === dayOf(now))
+      .reduce((acc, b) => acc + (b.best ?? 0) * 100 + (b.won ? BOSS_WIN_POINTS : 0), 0),
+  )
+}
+
+/** Wins of last month's coop season: its decor, once, for a top rank. */
+export function claimSeason(coop, month, rank) {
+  const key = `season:${month}`
+  if (coop.claims.includes(key) || !(rank >= 1 && rank <= 10)) return null
+  const skins = coop.skins.includes(SEASON_DECOR) ? coop.skins : [...coop.skins, SEASON_DECOR]
+  return { ...coop, skins, claims: [...coop.claims.slice(-99), key] }
+}
+
+/**
+ * Rewards of a family event that is over: the podium of families, and the
+ * shared gauge when all families together reached its goal. Only for a coop
+ * that laid eggs during it; once per event.
+ */
+export function claimFamilyEvent(coop, id, { rank, total }) {
+  const key = `event:${id}`
+  if (coop.claims.includes(key) || eventEggs(coop, id) <= 0) return null
+  const podium = rank >= 1 && rank <= FAMILY_EVENT_PODIUM.length ? FAMILY_EVENT_PODIUM[rank - 1] : 0
+  const gauge = total >= FAMILY_EVENT_GOAL
+  const tickets = podium + (gauge ? FAMILY_EVENT_GAUGE.tickets : 0)
+  const fragments = gauge ? FAMILY_EVENT_GAUGE.fragments : 0
+  return {
+    coop: { ...coop, tickets: coop.tickets + tickets, fragments: coop.fragments + fragments, claims: [...coop.claims.slice(-99), key] },
+    tickets,
+    fragments,
+  }
+}
+
+/* ---------- Trades between family members ---------- */
+
+/** One level of a hen leaves the coop (it is given): the hen goes when it was level 1. */
+export function giveHen(coop, id) {
+  const level = coop.hens[id] ?? 0
+  if (!level || coop.expeditions.some((e) => e.hen === id)) return null
+  const hens = { ...coop.hens }
+  if (level > 1) hens[id] = Math.min(level, HEN_MAX_LEVEL) - 1
+  else delete hens[id]
+  return { ...coop, hens, equipped: level > 1 ? coop.equipped : coop.equipped.filter((h) => h !== id) }
+}
+
+/** Sends an offer: the hen given is held until the trade ends. */
+export function offerTrade(coop, id, give) {
+  if (coop.trades[id]) return null
+  const next = giveHen(coop, give)
+  return next && { ...next, trades: { ...next.trades, [id]: 'sent' } }
+}
+
+/** Accepts an offer received: gives the hen asked (if any), receives the hen offered. */
+export function acceptTrade(coop, trade) {
+  if (coop.trades[trade.id]) return null
+  let next = coop
+  if (trade.want) {
+    next = giveHen(next, trade.want)
+    if (!next) return null
+  }
+  next = receiveHen(next, HEN.get(trade.give)).coop
+  return { ...next, trades: { ...next.trades, [trade.id]: 'done' } }
+}
+
+/** An offer of ours ended: accepted, we receive the hen asked; declined or cancelled, our hen comes back. */
+export function settleTrade(coop, trade) {
+  if (coop.trades[trade.id] !== 'sent') return null
+  const back = trade.status === 'accepted' ? trade.want : trade.give
+  const next = back ? receiveHen(coop, HEN.get(back)).coop : coop
+  return { ...next, trades: { ...next.trades, [trade.id]: 'done' } }
 }
 
 export const weekEggs = (coop) => Math.max(0, coop.lifetime - coop.week.start)
@@ -770,7 +884,10 @@ export function finishBoss(coop, place, damage, now) {
   const dealt = Math.min(damage, BOSS_SECONDS * 20 * bossTapDamage(coop))
   const won = dealt >= today.hp
   const level = won ? today.level + 1 : today.level
-  let next = { ...coop, bosses: { ...coop.bosses, [place]: { level, day: dayOf(now), tries: BOSS_TRIES - today.left + 1 } } }
+  const before = coop.bosses[place]?.day === dayOf(now) ? coop.bosses[place] : null
+  const best = Math.max(before?.best ?? 0, Math.min(1, dealt / today.hp))
+  const record = { level, day: dayOf(now), tries: BOSS_TRIES - today.left + 1, best, won: Boolean(before?.won) || won }
+  let next = { ...coop, bosses: { ...coop.bosses, [place]: record } }
   let amount = 0
   let tickets = 0
   if (won) {

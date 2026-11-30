@@ -19,6 +19,9 @@ const runtime = { auth: null, sync: null, ready: null, stopListening: null }
  * `sync` mirrors the sync service; `conflict` is set while the player has to
  * choose between this device and the account; `dialog` is the open dialog.
  */
+/** The sync service, for the coop's trades and boards (null while accounts are off). */
+export const accountSync = () => runtime.sync ?? null
+
 export const useAccount = create((set, get) => {
   const sayError = (message) => message && pushNotice({ kind: 'error', title: 'Compte', detail: message })
 
@@ -201,6 +204,12 @@ export const useAccount = create((set, get) => {
           const score = Math.max(week, season.mine?.score ?? 0)
           const rival = score > 0 ? await runtime.sync.rival(score).catch(() => null) : null
           set({ board: { kind, entries: season.entries, loading: false, error: null, season: { ...season, rival } } })
+        } else if (kind === 'coopSeason') {
+          const entries = await runtime.sync.coopSeasonBoard(BOARD_SIZE)
+          set({ board: { kind, entries, loading: false, error: null, season: get().board.season } })
+        } else if (kind === 'boss') {
+          const entries = await runtime.sync.bossBoard(BOARD_SIZE)
+          set({ board: { kind, entries, loading: false, error: null, season: get().board.season } })
         } else if (kind === 'daily') {
           const daily = await runtime.sync.dailyBoard(BOARD_SIZE)
           set({ board: { kind, entries: daily.entries, loading: false, error: null, season: get().board.season, daily } })
@@ -300,8 +309,8 @@ export const useAccount = create((set, get) => {
       if (!runtime.sync) return
       set({ teams: { ...get().teams, loading: true } })
       try {
-        const { teams, mine } = await runtime.sync.teamBoard()
-        set({ teams: { list: teams, mine, loading: false } })
+        const { teams, mine, event } = await runtime.sync.teamBoard()
+        set({ teams: { list: teams, mine, event, loading: false } })
       } catch (error) {
         console.error(error)
         set({ teams: { ...get().teams, loading: false } })

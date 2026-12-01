@@ -33,6 +33,50 @@
   --topbar: 56px;
 }
 
+/* Older Safari (iOS before 17.5) has no light-dark(): the same colours, spelled out. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    --bg: #fff8e7;
+    --app: #fff8e7;
+    --ink: #1b2147;
+    --card: #ffffff;
+    --line: #f0e3c0;
+    --lip: #f0e3c0;
+    --muted: #5f5b78;
+    --soft: #fff1c9;
+    --code: #f4ecd2;
+    --asphalt: #1b2147;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #0f1330;
+      --app: #0f1330;
+      --ink: #f5f3ff;
+      --card: #1b2147;
+      --line: #2b3270;
+      --lip: #090c24;
+      --muted: #b4b7da;
+      --soft: #232a5c;
+      --code: #141938;
+      --asphalt: #2b3270;
+    }
+  }
+
+  :root[data-theme='dark'] {
+    --bg: #0f1330;
+    --app: #0f1330;
+    --ink: #f5f3ff;
+    --card: #1b2147;
+    --line: #2b3270;
+    --lip: #090c24;
+    --muted: #b4b7da;
+    --soft: #232a5c;
+    --code: #141938;
+    --asphalt: #2b3270;
+  }
+}
+
 *,
 *::before,
 *::after {

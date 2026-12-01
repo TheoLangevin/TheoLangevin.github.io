@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { ACHIEVEMENTS } from '../../config/achievements.js'
 import { ADMIN_EMAIL } from '../../config/admin.js'
@@ -5,6 +6,7 @@ import { RTP } from '../../config/economy.js'
 import { MODES } from '../../config/modes.js'
 import { upgradeById } from '../../config/upgrades.js'
 import { useAccount } from '../../state/useAccount.js'
+import { applyTheme, storedTheme, THEMES } from '../theme.js'
 import { usePoule } from '../../state/usePoule.js'
 import Avatar from '../account/Avatar.jsx'
 import { syncLabel } from '../account/syncLabel.js'
@@ -228,6 +230,42 @@ function AdminLink({ go }) {
   )
 }
 
+/** Auto (the phone's), light or dark. */
+function ThemePicker() {
+  const [theme, setTheme] = useState(storedTheme)
+  return (
+    <div className="toggle">
+      <span>Thème</span>
+      <div className="segmented theme-picker" role="radiogroup" aria-label="Thème">
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={theme === t.id}
+            aria-pressed={theme === t.id}
+            onClick={() => {
+              applyTheme(t.id)
+              setTheme(t.id)
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const SHORTCUTS = [
+  ['🎟️', 'Pass', 'profil-pass'],
+  ['📊', 'Stats', 'profil-stats'],
+  ['🏅', 'Succès', 'profil-succes'],
+  ['🎨', 'Collection', 'profil-collection'],
+  ['⚙️', 'Réglages', 'profil-reglages'],
+  ['💡', 'Idées', null],
+]
+
 export default function ProfileScreen({ hidden, go }) {
   const p = usePoule(
     useShallow((state) => ({
@@ -248,12 +286,25 @@ export default function ProfileScreen({ hidden, go }) {
       <h1 className="screen__title">Profil</h1>
       <AccountCard />
       <AdminLink go={go} />
+      <nav className="profile-tiles" aria-label="Aller à">
+        {SHORTCUTS.map(([icon, label, id]) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => (id ? document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : go('idees'))}
+          >
+            <span aria-hidden="true">{icon}</span>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div id="profil-pass" />
       <SeasonPass />
 
-      <h2 className="section-title">Statistiques</h2>
+      <h2 className="section-title" id="profil-stats">Statistiques</h2>
       <Stats />
 
-      <h2 className="section-title">
+      <h2 className="section-title" id="profil-succes">
         Succès{' '}
         <small className="muted">
           {unlocked} / {ACHIEVEMENTS.length}
@@ -261,11 +312,12 @@ export default function ProfileScreen({ hidden, go }) {
       </h2>
       <Achievements />
 
-      <h2 className="section-title">Collection</h2>
+      <h2 className="section-title" id="profil-collection">Collection</h2>
       <CollectionAlbum />
 
-      <h2 className="section-title">Réglages</h2>
+      <h2 className="section-title" id="profil-reglages">Réglages</h2>
       <section className="card">
+        <ThemePicker />
         <Switch label="Son" checked={p.sound} onChange={p.toggleSound} />
         <Switch label="Musique" checked={p.music} onChange={p.toggleMusic} />
         {'vibrate' in navigator && <Switch label="Vibrations" checked={p.haptics} onChange={p.toggleHaptics} />}

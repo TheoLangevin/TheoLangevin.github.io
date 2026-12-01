@@ -378,7 +378,7 @@ export default function NoelScreen({ go }) {
     <main className="screen screen--noel">
       <header className="noel-head">
         <div className="noel-head__snow" aria-hidden="true" />
-        <button type="button" className="noel-back" onClick={() => go('jouer')} aria-label="Retour">
+        <button type="button" className="noel-back" onClick={() => go('accueil')} aria-label="Retour">
           ←
         </button>
         <h2>Le Noël de la Poule</h2>

@@ -87,11 +87,11 @@ function stateOf(item, progression) {
 
 const STATE_LABEL = { worn: 'Porté', owned: 'Possédé', active: 'Actif' }
 
-function ItemCard({ item, progression, onOpen }) {
+function ItemCard({ item, progression, onOpen, trying = false }) {
   const state = stateOf(item, progression)
   return (
     <li>
-      <button type="button" className={`item item--${state}`} onClick={() => onOpen(item.id)}>
+      <button type="button" className={`item item--${state}${trying ? ' is-trying' : ''}`} onClick={() => onOpen(item.id)}>
         <Thumb item={item} equipped={progression.equipped} />
         <span className="item__name">{item.label}</span>
         <span className="item__foot">
@@ -208,6 +208,14 @@ function ItemSheet({ id, onClose }) {
 export default function ShopScreen({ hidden }) {
   const [slot, setSlot] = useState('all')
   const [open, setOpen] = useState(null)
+  const [section, setSection] = useState('look')
+  // The fitting room: a first tap puts the item on the hen, a second opens it.
+  const [trying, setTrying] = useState(null)
+  const tryOn = (id) => {
+    const item = upgradeById(id)
+    if (item.slot === 'perk' || trying === id) setOpen(id)
+    else setTrying(id)
+  }
   const { progression, balanceCents } = usePoule(
     useShallow((state) => ({ progression: state.progression, balanceCents: state.balanceCents })),
   )
@@ -252,40 +260,76 @@ export default function ShopScreen({ hidden }) {
           aria-label="La poule de la cabine d’essayage"
         >
           {/* A new key on each tap replays the wobble. */}
-          <Mannequin key={taps} equipped={shop.equipped ?? NOTHING} />
+          <Mannequin
+            key={taps}
+            equipped={trying ? { ...(shop.equipped ?? NOTHING), [upgradeById(trying).slot]: trying } : (shop.equipped ?? NOTHING)}
+          />
         </button>
         <div className="shop__hero-text">
-          <h1 className="screen__title">Boutique</h1>
-          <p className="muted">
-            {count(listed.length)} objets, tous en jetons. Aucun ne change vos chances.
-            {taps >= 3 && <span className="shop__whisper"> Encore…</span>}
-          </p>
+          {trying ? (
+            <>
+              <small className="shop__trying">Tu essaies</small>
+              <h1 className="screen__title">{upgradeById(trying).label}</h1>
+              <div className="shop__try-actions">
+                <button type="button" className="big big--play" onClick={() => setOpen(trying)}>
+                  {shop.owned.includes(trying) ? 'Porter' : 'Acheter'}
+                </button>
+                <button type="button" className="shop__untry" onClick={() => setTrying(null)}>
+                  Enlever
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h1 className="screen__title">Boutique</h1>
+              <p className="muted">
+                {count(listed.length)} objets, tous en jetons. Aucun ne change vos chances. Touche un objet pour l’essayer.
+                {taps >= 3 && <span className="shop__whisper"> Encore…</span>}
+              </p>
+            </>
+          )}
         </div>
       </div>
 
-      <Talents />
-
-      <SurpriseBox />
-
-      <div className="chips shop__tabs" role="tablist" aria-label="Catégories">
-        {[{ id: 'all', label: 'Tout' }, ...SLOTS].map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            role="tab"
-            aria-selected={slot === entry.id}
-            onClick={() => setSlot(entry.id)}
-          >
-            {entry.label}
+      <div className="segmented shop__sections" role="tablist" aria-label="Boutique">
+        {[
+          ['look', 'Look'],
+          ['talents', 'Talents'],
+          ['surprise', 'Surprise'],
+        ].map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)}>
+            {label}
           </button>
         ))}
       </div>
 
-      <ul className="shop__grid" role="tabpanel">
-        {items.map((item) => (
-          <ItemCard key={item.id} item={item} progression={shop} onOpen={setOpen} />
-        ))}
-      </ul>
+      {section === 'talents' && <Talents />}
+
+      {section === 'surprise' && <SurpriseBox />}
+
+      {section === 'look' && (
+        <div className="chips shop__tabs" role="tablist" aria-label="Catégories">
+          {[{ id: 'all', label: 'Tout' }, ...SLOTS].map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              role="tab"
+              aria-selected={slot === entry.id}
+              onClick={() => setSlot(entry.id)}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {section === 'look' && (
+        <ul className="shop__grid" role="tabpanel">
+          {items.map((item) => (
+            <ItemCard key={item.id} item={item} progression={shop} onOpen={tryOn} trying={trying === item.id} />
+          ))}
+        </ul>
+      )}
       {open && <ItemSheet id={open} onClose={() => setOpen(null)} />}
     </main>
   )

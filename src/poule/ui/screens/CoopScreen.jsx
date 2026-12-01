@@ -49,12 +49,25 @@ const PARTS = [
   { id: 'skins', tab: 'Look', hint: 'le look du poulailler' },
   { id: 'prestige', tab: 'Déménager', hint: 'le déménagement' },
 ]
+/** The four sections of the farm and the parts each holds. */
+const SECTIONS = [
+  { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades'] },
+  { id: 'hens', label: 'Poules', parts: ['hens', 'adventures'] },
+  { id: 'goals', label: 'Objectifs', parts: ['goals', 'trophies'] },
+  { id: 'more', label: 'Plus', parts: ['market', 'skins', 'prestige'] },
+]
 const RARITY = new Map(HEN_RARITIES.map((r) => [r.id, r]))
 
 /** Le Poulailler: tap the hen, build the coop. Each part opens as the coop grows. */
 export default function CoopScreen() {
   const { coop, open } = useCoop(useShallow((s) => ({ coop: s.coop, open: s.open })))
-  const [tab, setTab] = useState('build')
+  const [tab, setTab] = useState(() => {
+    try {
+      return sessionStorage.getItem('coop-tab') || 'build'
+    } catch {
+      return 'build'
+    }
+  })
 
   useEffect(() => {
     let close = null
@@ -72,12 +85,24 @@ export default function CoopScreen() {
   const claimable =
     Boolean(rules.calendarToday(coop, now)) ||
     (coop.orders?.list ?? []).some((order, i) => !coop.orders.claimed.includes(i) && rules.orderProgress(coop, order).done >= order.goal)
-  const tabs = [
+  const parts = [
     { id: 'build', label: 'Bâtiments' },
-    ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'goals', label: claimable ? 'Objectifs •' : 'Objectifs' }] : []),
+    ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'goals', label: 'Commandes' }] : []),
     ...PARTS.filter((p) => p.tab && rules.unlocked(coop, p.id)).map((p) => ({ id: p.id, label: p.tab })),
     ...(rules.unlocked(coop, 'hens') ? [{ id: 'adventures', label: 'Aventures' }] : []),
   ]
+  // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
+  const sections = SECTIONS.map((section) => ({ ...section, parts: parts.filter((p) => section.parts.includes(p.id)) })).filter((section) => section.parts.length)
+  const current = sections.find((section) => section.parts.some((p) => p.id === tab)) ?? sections[0]
+  const shown = current.parts.some((p) => p.id === tab) ? tab : current.parts[0].id
+  const pick = (id) => {
+    setTab(id)
+    try {
+      sessionStorage.setItem('coop-tab', id)
+    } catch {
+      // Private mode.
+    }
+  }
   const next = PARTS.find((p) => !rules.unlocked(coop, p.id))
 
   if (coop.world !== 'farm') {
@@ -106,24 +131,40 @@ export default function CoopScreen() {
           <i style={{ '--ratio': Math.min(1, coop.lifetime / UNLOCKS[next.id]) }} />
         </div>
       )}
-      {tabs.length > 1 && (
-        <div className="chips coop-tabs" role="tablist" aria-label="Poulailler">
-          {tabs.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+      {sections.length > 1 && (
+        <div className="segmented coop-sections" role="tablist" aria-label="Poulailler">
+          {sections.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              role="tab"
+              aria-selected={section === current}
+              onClick={() => pick(section.parts.some((p) => p.id === tab) ? tab : section.parts[0].id)}
+            >
+              {section.label}
+              {section.id === 'goals' && claimable && <i className="coop-sections__dot" aria-label="à récupérer" />}
+            </button>
+          ))}
+        </div>
+      )}
+      {current.parts.length > 1 && (
+        <div className="chips coop-tabs" role="tablist" aria-label={current.label}>
+          {current.parts.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={shown === t.id} onClick={() => pick(t.id)}>
               {t.label}
             </button>
           ))}
         </div>
       )}
-      {tab === 'build' && <Buildings coop={coop} />}
-      {tab === 'goals' && <Goals coop={coop} />}
-      {tab === 'adventures' && <Adventures coop={coop} />}
-      {tab === 'upgrades' && <Upgrades coop={coop} />}
-      {tab === 'hens' && <Hens coop={coop} />}
-      {tab === 'trophies' && <Trophies coop={coop} />}
-      {tab === 'market' && <Market coop={coop} />}
-      {tab === 'skins' && <Skins coop={coop} />}
-      {tab === 'prestige' && <Prestige coop={coop} />}
+      {shown === 'build' && <Buildings coop={coop} />}
+      {shown === 'goals' && <Goals coop={coop} />}
+      {shown === 'adventures' && <Adventures coop={coop} />}
+      {shown === 'upgrades' && <Upgrades coop={coop} />}
+      {shown === 'hens' && <Hens coop={coop} />}
+      {shown === 'trophies' && <Trophies coop={coop} />}
+      {shown === 'market' && <Market coop={coop} />}
+      {shown === 'skins' && <Skins coop={coop} />}
+      {shown === 'prestige' && <Prestige coop={coop} />}
       <PortalOverlay />
       <Away />
     </main>

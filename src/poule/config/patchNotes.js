@@ -5,6 +5,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-01-refonte',
+    date: '1ᵉʳ déc. 2026',
+    title: 'La Basse-Cour : le jeu fait peau neuve',
+    items: [
+      'Nouvel accueil : la route en un geste (Jouer ou Rejouer la même mise), les choses du jour et ta ferme.',
+      'Nouvelle barre : Accueil, Ferme, Social, Boutique, et le gros bouton JOUER au milieu. Ton profil s’ouvre depuis ton avatar.',
+      '📬 « À faire » : missions, calendrier, défi du jour, duels et grains au même endroit, avec un seul compteur.',
+      'Pendant une partie, la route prend tout l’écran ; les modes s’affichent en cartes avec leur risque.',
+      'Ferme en 4 sections (Ferme, Poules, Objectifs, Plus), cabine d’essayage dans la Boutique, raccourcis et choix du thème (Auto, Clair, Sombre) dans le Profil.',
+    ],
+  },
+  {
     id: '2026-12-01-traineau',
     date: '1ᵉʳ déc. 2026',
     title: 'Le traîneau se corse 🛷',

@@ -38,6 +38,10 @@
   background: linear-gradient(#1b2446 0 58%, #6b3b24 58% 100%);
   color: #f3efe4;
 }
+.coop-decor--cosmos {
+  background: linear-gradient(#0b0620 0 58%, #f2c94c 58% 100%);
+  color: #f3efe4;
+}
 .coop-decor--village {
   background: linear-gradient(#0d1a3d 0 58%, #eef4fb 58% 100%);
   color: #f3efe4;
@@ -767,6 +771,7 @@
 }
 .coop-decor--barn-night.is-iso .coop-count,
 .coop-decor--village.is-iso .coop-count,
+.coop-decor--cosmos.is-iso .coop-count,
 .coop-decor--station.is-iso .coop-count {
   text-shadow: 0 1px 2px #0008;
 }

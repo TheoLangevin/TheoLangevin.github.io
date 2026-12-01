@@ -25,6 +25,7 @@ import { talentById } from '../config/talents.js'
 import { freshPass, passStatus, validPass } from '../domain/pass.js'
 import { advanceWorlds } from '../domain/worlds.js'
 import { ADVENT_DAYS } from '../config/christmas.js'
+import { LEGEND_ITEMS } from '../config/legend.js'
 import { adventOn, adventToday, boxState, claimFinale, freshAdvent, giftsLeft, openBox, openSack, playSleigh, sendGift, validAdvent } from '../domain/advent.js'
 import { coopXpBonus, production, freshCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
 import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, isNightHour, NIGHT_OFFLINE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP, PICKUP_CHANCE, PICKUPS } from '../config/coop.js'
@@ -734,6 +735,15 @@ export function createGameService({
     pickup() {
       const p = readJson('round_pickup')
       return p && current && p.roundId === current.id ? p : null
+    },
+
+    /** The coop's Legend: its road rewards (secret items), once. Refused unless the saved coop is a legend. */
+    grantLegend() {
+      const coop = storedCoop()
+      if (!coop?.legendAt) throw new GameError('legend-no', 'Pas encore une Légende')
+      const fresh = LEGEND_ITEMS.filter((id) => !store.upgrades.owned().includes(id))
+      if (fresh.length) write(() => fresh.forEach(grantItem))
+      return fresh
     },
 
     /** The advent calendar: state, today's box, every box's state. */

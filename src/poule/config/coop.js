@@ -120,6 +120,8 @@ export const SPECIAL_HENS = Object.freeze(
     // Christmas finale (config/christmas.js): never hatched, only won or given.
     { id: 'renne', icon: '🦌', label: 'Poule-Renne', rarity: 'legendary', event: 'noel-finale', bonus: { production: 0.2, offline: 0.1 }, detail: '+20 % de production, +10 % hors ligne' },
     { id: 'lutine', icon: '🧝', label: 'Poule Lutine', rarity: 'rare', event: 'noel-gift', bonus: { tap: 0.15, golden: 0.1 }, detail: '+15 % par toucher, œuf doré 10 % plus fréquent' },
+    // The Legend's hen (config/legend.js): never hatched, only earned by finishing every trophy.
+    { id: 'primordiale', icon: '🥚', label: 'Poule Primordiale', rarity: 'legendary', event: 'legend', bonus: { production: 0.5, golden: 0.3 }, detail: '+50 % de production, œuf doré 30 % plus fréquent' },
   ].map((hen) => Object.freeze(hen)),
 )
 
@@ -249,6 +251,7 @@ export const COOP_SKINS = Object.freeze(
     { id: 'snow', kind: 'decor', label: 'Ferme enneigée', cost: 1000, event: 'noel' },
     { id: 'golden-farm', kind: 'decor', label: 'Ferme dorée', cost: null, season: true },
     { id: 'village', kind: 'decor', label: 'Village de Noël', cost: null, season: true },
+    { id: 'cosmos', kind: 'decor', label: 'Ferme céleste', cost: null, season: true },
   ].map((skin) => Object.freeze(skin)),
 )
 

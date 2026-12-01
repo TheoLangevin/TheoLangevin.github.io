@@ -18,6 +18,7 @@ rules_version = '2';
 //   suggestions/{id}     the idea box: public ideas, votes, and the admin's answers.
 //   coopSeasons/{month}/entries/{uid}, bosses/{day}/entries/{uid}   coop boards
 //   trades/{id}          trades of special hens inside a family
+//   legends/{uid}        the coop's Pantheon: players who earned every trophy (once, never changed)
 //   henGifts/{uid_n}     Christmas elf hens a player sends (10 at most: n is 1 to 10)
 //
 // Saves are computed in the player's browser, so a determined player can
@@ -317,6 +318,19 @@ service cloud.firestore {
     // the receiver accepts or declines, the giver may cancel while it is open.
     function familyOf(team) {
       return get(/databases/$(database)/documents/teams/$(team)).data.members;
+    }
+
+    match /legends/{uid} {
+      allow read: if true;
+
+      // Once, by the player, after their public line shows every coop trophy (102).
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['pseudo', 'eggs', 'moves', 'at'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.eggs is number && request.resource.data.eggs >= 10000000000000
+        && request.resource.data.moves is int && request.resource.data.moves >= 20
+        && request.resource.data.at == request.time
+        && get(/databases/$(database)/documents/leaderboard/$(uid)).data.get('coopTrophies', 0) >= 102;
     }
 
     match /henGifts/{id} {

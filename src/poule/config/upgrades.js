@@ -307,6 +307,22 @@ export const UPGRADES = Object.freeze(
     { id: 'title-xmas-2026', slot: 'title', label: 'Poule de Noël 2026', exclusive: true, xmas: true, level: 1 },
     { id: 'title-xmas-legend', slot: 'title', label: 'Légende de Noël', exclusive: true, xmas: true, finale: true, level: 1 },
 
+    // The Legend of the coop (config/legend.js): secret, never sold, only earned.
+    {
+      id: 'skin-celeste',
+      slot: 'skin',
+      label: 'Poule Céleste',
+      description: 'Ailes de lumière et auréole ; les voitures deviennent des étoiles filantes.',
+      exclusive: true,
+      secret: true,
+      legend: true,
+      skin: 'celeste',
+      level: 1,
+    },
+    { id: 'milkyway', slot: 'road', label: 'Voie lactée', exclusive: true, secret: true, legend: true, level: 1 },
+    { id: 'gold-trail', slot: 'trail', label: 'Traînée d’or', exclusive: true, secret: true, legend: true, level: 1, trail: { shape: 'glyph', glyph: '✦', colors: ['#ffd84a', '#fff3b0', '#ffc21a'] } },
+    { id: 'title-ancient', slot: 'title', label: 'Grande Ancienne', exclusive: true, secret: true, legend: true, level: 1 },
+
     // Game skins: they change the hen and the traffic together.
     {
       id: 'skin-roadworks',

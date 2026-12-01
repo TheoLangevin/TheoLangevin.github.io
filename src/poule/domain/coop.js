@@ -1,4 +1,5 @@
 import { FINALE as XMAS_FINALE } from '../config/christmas.js'
+import { COSMIC, LEGEND_DECOR, LEGEND_HEN, PLATINUM, PLATINUM_BONUS } from '../config/legend.js'
 import {
   BOSS_BASE_HP,
   BOSS_WIN_POINTS,
@@ -141,6 +142,10 @@ const LATER_FIELDS = () => ({
   event: { id: '', start: 0 },
   claims: [],
   trades: {},
+  legendAt: 0,
+  legendSeen: false,
+  platinum: [],
+  cosmic: 0,
 })
 
 /** A saved coop from an older version, with the fields added since. */
@@ -197,6 +202,9 @@ export function validCoop(value) {
     const m = value[key]
     if (!isMap(m) || typeof m.id !== 'string' || m.id.length > 10 || !num(m.start) || m.start > value.lifetime) return false
   }
+  if (!num(value.legendAt) || !int(value.cosmic, COSMIC.max) || typeof value.legendSeen !== 'boolean') return false
+  if (!Array.isArray(value.platinum) || value.platinum.length > PLATINUM.length || !value.platinum.every((id) => PLATINUM.some((t) => t.id === id))) return false
+  if (new Set(value.platinum).size !== value.platinum.length) return false
   if (!Array.isArray(value.claims) || value.claims.length > 100 || !value.claims.every((c) => typeof c === 'string' && c.length <= 40)) return false
   if (!isMap(value.trades) || Object.keys(value.trades).length > 200) return false
   if (!Object.entries(value.trades).every(([id, state]) => id.length <= 60 && (state === 'sent' || state === 'done'))) return false
@@ -296,7 +304,9 @@ export function globalMultiplier(coop) {
     (1 + TROPHY_BONUS * (1 + henSum(coop, 'trophies')) * coop.trophies.length) *
     (1 + FEATHER_BONUS * (1 + henSum(coop, 'feathers')) * coop.feathers) *
     (1 + collectionBonus(coop)) *
-    (1 + worldsFarmBonus(coop))
+    (1 + worldsFarmBonus(coop)) *
+    (1 + PLATINUM_BONUS * (coop.platinum?.length ?? 0)) *
+    (1 + COSMIC.bonus * (coop.cosmic ?? 0))
   )
 }
 
@@ -549,26 +559,49 @@ function statOf(coop, stat) {
   if (stat === 'hens') return Object.keys(coop.hens).length
   if (stat === 'worlds') return Object.keys(coop.worlds ?? {}).length
   if (stat === 'henMax') return Object.values(coop.hens).some((level) => level >= HEN_MAX_LEVEL) ? 1 : 0
+  if (stat === 'stars') return Object.values(coop.hens).filter((level) => level >= STAR_LEVEL).length
   return coop[stat] ?? 0
 }
 
 export const trophyProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)
 
-/** Adds newly earned trophies and newly revealed buildings; returns what is new. */
-export function refresh(coop) {
+/** Has every trophy of the coop: a Legend. */
+export const isLegend = (coop) => coop.trophies.length >= TROPHIES.length
+
+/**
+ * Adds newly earned trophies (and, for a legend, platinum ones) and newly
+ * revealed buildings; returns what is new. The last trophy makes the coop a
+ * Legend, once: its hen and decor come with it (`legend: true`).
+ */
+export function refresh(coop, now = Date.now()) {
   const earned = TROPHIES.filter((t) => !coop.trophies.includes(t.id) && statOf(coop, t.stat) >= t.at)
   const revealed = BUILDINGS.filter(
     (b) => !coop.revealed.includes(b.id) && (owned(coop, b.id) > 0 || coop.eggs >= b.cost * BUILDING_REVEAL),
   )
-  if (!earned.length && !revealed.length) return { coop, trophies: [] }
-  return {
-    coop: {
-      ...coop,
-      trophies: [...coop.trophies, ...earned.map((t) => t.id)],
-      revealed: [...coop.revealed, ...revealed.map((b) => b.id)],
-    },
-    trophies: earned,
+  let next = coop
+  if (earned.length || revealed.length) {
+    next = { ...coop, trophies: [...coop.trophies, ...earned.map((t) => t.id)], revealed: [...coop.revealed, ...revealed.map((b) => b.id)] }
   }
+  let legend = false
+  if (isLegend(next) && !next.legendAt) {
+    legend = true
+    next = receiveHen({ ...next, legendAt: now }, HEN.get(LEGEND_HEN)).coop
+    next = { ...next, skins: next.skins.includes(LEGEND_DECOR) ? next.skins : [...next.skins, LEGEND_DECOR], skin: { ...next.skin, decor: LEGEND_DECOR } }
+  }
+  const platinum = next.legendAt ? PLATINUM.filter((t) => !next.platinum.includes(t.id) && statOf(next, t.stat) >= t.at) : []
+  if (platinum.length) next = { ...next, platinum: [...next.platinum, ...platinum.map((t) => t.id)] }
+  return { coop: next, trophies: earned, platinum, legend }
+}
+
+export const platinumProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)
+
+/** The Cosmic Nest's next level: its price, or null when out of reach (not a legend, or at the top). */
+export const cosmicCost = (coop) => (coop.legendAt && coop.cosmic < COSMIC.max ? COSMIC.base * COSMIC.growth ** coop.cosmic : null)
+
+export function buyCosmic(coop) {
+  const cost = cosmicCost(coop)
+  if (cost === null || coop.eggs < cost) return null
+  return { ...coop, eggs: coop.eggs - cost, cosmic: coop.cosmic + 1 }
 }
 
 /* ---------- Moving house (prestige) ---------- */

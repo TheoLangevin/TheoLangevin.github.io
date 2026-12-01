@@ -125,6 +125,7 @@ const PALETTES = {
   snow: { sky: ['#cfe3f2', '#f4f8fb'], grass: ['#f4f8fb', '#e8eef4'], path: '#c9d6e2', dirt: ['#8a7a6a', '#6d6050'] },
   gold: { sky: ['#ffe9a8', '#fff6d6'], grass: ['#e3b23c', '#d9a52e'], path: '#fff3c4', dirt: ['#a8741c', '#8a5c10'] },
   village: { sky: ['#0d1a3d', '#3a2a6a'], grass: ['#f4f8fb', '#e6eef6'], path: '#c9d6e2', dirt: ['#6d6050', '#55493c'] },
+  cosmos: { sky: ['#0b0620', '#3b1d6a'], grass: ['#f2c94c', '#e6b73a'], path: '#fff3c4', dirt: ['#4a2a7a', '#341d5c'] },
   space: { sky: ['#0b0f2a', '#2b1d5c'], grass: ['#5a5a7a', '#525270'], path: '#8a8aa8', dirt: ['#3a3a55', '#2a2a40'] },
 }
 
@@ -133,7 +134,7 @@ const PALETTES = {
  */
 export function drawFarm({ width: W, height: H, time, palette = 'day', buildings, hens }) {
   const p = PALETTES[palette] ?? PALETTES.day
-  const night = palette === 'night' || palette === 'space' || palette === 'village'
+  const night = palette === 'night' || palette === 'space' || palette === 'village' || palette === 'cosmos'
   const village = palette === 'village'
   const scale = Math.min(W / (N * TW * 1.02), (H * 0.78) / ((N + 2.4) * TH))
   let s = `<defs><linearGradient id="iso-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#iso-sky)"/>`

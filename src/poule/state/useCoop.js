@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { BOSS_SECONDS, GOLDEN_EVERY, GOLDEN_STAYS, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
+import { FEAST } from '../config/legend.js'
 import * as worlds from '../domain/worlds.js'
 import { createTapGuard } from '../domain/tapGuard.js'
 import { GameError } from '../services/gameService.js'
@@ -19,8 +20,10 @@ const night = () => isNightHour(new Date().getHours())
 
 const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0 }
 
+/** A legend's feast (config/legend.js): golden eggs come more often for everyone. */
+const feastOn = () => useCoop.getState().feast?.until > Date.now()
 const nextGoldenAt = (coop, now) =>
-  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / rules.goldenSpeed(coop)
+  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * (feastOn() ? FEAST.golden : 1))
 
 /**
  * UI state of the coop. The coop lives here while the tab is open (taps
@@ -32,8 +35,12 @@ export const useCoop = create((set, get) => {
 
   /** Applies a change, then trophies/reveals; tells about what is new. */
   function apply(next, { sync = false } = {}) {
-    const { coop, trophies } = rules.refresh(rules.rollDay(next, Date.now()))
+    const { coop, trophies, platinum } = rules.refresh(rules.rollDay(next, Date.now()))
     set({ coop })
+    for (const trophy of platinum) {
+      pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée de platine · +5 % de production' })
+    }
+    if (coop.legendAt && !coop.legendSeen && !get().legendShow) set({ legendShow: true })
     for (const trophy of trophies) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée du poulailler · +2 % de production' })
     }
@@ -70,6 +77,7 @@ export const useCoop = create((set, get) => {
     if (opened.boost > 0) pushNotice({ kind: 'level', title: `🔥 Frénésie de la route : ${opened.boost} s`, detail: 'Gagnée en traversant à ×3 ou plus' })
     if (opened.away || opened.boost > 0 || opened.grain > 0) keep(true)
     xmas()
+    if (opened.coop.legendAt && !opened.coop.legendSeen) set({ legendShow: true })
   }
 
   function loop() {
@@ -118,6 +126,8 @@ export const useCoop = create((set, get) => {
       runtime.service = await gameService()
       reopen()
       get().loadGifts()
+      get().loadLegends()
+      get().joinPantheon()
       const now = Date.now()
       runtime.lastTick = now
       runtime.lastKeep = now
@@ -397,6 +407,75 @@ export const useCoop = create((set, get) => {
     social: { trades: [], loading: false, error: null },
 
     claimXmas: () => xmas(),
+
+    /* ---------- The Legend (config/legend.js) ---------- */
+    legendShow: false,
+    feast: null,
+    legends: { list: [], loading: false },
+
+    /** Shows the finale again (from the trophies). */
+    replayLegend: () => set({ legendShow: true }),
+
+    /** The finale was watched: its road rewards, the Pantheon, and it is not shown again by itself. */
+    async closeLegend() {
+      const coop = get().coop
+      set({ legendShow: false })
+      if (!coop?.legendAt) return
+      if (!coop.legendSeen) {
+        apply({ ...coop, legendSeen: true }, { sync: true })
+        try {
+          runtime.service?.grantLegend()
+          usePoule.getState().reload()
+        } catch (error) {
+          console.error(error)
+        }
+      }
+      get().joinPantheon()
+    },
+
+    /** Engraves the player's name in the Pantheon (once; needs an account and a pseudo). */
+    async joinPantheon() {
+      const coop = get().coop
+      const sync = accountSync()
+      if (!coop?.legendAt || !sync?.uid || coop.claims.includes('legend:pantheon')) return
+      try {
+        await sync.syncNow?.()
+        await sync.joinLegends({ eggs: coop.lifetime, moves: coop.moves })
+        apply({ ...get().coop, claims: [...get().coop.claims.slice(-99), 'legend:pantheon'] }, { sync: true })
+      } catch (error) {
+        console.error(error)
+      }
+    },
+
+    /** The Pantheon, and the feast when someone became a legend in the last hour. */
+    async loadLegends() {
+      const sync = accountSync()
+      if (!sync?.legends) return
+      set({ legends: { ...get().legends, loading: true } })
+      try {
+        const list = await sync.legends()
+        set({ legends: { list, loading: false } })
+        const last = list[list.length - 1]
+        const until = last ? last.at + FEAST.minutes * 60_000 : 0
+        if (until > Date.now()) {
+          const was = get().feast
+          set({ feast: { pseudo: last.pseudo, until } })
+          if (!was) pushNotice({ kind: 'level', title: `🎉 ${last.pseudo} est devenu(e) une Légende !`, detail: 'Toute la basse-cour est en fête : pluie d’œufs dorés' })
+          if (get().coop) set({ goldenAt: Math.min(get().goldenAt, nextGoldenAt(get().coop, Date.now())) })
+        }
+      } catch (error) {
+        console.error(error)
+        set({ legends: { ...get().legends, loading: false } })
+      }
+    },
+
+    buyCosmic() {
+      const next = rules.buyCosmic(get().coop)
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+      pushNotice({ kind: 'achievement', title: `🪺 Nid cosmique niveau ${next.cosmic}`, detail: '+25 % de production' })
+    },
 
     /** Christmas elf hens sent by other players: each one once. */
     async loadGifts() {

@@ -500,6 +500,13 @@ export function createSyncService({
     answerTrade: (id, status) => cloud.setTradeStatus(id, status),
     deleteTrade: (id) => cloud.deleteTrade(id),
 
+    /** The coop's Pantheon: players who earned every trophy, first ones first. */
+    async joinLegends({ eggs, moves }) {
+      if (!uid || !pseudo) throw new Error('no-pseudo')
+      await cloud.joinLegends(uid, { pseudo, eggs: Math.floor(eggs), moves })
+    },
+    legends: () => cloud.legends(100),
+
     /** Christmas: send an elf hen to a player by pseudo (after the finale), and the ones received. */
     async sendHenGift(toPseudo, wish = 0) {
       if (!uid || !pseudo) throw new Error('no-pseudo')

@@ -7,6 +7,7 @@ import { divisionById } from '../../domain/leagues.js'
 import { canChallenge } from '../duels/Duels.jsx'
 import Mannequin from '../road/Mannequin.jsx'
 import Dialog from './Dialog.jsx'
+import { TROPHIES } from '../../config/coop.js'
 
 const NOTHING = {}
 
@@ -38,6 +39,7 @@ export default function PlayerSheet() {
   ]
   const badges = [
     profile.coopEggs > 0 && `🥚 ${eggs(profile.coopEggs)} œufs`,
+    profile.coopTrophies >= TROPHIES.length && '👑 Légende du Poulailler',
     profile.coopTrophies > 0 && `🏆 ${profile.coopTrophies} trophées`,
     profile.coopWorlds > 0 && `🌀 ${profile.coopWorlds} monde${profile.coopWorlds > 1 ? 's' : ''}`,
   ].filter(Boolean)

@@ -10,7 +10,7 @@ import { ADVENT, ADVENT_DAYS, FINALE, FLAKES_MAX, SACK_COMMON, SACK_COST, SACK_I
 /** Snowflakes paid back for an item already owned. */
 export const OWNED_FLAKES = 50
 
-export const freshAdvent = () => ({ opened: [], flakes: 0, sacks: 0, sleigh: { day: '', flakes: 0 }, sacksOpened: 0, finale: false, sent: 0 })
+export const freshAdvent = () => ({ opened: [], flakes: 0, sacks: 0, sleigh: { day: '', flakes: 0, best: 0 }, sacksOpened: 0, finale: false, sent: 0 })
 
 const int = (value, max) => Number.isInteger(value) && value >= 0 && value <= max
 
@@ -19,8 +19,9 @@ export function validAdvent(raw) {
   const opened = Array.isArray(raw.opened) ? [...new Set(raw.opened.filter((d) => Number.isInteger(d) && d >= 1 && d <= ADVENT.days))].sort((a, b) => a - b) : null
   if (!opened) return null
   const sleigh = raw.sleigh && typeof raw.sleigh.day === 'string' && raw.sleigh.day.length <= 10 && int(raw.sleigh.flakes, 10000) ? raw.sleigh : { day: '', flakes: 0 }
+  const best = int(raw.sleigh?.best, 1e7) ? raw.sleigh.best : 0
   if (!int(raw.flakes, FLAKES_MAX) || !int(raw.sacks, 100) || !int(raw.sacksOpened, 100000) || !int(raw.sent, FINALE.gifts)) return null
-  return { opened, flakes: raw.flakes, sacks: raw.sacks, sleigh: { day: sleigh.day, flakes: sleigh.flakes }, sacksOpened: raw.sacksOpened, finale: raw.finale === true, sent: raw.sent }
+  return { opened, flakes: raw.flakes, sacks: raw.sacks, sleigh: { day: sleigh.day, flakes: sleigh.flakes, best }, sacksOpened: raw.sacksOpened, finale: raw.finale === true, sent: raw.sent }
 }
 
 const isoDay = (now) => new Date(now).toISOString().slice(0, 10)
@@ -79,17 +80,21 @@ export function openBox(advent, day, now, owned = []) {
 export const adventDone = (advent) => advent.opened.length >= ADVENT.days
 
 /** Snowflakes for one sleigh run, within the run's and the day's limits. */
-export function playSleigh(advent, { gifts = 0, stars = 0 }, now) {
+export function playSleigh(advent, { gifts = 0, stars = 0, combos = 0, score = 0 }, now) {
   if (!adventOn(now)) return null
   const day = isoDay(now)
   const already = advent.sleigh.day === day ? advent.sleigh.flakes : 0
-  const earned = Math.max(0, Math.floor(gifts) * SLEIGH.perGift + Math.floor(stars) * SLEIGH.perStar)
+  const earned = Math.max(0, Math.floor(gifts) * SLEIGH.perGift + Math.floor(stars) * SLEIGH.perStar + Math.floor(combos) * SLEIGH.perCombo)
   const flakes = Math.max(0, Math.min(earned, SLEIGH.perRun, SLEIGH.perDay - already))
+  const before = advent.sleigh.best ?? 0
+  const points = Math.max(0, Math.min(1e7, Math.floor(score) || 0))
   return {
-    advent: { ...advent, flakes: clampFlakes(advent.flakes + flakes), sleigh: { day, flakes: already + flakes } },
+    advent: { ...advent, flakes: clampFlakes(advent.flakes + flakes), sleigh: { day, flakes: already + flakes, best: Math.max(before, points) } },
     flakes,
     capped: flakes < earned,
     left: SLEIGH.perDay - already - flakes,
+    record: points > before && before > 0,
+    best: Math.max(before, points),
   }
 }
 

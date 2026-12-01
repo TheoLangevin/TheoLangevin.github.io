@@ -22,13 +22,23 @@ export const FLAKES_MAX = 9999
 
 /** The sleigh: one run lasts this long; caught gifts give snowflakes, up to a daily limit. */
 export const SLEIGH = Object.freeze({
-  seconds: 40,
+  seconds: 45,
   lives: 3,
   perGift: 2,
   perStar: 10,
-  perRun: 80,
-  perDay: 200,
+  /** Every COMBO_STEP catches in a row: a bonus. */
+  comboStep: 5,
+  perCombo: 4,
+  perRun: 90,
+  perDay: 220,
 })
+
+/** The three waves of a run (seconds from the start). */
+export const SLEIGH_WAVES = Object.freeze([
+  { from: 0, label: 'Tournée tranquille', spawn: [0.7, 0.5], speed: [120, 200], weights: { gift: 0.62, sock: 0.08, star: 0.04, coal: 0.2, ice: 0.03, cookie: 0.01, magnet: 0.02 } },
+  { from: 15, label: 'Tempête de neige !', wind: true, spawn: [0.5, 0.38], speed: [190, 270], weights: { gift: 0.5, sock: 0.08, star: 0.05, coal: 0.26, ice: 0.06, cookie: 0.02, magnet: 0.03 } },
+  { from: 30, label: 'Pluie de charbon !!', wind: true, spawn: [0.36, 0.24], speed: [260, 360], weights: { gift: 0.44, sock: 0.06, star: 0.06, coal: 0.36, ice: 0.04, cookie: 0.02, magnet: 0.02 } },
+])
 
 /** Santa's mystery sack: costs snowflakes; the tiers say what can come out. */
 export const SACK_COST = 100

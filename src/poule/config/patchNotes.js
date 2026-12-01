@@ -5,6 +5,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-01-traineau',
+    date: '1ᵉʳ déc. 2026',
+    title: 'Le traîneau se corse 🛷',
+    items: [
+      'Trois vagues : tournée tranquille, tempête de neige (le vent souffle les cadeaux… et ton traîneau), puis pluie de charbon.',
+      'Combos : 5 cadeaux d’affilée multiplient tes points et rapportent des flocons en plus. Un cadeau raté casse le combo !',
+      'Nouveaux objets : 🧦 chaussette, 🍪 biscuit (+1 vie), 🧲 aimant à cadeaux, 🧊 glaçon (ça glisse !).',
+      'La poule parle, tourne sur elle-même quand elle prend du charbon, et ton record est gardé.',
+      'Le Noël de la Poule est maintenant lisible en mode sombre.',
+    ],
+  },
+  {
     id: '2026-12-01-noel',
     date: '1ᵉʳ déc. 2026',
     title: 'Le Noël de la Poule 🎄',

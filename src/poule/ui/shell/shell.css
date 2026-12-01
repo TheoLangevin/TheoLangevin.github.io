@@ -255,6 +255,54 @@
   }
 }
 
+/* Phones with browser bars: a slimmer top and bottom, so the screen keeps its room. */
+@media (max-height: 760px) {
+  .topbar {
+    padding-top: calc(var(--safe-top) + 4px);
+    padding-bottom: 2px;
+    min-height: 0;
+  }
+
+  .topbar__me {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+  }
+
+  .topbar__avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .tabbar {
+    padding-top: 16px;
+    padding-bottom: calc(6px + var(--safe-bottom));
+  }
+
+  .tabbar__pill {
+    height: 54px;
+  }
+
+  .tabbar__tab {
+    min-height: 48px;
+  }
+
+  .tabbar__label {
+    font-size: 10px;
+  }
+
+  .tabbar__play {
+    width: 66px;
+    height: 66px;
+    top: -4px;
+    border-width: 4px;
+  }
+
+  .tabbar__play span {
+    font-size: 11px;
+  }
+}
+
 /* During a round, the road takes the whole screen. */
 .app > .app__screens {
   grid-row: 2;

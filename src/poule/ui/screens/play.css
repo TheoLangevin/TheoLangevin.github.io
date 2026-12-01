@@ -494,7 +494,25 @@
   display: none;
 }
 
-.app--live .controls__panel--live .big {
-  min-height: 92px;
-  font-size: 28px;
+@media (min-height: 760px) {
+  .app--live .controls__panel--live .big {
+    min-height: 92px;
+    font-size: 28px;
+  }
+}
+
+/* Never cut: if a phone is too short for everything, the screen scrolls. */
+.screen--play {
+  overflow-y: auto;
+}
+
+/* Phones with browser bars (Safari, Chrome): the mode cards get slimmer. */
+@media (max-height: 760px) {
+  .mode-card {
+    padding: 6px 10px;
+  }
+
+  .mode-card small {
+    display: none;
+  }
 }

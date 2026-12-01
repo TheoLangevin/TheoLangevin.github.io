@@ -546,3 +546,37 @@
     transform: translateY(-6px) rotate(8deg);
   }
 }
+
+/* Christmas roads (exclusive rewards) */
+[data-road='gingerbread-road'] {
+  --road-bg: #8a5226;
+  --road-line: #fff4e0;
+  --pavement: #f3d9b1;
+  --pavement-line: #e8c38f;
+  --pavement-edge: #ffffff;
+  --finish: #e8392c;
+}
+[data-road='northpole'] {
+  --road-bg: #1b2446;
+  --road-line: #4dffb4aa;
+  --pavement: #e8f6ff;
+  --pavement-line: #cfe6fa;
+  --pavement-edge: #ffffff;
+  --finish: #6a5cff;
+}
+.fairy-light {
+  animation: fairy 1.2s steps(2) infinite;
+}
+.fairy-light:nth-child(odd) {
+  animation-delay: -0.6s;
+}
+@keyframes fairy {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fairy-light {
+    animation: none;
+  }
+}

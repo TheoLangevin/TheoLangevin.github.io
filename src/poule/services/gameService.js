@@ -24,6 +24,8 @@ import { dailyReward, dailyStatus, dayId, isDayId, tournamentSeed, validDaily, v
 import { talentById } from '../config/talents.js'
 import { freshPass, passStatus, validPass } from '../domain/pass.js'
 import { advanceWorlds } from '../domain/worlds.js'
+import { ADVENT_DAYS } from '../config/christmas.js'
+import { adventOn, adventToday, boxState, claimFinale, freshAdvent, giftsLeft, openBox, openSack, playSleigh, sendGift, validAdvent } from '../domain/advent.js'
 import { coopXpBonus, production, freshCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
 import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, isNightHour, NIGHT_OFFLINE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP, PICKUP_CHANCE, PICKUPS } from '../config/coop.js'
 import { nextTalentCost, talentEffects, validTalents } from '../domain/talents.js'
@@ -125,6 +127,14 @@ export function createGameService({
     return validCoop(value) ? value : null
   }
   const coopStamp = () => Number(store.settings.get('coop_stamp', 0))
+  const storedAdvent = () => validAdvent(readJson('advent'))
+  const advent = () => storedAdvent() ?? freshAdvent()
+  /** Keeps the calendar and hands what it gave: items, then tokens. */
+  const adventGive = (result) => {
+    writeJson('advent', result.advent)
+    for (const id of result.gift.items) grantItem(id)
+    if (result.gift.tokens > 0) store.wallet.credit(result.gift.tokens)
+  }
   const omelettes = () => Math.max(0, Math.min(OMELETTE_MAX, Number(store.settings.get('omelettes', 0)) || 0))
   /** The season pass: the stored one, or a new one starting at the current XP. */
   const storedPass = () => {
@@ -726,6 +736,59 @@ export function createGameService({
       return p && current && p.roundId === current.id ? p : null
     },
 
+    /** The advent calendar: state, today's box, every box's state. */
+    advent() {
+      const now = nowMs()
+      const state = advent()
+      return {
+        advent: state,
+        on: adventOn(now),
+        today: adventToday(now),
+        boxes: ADVENT_DAYS.map((box) => ({ ...box, state: boxState(state, box.day, now) })),
+        giftsLeft: giftsLeft(state),
+      }
+    },
+
+    /** Opens a box of the calendar. Resolves to { gift, cost, day }. */
+    adventOpen(day) {
+      const result = openBox(advent(), day, nowMs(), store.upgrades.owned())
+      if (!result) throw new GameError('advent-closed', 'Cette case ne peut pas encore être ouverte')
+      write(() => adventGive(result))
+      return { gift: result.gift, cost: result.cost, day }
+    },
+
+    /** Ends a sleigh run: its snowflakes, within the day's limit. */
+    adventSleigh(score) {
+      const result = playSleigh(advent(), score, nowMs())
+      if (!result) throw new GameError('advent-over', 'Le traîneau est rentré au pôle Nord')
+      write(() => writeJson('advent', result.advent))
+      return { flakes: result.flakes, capped: result.capped, left: result.left }
+    },
+
+    /** Opens a mystery sack. Resolves to { tier, gift, free }. */
+    adventSack() {
+      const result = openSack(advent(), nowMs(), store.upgrades.owned(), rng(), rng())
+      if (!result) throw new GameError('advent-sack', 'Pas assez de flocons')
+      write(() => adventGive(result))
+      return { tier: result.tier, gift: result.gift, free: result.free }
+    },
+
+    /** The finale, once the 24 boxes are open. */
+    adventFinale() {
+      const result = claimFinale(advent(), store.upgrades.owned())
+      if (!result) throw new GameError('advent-finale', 'Ouvre d’abord les 24 cases')
+      write(() => adventGive(result))
+      return { gift: result.gift }
+    },
+
+    /** Counts an elf hen sent (after the account took it). */
+    adventGiftSent() {
+      const next = sendGift(advent())
+      if (!next) throw new GameError('advent-gifts', 'Plus de poules à offrir')
+      write(() => writeJson('advent', next))
+      return giftsLeft(next)
+    },
+
     /** Cooks an omelette from the coop's eggs: the next road round earns more XP. Resolves to { coop, omelettes }. */
     coopCook(coop, { stamp } = {}) {
       if (stamp !== coopStamp()) throw new GameError('coop-stale', 'Poulailler mis à jour depuis ton compte, réessaie')
@@ -903,6 +966,7 @@ export function createGameService({
         pass: storedPass(),
         coop: storedCoop(),
         omelettes: omelettes(),
+        advent: storedAdvent(),
       }
     },
 
@@ -943,6 +1007,7 @@ export function createGameService({
         writeJson('pass', save.pass)
         writeJson('coop', save.coop)
         store.settings.set('omelettes', save.omelettes)
+        writeJson('advent', save.advent)
         store.settings.set('coop_stamp', coopStamp() + 1)
         store.settings.set('daily_round', 0)
       })

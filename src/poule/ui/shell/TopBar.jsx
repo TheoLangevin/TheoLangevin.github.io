@@ -5,6 +5,8 @@ import Avatar from '../account/Avatar.jsx'
 import { tokens } from '../format.js'
 import { CoinIcon, UserIcon } from '../icons.jsx'
 import { hasMissionReward } from '../missions/MissionsSheet.jsx'
+import { adventOn } from '../../domain/advent.js'
+import { useEffect } from 'react'
 
 /** Level with its progress ring, tokens, and the player. */
 export default function TopBar({ go }) {
@@ -19,6 +21,13 @@ export default function TopBar({ go }) {
   const ratio = progression?.ratio ?? 0
   const reward = usePoule(hasMissionReward)
   const openMissions = usePoule((state) => state.openMissions)
+  const advent = usePoule((state) => state.advent)
+  const loadAdvent = usePoule((state) => state.loadAdvent)
+  const noel = adventOn(Date.now())
+  useEffect(() => {
+    if (ready && noel) loadAdvent()
+  }, [ready, noel, loadAdvent])
+  const boxWaiting = Boolean(advent?.boxes.some((box) => box.state === 'today'))
 
   return (
     <header className="topbar">
@@ -47,6 +56,11 @@ export default function TopBar({ go }) {
       >
         🎯{reward && <i className="topbar__dot topbar__dot--reward" aria-hidden="true" />}
       </button>
+      {noel && (
+        <button type="button" className="topbar__missions topbar__noel" onClick={() => go('noel')} aria-label={boxWaiting ? 'Calendrier de l’Avent : une case t’attend' : 'Calendrier de l’Avent'}>
+          🎄{boxWaiting && <i className="topbar__dot topbar__dot--reward" aria-hidden="true" />}
+        </button>
+      )}
       <button type="button" className="topbar__me" onClick={() => go('profil')} aria-label="Mon profil">
         {user ? <Avatar user={user} size={36} /> : <UserIcon size={22} />}
         {user && <i className={`topbar__dot topbar__dot--${syncState}`} aria-hidden="true" />}

@@ -521,6 +521,22 @@ export const usePoule = create((set, get) => {
       }
     },
 
+    /** Christmas: the advent calendar's state, and its actions (each returns what it gave, or null). */
+    advent: null,
+    loadAdvent() {
+      if (runtime.service) set({ advent: runtime.service.advent() })
+    },
+    adventDo(action, ...args) {
+      try {
+        const result = runtime.service[action](...args)
+        refresh({ advent: runtime.service.advent() })
+        return result
+      } catch (error) {
+        fail(error)
+        return null
+      }
+    },
+
     openBox() {
       try {
         const result = runtime.service.openBox()

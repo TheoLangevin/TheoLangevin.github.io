@@ -117,6 +117,9 @@ export const SPECIAL_HENS = Object.freeze(
     { id: 'chauvepoule', icon: '🦇', label: 'Chauve-poule', rarity: 'rare', night: true, bonus: { tap: 0.3 }, detail: '+30 % par toucher' },
     { id: 'lune', icon: '🌙', label: 'Poule de Lune', rarity: 'epic', night: true, bonus: { production: 0.12, golden: 0.15 }, detail: '+12 % de production, œuf doré 15 % plus fréquent' },
     { id: 'neige', icon: '☃️', label: 'Poule des Neiges', rarity: 'epic', event: 'noel', bonus: { production: 0.15, golden: 0.25 }, detail: '+15 % de production, œuf doré 25 % plus fréquent' },
+    // Christmas finale (config/christmas.js): never hatched, only won or given.
+    { id: 'renne', icon: '🦌', label: 'Poule-Renne', rarity: 'legendary', event: 'noel-finale', bonus: { production: 0.2, offline: 0.1 }, detail: '+20 % de production, +10 % hors ligne' },
+    { id: 'lutine', icon: '🧝', label: 'Poule Lutine', rarity: 'rare', event: 'noel-gift', bonus: { tap: 0.15, golden: 0.1 }, detail: '+15 % par toucher, œuf doré 10 % plus fréquent' },
   ].map((hen) => Object.freeze(hen)),
 )
 
@@ -245,6 +248,7 @@ export const COOP_SKINS = Object.freeze(
     { id: 'station', kind: 'decor', label: 'Station spatiale', cost: 20000000 },
     { id: 'snow', kind: 'decor', label: 'Ferme enneigée', cost: 1000, event: 'noel' },
     { id: 'golden-farm', kind: 'decor', label: 'Ferme dorée', cost: null, season: true },
+    { id: 'village', kind: 'decor', label: 'Village de Noël', cost: null, season: true },
   ].map((skin) => Object.freeze(skin)),
 )
 

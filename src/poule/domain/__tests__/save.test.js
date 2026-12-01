@@ -64,6 +64,7 @@ const save = (extra = {}) => ({
   pass: { season: 1, startXp: 0, claimed: [1, 2] },
   coop: null,
   omelettes: 0,
+  advent: null,
   ...extra,
 })
 

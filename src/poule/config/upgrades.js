@@ -277,6 +277,36 @@ export const UPGRADES = Object.freeze(
       trail: { shape: 'glyph', glyph: '❄', colors: ['#ffffff', '#bfe3ff'] },
     },
 
+    // Christmas 2026: the advent calendar, Santa's mystery sacks and the finale (config/christmas.js).
+    // Exclusive: never sold, only won.
+    { id: 'elf-hat', slot: 'hat', label: 'Bonnet de lutin', exclusive: true, xmas: true, level: 1 },
+    { id: 'antlers', slot: 'hat', label: 'Bois de renne', exclusive: true, xmas: true, level: 1 },
+    { id: 'holly', slot: 'hat', label: 'Couronne de houx', exclusive: true, xmas: true, level: 1 },
+    { id: 'star-topper', slot: 'hat', label: 'Étoile du sapin', exclusive: true, xmas: true, level: 1 },
+    { id: 'snowman-hat', slot: 'hat', label: 'Chapeau de bonhomme de neige', exclusive: true, xmas: true, level: 1 },
+    { id: 'fairy-lights', slot: 'neck', label: 'Guirlande lumineuse', exclusive: true, xmas: true, level: 1 },
+    { id: 'jingle', slot: 'neck', label: 'Grelot d’or', exclusive: true, xmas: true, level: 1 },
+    { id: 'red-ribbon', slot: 'neck', label: 'Ruban de cadeau', exclusive: true, xmas: true, level: 1 },
+    { id: 'candy-cane', slot: 'plumage', label: 'Sucre d’orge', exclusive: true, xmas: true, level: 1, colors: ['#ffffff', '#e8392c', '#fff4f4', '#c92a1f'] },
+    { id: 'gingerbread', slot: 'plumage', label: 'Pain d’épice', exclusive: true, xmas: true, level: 1, colors: ['#b5713a', '#8a5226'] },
+    { id: 'frost', slot: 'plumage', label: 'Givre', exclusive: true, xmas: true, level: 1, colors: ['#ffffff', '#cfeaff', '#8fc8f5'] },
+    { id: 'pine', slot: 'plumage', label: 'Sapin', exclusive: true, xmas: true, level: 1, colors: ['#3a8f52', '#1f5c33'] },
+    { id: 'aurora', slot: 'plumage', label: 'Aurore boréale', exclusive: true, xmas: true, finale: true, level: 1, colors: ['#4dffb4', '#6a5cff', '#ff5cc8'] },
+    { id: 'gold-stars', slot: 'trail', label: 'Pluie d’étoiles', exclusive: true, xmas: true, level: 1, trail: { shape: 'glyph', glyph: '★', colors: ['#ffd84a', '#fff3b0'] } },
+    { id: 'aurora-trail', slot: 'trail', label: 'Voile d’aurore', exclusive: true, xmas: true, level: 1, trail: { shape: 'glyph', glyph: '✦', colors: ['#4dffb4', '#6a5cff', '#ff5cc8'] } },
+    { id: 'snowballs', slot: 'trail', label: 'Boules de neige', exclusive: true, xmas: true, level: 1, trail: { shape: 'round', colors: ['#ffffff', '#e3f1ff'] } },
+    { id: 'comet', slot: 'trail', label: 'Comète du traîneau', exclusive: true, xmas: true, finale: true, level: 1, trail: { shape: 'glyph', glyph: '✶', colors: ['#ffd84a', '#ffffff', '#ff5cc8'] } },
+    { id: 'confetti-xmas', slot: 'party', label: 'Confettis de Noël', exclusive: true, xmas: true, level: 1, colors: ['#e8392c', '#1f9d55', '#ffc21a', '#ffffff'] },
+    { id: 'confetti-frost', slot: 'party', label: 'Tempête de givre', exclusive: true, xmas: true, level: 1, colors: ['#bfe3ff', '#ffffff', '#8fc8f5'] },
+    { id: 'confetti-finale', slot: 'party', label: 'Feu d’artifice de Noël', exclusive: true, xmas: true, finale: true, level: 1, colors: ['#ffd84a', '#ff5cc8', '#4dffb4', '#6a5cff', '#ffffff'] },
+    { id: 'gingerbread-road', slot: 'road', label: 'Route en pain d’épice', exclusive: true, xmas: true, level: 1 },
+    { id: 'northpole', slot: 'road', label: 'Pôle Nord', exclusive: true, xmas: true, finale: true, level: 1 },
+    { id: 'title-elf', slot: 'title', label: 'Lutin en chef', exclusive: true, xmas: true, level: 1 },
+    { id: 'title-snow-queen', slot: 'title', label: 'Reine des flocons', exclusive: true, xmas: true, level: 1 },
+    { id: 'title-reindeer', slot: 'title', label: 'Renne d’honneur', exclusive: true, xmas: true, level: 1 },
+    { id: 'title-xmas-2026', slot: 'title', label: 'Poule de Noël 2026', exclusive: true, xmas: true, level: 1 },
+    { id: 'title-xmas-legend', slot: 'title', label: 'Légende de Noël', exclusive: true, xmas: true, finale: true, level: 1 },
+
     // Game skins: they change the hen and the traffic together.
     {
       id: 'skin-roadworks',

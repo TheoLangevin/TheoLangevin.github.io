@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { BOSS_SECONDS, GOLDEN_EVERY, GOLDEN_STAYS, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
+import { GIFT_WISHES } from '../config/christmas.js'
 import * as worlds from '../domain/worlds.js'
 import { createTapGuard } from '../domain/tapGuard.js'
 import { GameError } from '../services/gameService.js'
@@ -52,12 +53,23 @@ export const useCoop = create((set, get) => {
     }
   }
 
+  /** The Christmas finale's coop rewards (the reindeer hen, the village), once. */
+  function xmas() {
+    const coop = get().coop
+    if (!coop || !runtime.service) return
+    const next = rules.claimXmas(coop, runtime.service.advent().advent.finale)
+    if (!next) return
+    apply(next, { sync: true })
+    pushNotice({ kind: 'achievement', title: '🦌 La Poule-Renne rejoint ta ferme !', detail: 'Et le décor Village de Noël est installé' })
+  }
+
   function reopen() {
     const opened = runtime.service.coopOpen()
     set({ coop: opened.coop, stamp: opened.stamp, away: opened.away })
     if (opened.grain > 0) pushNotice({ kind: 'level', title: `🌾 +${opened.grain} grains`, detail: 'Gagnés sur la route : nourris tes poules à la mangeoire' })
     if (opened.boost > 0) pushNotice({ kind: 'level', title: `🔥 Frénésie de la route : ${opened.boost} s`, detail: 'Gagnée en traversant à ×3 ou plus' })
     if (opened.away || opened.boost > 0 || opened.grain > 0) keep(true)
+    xmas()
   }
 
   function loop() {
@@ -105,6 +117,7 @@ export const useCoop = create((set, get) => {
     async open() {
       runtime.service = await gameService()
       reopen()
+      get().loadGifts()
       const now = Date.now()
       runtime.lastTick = now
       runtime.lastKeep = now
@@ -383,6 +396,27 @@ export const useCoop = create((set, get) => {
 
     social: { trades: [], loading: false, error: null },
 
+    claimXmas: () => xmas(),
+
+    /** Christmas elf hens sent by other players: each one once. */
+    async loadGifts() {
+      const sync = accountSync()
+      if (!sync?.uid || !get().coop) return
+      try {
+        for (const gift of await sync.henGifts()) {
+          if (gift.claimed) continue
+          const next = rules.receiveGift(get().coop, gift.id)
+          if (next) {
+            apply(next, { sync: true })
+            pushNotice({ kind: 'achievement', title: `🎁 ${gift.fromPseudo} t’offre une Poule Lutine !`, detail: GIFT_WISHES[gift.wish] ?? null })
+          }
+          sync.claimHenGift(gift.id).catch(() => {})
+        }
+      } catch (error) {
+        console.error(error)
+      }
+    },
+
     /** Trades, last month's season and the family event: what needs the account. */
     async loadSocial() {
       const sync = accountSync()
@@ -406,6 +440,7 @@ export const useCoop = create((set, get) => {
           if (trade.from === sync.uid && trade.status !== 'open' && get().coop.trades[trade.id] !== 'sent') sync.deleteTrade(trade.id).catch(() => {})
         }
         set({ social: { trades: trades.filter((t) => t.status === 'open'), loading: false, error: null } })
+        await get().loadGifts()
         // Last month's coop season: its decor for the top 10, once.
         const prev = new Date()
         prev.setUTCDate(0)

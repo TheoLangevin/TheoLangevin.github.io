@@ -115,6 +115,47 @@ const HATS = {
     </g>
   ),
   halo: <ellipse cx="52" cy="4" rx="12" ry="3.5" fill="none" stroke="#ffd84a" strokeWidth="3" />,
+  'elf-hat': (
+    <g>
+      <path d="M40 21q6-18 22-16q6 1 14 10l-5 3q-6-6-11-6q-8 0-12 9z" fill="#1f9d55" />
+      <circle cx="74" cy="17" r="3.6" fill="#ffc21a" />
+      <rect x="38" y="18" width="30" height="5" rx="2.5" fill="#e8392c" />
+      <path d="M42 18.5l3 4M48 18.5l3 4M54 18.5l3 4M60 18.5l3 4" stroke="#fff" strokeWidth="1.4" />
+    </g>
+  ),
+  antlers: (
+    <g fill="none" stroke="#8a5226" strokeWidth="3" strokeLinecap="round">
+      <path d="M46 18q-4-10-1-16M45 9l-6-4M45.5 5l4-5" />
+      <path d="M58 18q4-10 1-16M59 9l6-4M58.5 5l-4-5" />
+      <circle cx="52" cy="15" r="0.1" stroke="#e8392c" strokeWidth="0" />
+    </g>
+  ),
+  holly: (
+    <g>
+      <path d="M40 19q12-6 26 0" stroke="#1f5c33" strokeWidth="3" fill="none" />
+      {[42, 48, 54, 60].map((x, i) => (
+        <path key={`h${x}`} d={`M${x} ${17 - (i % 2) * 2}l4-3 2 4-4 3z`} fill="#2f8f4a" />
+      ))}
+      <circle cx="51" cy="13" r="2.4" fill="#e8392c" />
+      <circle cx="55" cy="14" r="2.4" fill="#e8392c" />
+      <circle cx="53" cy="10.5" r="2.4" fill="#e8392c" />
+    </g>
+  ),
+  'star-topper': (
+    <g>
+      <path d="M52 -6l3.5 7.2 7.9 1.1-5.7 5.6 1.3 7.8-7-3.7-7 3.7 1.3-7.8-5.7-5.6 7.9-1.1z" fill="#ffd84a" stroke="#e0a400" strokeWidth="1.2" />
+      <circle cx="52" cy="5" r="2" fill="#fff6c4" />
+      <path d="M52 16v4" stroke="#e0a400" strokeWidth="2" />
+    </g>
+  ),
+  'snowman-hat': (
+    <g>
+      <rect x="44" y="-2" width="17" height="20" rx="2" fill="#1d1a12" />
+      <rect x="44" y="12" width="17" height="4" fill="#e8392c" />
+      <path d="M58 12l3-4 3 4-3 3z" fill="#2f8f4a" />
+      <rect x="38" y="17" width="29" height="4" rx="2" fill="#1d1a12" />
+    </g>
+  ),
   laurel: (
     <g fill="#3c9a4a">
       {[0, 1, 2, 3].map((i) => (
@@ -148,6 +189,34 @@ const NECK = {
       <path d="M41 36q12 6 22-1l1 5q-11 8-23 1z" fill="#1f9d55" />
       <path d="M44 38l3 1M50 39.5l3 0M56 38.5l3-1" stroke="#e8392c" strokeWidth="2.4" />
       <path d="M46 41l-3 10 5 1 2-10z" fill="#e8392c" />
+    </g>
+  ),
+  'fairy-lights': (
+    <g>
+      <path d="M41 37q12 8 23-1" stroke="#1f5c33" strokeWidth="1.6" fill="none" />
+      {[
+        [43, 39, '#e8392c'],
+        [47, 41.5, '#ffd84a'],
+        [52, 42.5, '#4fb3ff'],
+        [57, 41.5, '#1f9d55'],
+        [61, 39, '#ff5cc8'],
+      ].map(([x, y, c]) => (
+        <ellipse key={`f${x}`} cx={x} cy={y + 2} rx="1.8" ry="2.6" fill={c} className="fairy-light" />
+      ))}
+    </g>
+  ),
+  jingle: (
+    <g>
+      <path d="M42 37q11 6 21-1" stroke="#e8392c" strokeWidth="3" fill="none" />
+      <circle cx="53" cy="45" r="4.6" fill="#ffd84a" stroke="#c99400" strokeWidth="1" />
+      <path d="M49 45h8M53 45v3" stroke="#8a6400" strokeWidth="1.2" />
+    </g>
+  ),
+  'red-ribbon': (
+    <g>
+      <path d="M41 37q12 6 22-1l1 4q-11 7-23 1z" fill="#e8392c" />
+      <path d="M53 41l-7-5-1 8zM53 41l7-5 1 8z" fill="#ff5a4d" />
+      <circle cx="53" cy="41" r="2.2" fill="#b8261b" />
     </g>
   ),
   'bow-tie': (
@@ -185,7 +254,7 @@ const NECK = {
 }
 
 /** Hats that leave the comb visible. */
-const COMB_SHOWS = new Set([null, 'shades', 'crown', 'halo', 'laurel'])
+const COMB_SHOWS = new Set([null, 'shades', 'crown', 'halo', 'laurel', 'antlers', 'holly', 'star-topper'])
 
 /**
  * The hen, seen from the side, facing the road. `colors` are her feathers:

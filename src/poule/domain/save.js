@@ -12,6 +12,7 @@ import { validMissions, validStreak } from './missions.js'
 import { validPass } from './pass.js'
 import { validTalents } from './talents.js'
 import { bossScore, dayOf as coopDay, eventEggs, familyEventOf, monthEggs, monthOf, upgradeCoop, validCoop } from './coop.js'
+import { validAdvent } from './advent.js'
 import { isSeasonId, seasonId, weeklyStats } from './seasons.js'
 
 /**
@@ -143,6 +144,7 @@ export function validateSave(raw) {
     pass: validPass(raw.pass),
     coop: validCoop(upgradeCoop(raw.coop)) ? upgradeCoop(raw.coop) : null,
     omelettes: int(raw.omelettes, 0, 10) ?? 0,
+    advent: validAdvent(raw.advent),
   }
   return save.epoch < CURRENT_SEASON.id ? seasonReset(save) : save
 }

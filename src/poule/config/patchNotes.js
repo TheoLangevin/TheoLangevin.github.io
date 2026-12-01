@@ -5,6 +5,17 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-01-noel',
+    date: '1ᵉʳ déc. 2026',
+    title: 'Le Noël de la Poule 🎄',
+    items: [
+      '🗓️ Calendrier de l’Avent (le sapin en haut de l’écran) : une case par jour jusqu’au 24, avec plus de 25 cosmétiques exclusifs (bois de renne, guirlande lumineuse, plumage sucre d’orge, route en pain d’épice, titres…).',
+      '🛷 Le traîneau du Père Noël : attrape les cadeaux, évite le charbon, et gagne des flocons ❄️ (pour rattraper une case manquée).',
+      '🎅 Les hottes mystères : en toile, en velours ou dorée, avec des objets qu’on ne trouve que dedans.',
+      '🌟 Les 24 cases ouvertes ? Une grande finale t’attend : feu d’artifice, la Poule-Renne légendaire et le Village de Noël au Poulailler… et 10 Poules Lutines à offrir à d’autres joueurs.',
+    ],
+  },
+  {
     id: '2026-11-30-iso',
     date: '30 nov. 2026',
     title: 'La ferme en relief',

@@ -1,3 +1,4 @@
+import { FINALE as XMAS_FINALE } from '../config/christmas.js'
 import {
   BOSS_BASE_HP,
   BOSS_WIN_POINTS,
@@ -896,4 +897,21 @@ export function finishBoss(coop, place, damage, now) {
     next = { ...pay(next, place, amount), tickets: next.tickets + tickets }
   }
   return { coop: next, won, amount, tickets, level: today.level }
+}
+
+/* ---------- Christmas (config/christmas.js) ---------- */
+
+/** The finale's coop rewards, once: the reindeer hen and the Christmas village decor. */
+export function claimXmas(coop, finale) {
+  if (!finale || coop.claims.includes('xmas:finale')) return null
+  const next = receiveHen(coop, HEN.get(XMAS_FINALE.coopHen)).coop
+  const skins = next.skins.includes(XMAS_FINALE.coopDecor) ? next.skins : [...next.skins, XMAS_FINALE.coopDecor]
+  return { ...next, skins, skin: { ...next.skin, decor: XMAS_FINALE.coopDecor }, claims: [...next.claims.slice(-99), 'xmas:finale'] }
+}
+
+/** An elf hen sent by another player, once per gift. */
+export function receiveGift(coop, giftId) {
+  const key = `gift:${giftId}`
+  if (coop.claims.includes(key)) return null
+  return { ...receiveHen(coop, HEN.get(XMAS_FINALE.giftHen)).coop, claims: [...coop.claims.slice(-99), key] }
 }

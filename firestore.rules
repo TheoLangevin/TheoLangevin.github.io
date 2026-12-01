@@ -18,6 +18,7 @@ rules_version = '2';
 //   suggestions/{id}     the idea box: public ideas, votes, and the admin's answers.
 //   coopSeasons/{month}/entries/{uid}, bosses/{day}/entries/{uid}   coop boards
 //   trades/{id}          trades of special hens inside a family
+//   henGifts/{uid_n}     Christmas elf hens a player sends (10 at most: n is 1 to 10)
 //
 // Saves are computed in the player's browser, so a determined player can
 // still fake their own numbers; these rules keep the data well formed, private
@@ -316,6 +317,30 @@ service cloud.firestore {
     // the receiver accepts or declines, the giver may cancel while it is open.
     function familyOf(team) {
       return get(/databases/$(database)/documents/teams/$(team)).data.members;
+    }
+
+    match /henGifts/{id} {
+      allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+
+      allow create: if signedIn()
+        && id.matches(request.auth.uid + '_([1-9]|10)')
+        && request.resource.data.keys().hasOnly(['from', 'fromPseudo', 'to', 'toPseudo', 'hen', 'wish', 'claimed', 'createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && ownsPseudo(request.resource.data.fromPseudo)
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && request.resource.data.toPseudo is string && validPseudo(request.resource.data.toPseudo)
+        && get(/databases/$(database)/documents/pseudos/$(request.resource.data.toPseudo.lower())).data.uid == request.resource.data.to
+        && request.resource.data.hen == 'lutine'
+        && request.resource.data.wish is int && request.resource.data.wish >= 0 && request.resource.data.wish <= 4
+        && request.resource.data.claimed == false
+        && request.resource.data.createdAt == request.time;
+
+      // The player who receives it marks it claimed, once; nobody deletes it, so a sender cannot send more than 10.
+      allow update: if signedIn()
+        && resource.data.to == request.auth.uid
+        && resource.data.claimed == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed'])
+        && request.resource.data.claimed == true;
     }
 
     match /trades/{id} {

@@ -580,3 +580,16 @@
     animation: none;
   }
 }
+
+/* The Legend's road (secret) */
+[data-road='milkyway'] {
+  --road-bg: #160f33;
+  --road-line: #ffd84a88;
+  --pavement: #2b1d5c;
+  --pavement-line: #3d2b7a;
+  --pavement-edge: #ffd84a;
+  --finish: #ffd84a;
+}
+.celeste-halo {
+  animation: fairy 1.6s ease-in-out infinite;
+}

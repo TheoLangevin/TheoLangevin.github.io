@@ -37,6 +37,7 @@ import TapState from '../coop/TapState.jsx'
 import RoadLink from '../coop/RoadLink.jsx'
 import Adventures from '../coop/Adventures.jsx'
 import Trades from '../coop/Trades.jsx'
+import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
 import './coop.css'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -120,7 +121,9 @@ export default function CoopScreen() {
 
   return (
     <main className="screen screen--coop">
+      <LegendTestBar />
       <WorldBar coop={coop} />
+      <FeastBanner />
       <Stage coop={coop} />
       {(rules.unlocked(coop, 'upgrades') || coop.grain > 0) && <RoadLink coop={coop} />}
       <div className="coop-nav">
@@ -168,6 +171,7 @@ export default function CoopScreen() {
       {shown === 'skins' && <Skins coop={coop} />}
       {shown === 'prestige' && <Prestige coop={coop} />}
       {shown === 'estate' && <CoopEstate coop={coop} />}
+      <LegendFinale />
       <PortalOverlay />
       <Away />
     </main>
@@ -479,6 +483,7 @@ function Trophies({ coop }) {
   ]
   return (
     <>
+      <LegendPanel coop={coop} />
       <section className="card coop-prestige">
         <h2>Statistiques</h2>
         <dl>

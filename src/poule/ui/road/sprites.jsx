@@ -263,10 +263,20 @@ const COMB_SHOWS = new Set([null, 'shades', 'crown', 'halo', 'laurel', 'antlers'
  */
 export function HenSprite({ colors = ['#ffffff', '#e4e1d6'], hat = null, neck = null, skin = null }) {
   if (skin === 'roadworks') return <ConeSprite neck={neck} />
+  if (skin === 'celeste') return <Hen colors={['#fffdf2', '#f3e2a6']} hat={hat} neck={neck} before={CELESTE_WINGS} after={CELESTE_HALO} />
   return <Hen colors={colors} hat={hat} neck={neck} />
 }
 
-function Hen({ colors, hat, neck }) {
+/** The Legend's skin (config/legend.js): wings of light and a halo. */
+const CELESTE_WINGS = (
+  <g opacity=".9">
+    <path d="M24 40q-22-20-24 4q8-2 12 4q-8 2-8 8q10-2 20-8z" fill="#ffe680" />
+    <path d="M24 40q-14-10-16 2q6 0 10 4z" fill="#fff6c4" />
+  </g>
+)
+const CELESTE_HALO = <ellipse cx="52" cy="6" rx="12" ry="3.5" fill="none" stroke="#ffd84a" strokeWidth="3" className="celeste-halo" />
+
+function Hen({ colors, hat, neck, before = null, after = null }) {
   const gradient = useId()
   const gradientFill = colors.length > 2
   const body = gradientFill ? `url(#${gradient})` : colors[0]
@@ -282,6 +292,7 @@ function Hen({ colors, hat, neck }) {
           </linearGradient>
         </defs>
       )}
+      {before}
       <path d="M30 64v10M44 64v10M26 74h8M40 74h8" stroke="#f08a24" strokeWidth="4" strokeLinecap="round" fill="none" />
       <ellipse cx="38" cy="46" rx="24" ry="21" fill={body} />
       <path d="M18 40q-10-8-8 6q6 6 14 2z" fill={shade} />
@@ -294,6 +305,7 @@ function Hen({ colors, hat, neck }) {
       <circle cx="57" cy="22" r=".9" fill="#fff" />
       {neck && NECK[neck]}
       {hat && HATS[hat]}
+      {after}
     </svg>
   )
 }
@@ -347,7 +359,26 @@ export function BulldozerSprite() {
 /** A car seen from above, driving down the screen. */
 export function CarSprite({ color, skin = null }) {
   if (skin === 'roadworks') return <BulldozerSprite />
+  if (skin === 'celeste') return <ShootingStar />
   return <Car color={color} />
+}
+
+/** A shooting star, head first down the screen: the traffic of the Legend's skin. */
+function ShootingStar() {
+  const tail = useId()
+  return (
+    <svg viewBox="0 0 54 92" aria-hidden="true">
+      <defs>
+        <linearGradient id={tail} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff3b0" stopOpacity="0" />
+          <stop offset="1" stopColor="#ffd84a" />
+        </linearGradient>
+      </defs>
+      <path d="M21 4h12l-2 62h-8z" fill={`url(#${tail})`} />
+      <path d="M27 50l6 12 13 2-9.5 9 2.3 13L27 80l-11.8 6 2.3-13L8 64l13-2z" fill="#ffd84a" stroke="#fff6c4" strokeWidth="2" />
+      <circle cx="27" cy="68" r="4" fill="#fffdf2" />
+    </svg>
+  )
 }
 
 function Car({ color }) {

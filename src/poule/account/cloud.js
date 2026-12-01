@@ -67,6 +67,7 @@ export function createMemoryCloud() {
   const bossDays = new Map()
   const trades = new Map()
   const henGifts = new Map()
+  const legends = new Map()
   let nextTeam = 1
   let nextDuel = 1
   const copy = (value) => structuredClone(value)
@@ -219,6 +220,12 @@ export function createMemoryCloud() {
     },
     async deleteTrade(id) {
       trades.delete(id)
+    },
+    async joinLegends(uid, entry) {
+      if (!legends.has(uid)) legends.set(uid, { ...copy(entry), at: Date.now() })
+    },
+    async legends(size = 100) {
+      return [...legends.entries()].map(([uid, l]) => ({ ...copy(l), uid })).sort((a, b) => a.at - b.at).slice(0, size)
     },
     async pseudoOwner(name) {
       const key = String(name).trim().toLowerCase()

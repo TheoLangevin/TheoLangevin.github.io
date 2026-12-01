@@ -1,0 +1,546 @@
+/* The Legend of the coop: the finale, the panel in the trophies, the Pantheon. */
+
+.legend {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  color: #fff;
+  background: radial-gradient(circle at 50% 30%, #3b1d6a, #0b0620 70%);
+  animation: legend-in 1s ease-out;
+}
+
+@keyframes legend-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.legend__stars {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#fff 0 1px, transparent 1.5px), radial-gradient(#ffd84a 0 1.5px, transparent 2px);
+  background-size: 61px 53px, 127px 101px;
+  animation: twinkle 2.6s ease-in-out infinite alternate;
+}
+
+.legend__farm {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, 480px);
+  height: min(80vw, 380px);
+  transform: translate(-50%, 10%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 55%, #000 55%, transparent 100%);
+  animation: legend-rise 3.2s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+}
+
+.legend__farm > * {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes legend-rise {
+  to {
+    transform: translate(-50%, -105%) scale(0.75);
+  }
+}
+
+.legend--credits .legend__farm,
+.legend--gifts .legend__farm {
+  opacity: 0.25;
+  transition: opacity 1s;
+}
+
+.legend__parade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22%;
+  height: 60px;
+}
+
+.legend__parade span {
+  position: absolute;
+  left: -60px;
+  font-size: 38px;
+  animation: legend-march 4.2s linear forwards;
+  animation-delay: calc(var(--i) * 0.32s);
+}
+
+@keyframes legend-march {
+  0% {
+    transform: translateX(0) translateY(0);
+  }
+  25% {
+    transform: translateX(30vw) translateY(-12px);
+  }
+  50% {
+    transform: translateX(60vw) translateY(0);
+  }
+  75% {
+    transform: translateX(90vw) translateY(-12px);
+  }
+  100% {
+    transform: translateX(calc(100vw + 120px)) translateY(0);
+  }
+}
+
+.legend__egg {
+  filter: drop-shadow(0 0 30px #ffd84aaa);
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 150px;
+  height: 190px;
+  transform: translate(-50%, -50%);
+  animation: legend-egg 3s ease-in forwards;
+}
+
+@keyframes legend-egg {
+  from {
+    transform: translate(-50%, -50%) scale(0.1);
+  }
+  80% {
+    transform: translate(-50%, -50%) scale(1) rotate(0);
+  }
+  85% {
+    transform: translate(-50%, -50%) scale(1) rotate(-6deg);
+  }
+  90% {
+    transform: translate(-50%, -50%) scale(1) rotate(6deg);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1) rotate(0);
+  }
+}
+
+.legend__half {
+  position: absolute;
+  left: 0;
+  width: 150px;
+  background: radial-gradient(circle at 35% 30%, #fff6c4, #ffd84a 45%, #e09a00);
+}
+
+.legend__half--top {
+  top: 0;
+  height: 100px;
+  border-radius: 75px 75px 0 0 / 100px 100px 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 85% 100%, 70% 82%, 55% 100%, 40% 82%, 25% 100%, 10% 82%, 0 100%);
+}
+
+.legend__half--bottom {
+  top: 80px;
+  height: 110px;
+  border-radius: 0 0 75px 75px / 0 0 90px 90px;
+  clip-path: polygon(0 18%, 10% 0, 25% 18%, 40% 0, 55% 18%, 70% 0, 85% 18%, 100% 0, 100% 100%, 0 100%);
+}
+
+.legend__flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fffdf2;
+  transform: translate(-50%, -50%) scale(0);
+}
+
+.legend__egg.is-cracking .legend__half--top {
+  animation: legend-top 1.4s ease-out forwards;
+}
+
+.legend__egg.is-cracking .legend__half--bottom {
+  animation: legend-bottom 1.4s ease-out forwards;
+}
+
+.legend__egg.is-cracking .legend__flash {
+  animation: legend-flash 1.4s ease-out forwards;
+}
+
+@keyframes legend-top {
+  to {
+    transform: translate(-60px, -160px) rotate(-40deg);
+    opacity: 0;
+  }
+}
+
+@keyframes legend-bottom {
+  to {
+    transform: translate(40px, 200px) rotate(20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes legend-flash {
+  40% {
+    transform: translate(-50%, -50%) scale(40);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(60);
+    opacity: 0;
+  }
+}
+
+.legend__credits {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: calc(var(--safe-top) + 20px) 20px calc(var(--safe-bottom) + 20px);
+}
+
+.legend__roll {
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+  mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent);
+}
+
+.legend__roll-inner {
+  padding: 40px 0;
+  animation: legend-roll 20s linear forwards;
+}
+
+@keyframes legend-roll {
+  from {
+    transform: translateY(55vh);
+  }
+  to {
+    transform: translateY(calc(-100% + 40vh));
+  }
+}
+
+.legend__roll h2 {
+  margin: 0;
+  font: 400 34px/1.1 var(--display);
+  color: #ffd84a;
+}
+
+.legend__sub {
+  margin: 24px 0 6px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c9b8ff;
+}
+
+.legend__star {
+  margin: 8px 0 18px;
+  font: 400 22px/1.2 var(--display);
+}
+
+.legend__roll dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.legend__roll dt {
+  font-size: 12px;
+  font-weight: 800;
+  color: #c9b8ff;
+}
+
+.legend__roll dd {
+  margin: 0;
+  font: 400 22px/1.1 var(--display);
+}
+
+.legend__hens {
+  font-size: 26px;
+  line-height: 1.6;
+}
+
+.legend__thanks {
+  margin-top: 28px;
+  font: 400 26px/1.2 var(--display);
+  color: #ffd84a;
+}
+
+.legend__next {
+  width: 100%;
+}
+
+.legend__gifts {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: calc(var(--safe-top) + 20px) 18px calc(var(--safe-bottom) + 20px);
+  text-align: center;
+}
+
+.legend__gifts h2 {
+  margin: 0;
+  font: 400 32px/1.1 var(--display);
+  background: linear-gradient(90deg, #ffd84a, #ff5cc8, #4dffb4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.legend__gifts p {
+  margin: 0;
+  color: #e2dcff;
+  font-weight: 700;
+}
+
+.legend__gifts ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend__gifts li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 18px;
+  background: #ffffff14;
+  box-shadow: inset 0 0 0 1px #ffd84a55;
+  animation: gift-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+
+.legend__gifts li span {
+  font-size: 28px;
+}
+
+.legend__gifts li b {
+  font-size: 14px;
+}
+
+.legend__gifts li small {
+  font-size: 11px;
+  color: #c9b8ff;
+}
+
+.legend__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.legend__skip {
+  position: absolute;
+  right: 14px;
+  top: calc(var(--safe-top) + 14px);
+  min-height: 40px;
+  background: #ffffff22;
+  color: #fff;
+}
+
+/* The letter */
+.legend-letter {
+  padding: 18px;
+  border-radius: 16px;
+  background: #fff8e1;
+  color: #4a3a1a;
+  font: 500 15px/1.6 Georgia, 'Times New Roman', serif;
+  box-shadow: inset 0 0 0 1px #e6d7ae;
+}
+
+.legend-letter p {
+  margin: 0 0 10px;
+}
+
+.legend-letter__sign {
+  text-align: right;
+  font-style: italic;
+}
+
+/* In the trophies */
+.legend-panel {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+  background: linear-gradient(160deg, #2b1d5c, #160f33);
+  color: #fff;
+}
+
+.legend-panel h2,
+.legend-panel h3 {
+  margin: 0;
+  font: 400 20px/1.1 var(--display);
+  color: #ffd84a;
+}
+
+.legend-panel h3 {
+  font-size: 17px;
+}
+
+.legend-panel .muted {
+  color: #c9b8ff;
+}
+
+.legend-panel__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.legend-panel__nest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #ffffff14;
+}
+
+.legend-panel__nest > span:first-child {
+  font-size: 28px;
+}
+
+.legend-panel__nest > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+}
+
+.legend-panel__platinum {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-panel__platinum li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #ffffff10;
+  opacity: 0.75;
+}
+
+.legend-panel__platinum li.is-got {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px #bfe3ff;
+}
+
+.legend-panel__platinum li > span:first-child {
+  font-size: 22px;
+}
+
+.legend-panel__platinum li > span:last-child {
+  flex: 1;
+  display: grid;
+  font-size: 13px;
+}
+
+.legend-panel__platinum i {
+  display: block;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #bfe3ff calc(var(--ratio) * 100%), #ffffff22 0);
+}
+
+/* The feast and the Pantheon */
+.feast-banner {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #6a5cff, #ff5cc8);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.pantheon {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  background: linear-gradient(160deg, #2b1d5c, #160f33);
+  color: #fff;
+}
+
+.pantheon h2 {
+  margin: 0;
+  font: 400 20px/1.1 var(--display);
+  color: #ffd84a;
+}
+
+.pantheon .muted {
+  margin: 0;
+  color: #c9b8ff;
+  font-size: 13px;
+}
+
+.pantheon ol {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pantheon li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff12;
+}
+
+.pantheon li.is-me {
+  box-shadow: inset 0 0 0 2px #ffd84a;
+}
+
+.pantheon li b {
+  color: #ffd84a;
+  font: 400 16px/1 var(--display);
+}
+
+.pantheon li span {
+  flex: 1;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legend__stars,
+  .legend__farm,
+  .legend__roll {
+    animation: none;
+  }
+}
+
+/* Test page only */
+.legend-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px dashed var(--grape);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.legend-test span {
+  flex: 1 1 100%;
+}
+
+.legend-test button {
+  min-height: 40px;
+  background: var(--grape);
+  color: #fff;
+}
+
+.legend-test.is-on {
+  background: #7b61ff1f;
+}

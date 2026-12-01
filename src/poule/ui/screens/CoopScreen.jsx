@@ -54,7 +54,7 @@ const SECTIONS = [
   { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades'] },
   { id: 'hens', label: 'Poules', parts: ['hens', 'adventures'] },
   { id: 'goals', label: 'Objectifs', parts: ['goals', 'trophies'] },
-  { id: 'more', label: 'Plus', parts: ['market', 'skins', 'prestige'] },
+  { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins', 'prestige'] },
 ]
 const RARITY = new Map(HEN_RARITIES.map((r) => [r.id, r]))
 
@@ -90,6 +90,7 @@ export default function CoopScreen() {
     ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'goals', label: 'Commandes' }] : []),
     ...PARTS.filter((p) => p.tab && rules.unlocked(coop, p.id)).map((p) => ({ id: p.id, label: p.tab })),
     ...(rules.unlocked(coop, 'hens') ? [{ id: 'adventures', label: 'Aventures' }] : []),
+    ...(Object.keys(coop.buildings).length > 0 && rules.unlocked(coop, 'upgrades') ? [{ id: 'estate', label: 'Domaine' }] : []),
   ]
   // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
   const sections = SECTIONS.map((section) => ({ ...section, parts: parts.filter((p) => section.parts.includes(p.id)) })).filter((section) => section.parts.length)
@@ -122,38 +123,39 @@ export default function CoopScreen() {
       <WorldBar coop={coop} />
       <Stage coop={coop} />
       {(rules.unlocked(coop, 'upgrades') || coop.grain > 0) && <RoadLink coop={coop} />}
-      {Object.keys(coop.buildings).length > 0 && <CoopEstate coop={coop} />}
+      <div className="coop-nav">
+        {sections.length > 1 && (
+          <div className="segmented coop-sections" role="tablist" aria-label="Poulailler">
+            {sections.map((section) => (
+              <button
+                key={section.id}
+                type="button"
+                role="tab"
+                aria-selected={section === current}
+                onClick={() => pick(section.parts.some((p) => p.id === tab) ? tab : section.parts[0].id)}
+              >
+                {section.label}
+                {section.id === 'goals' && claimable && <i className="coop-sections__dot" aria-label="à récupérer" />}
+              </button>
+            ))}
+          </div>
+        )}
+        {current.parts.length > 1 && (
+          <div className="chips coop-tabs" role="tablist" aria-label={current.label}>
+            {current.parts.map((t) => (
+              <button key={t.id} type="button" role="tab" aria-selected={shown === t.id} onClick={() => pick(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {next && (
         <div className="coop-next" aria-label="Prochaine nouveauté">
           <span>
             Bientôt : <b>{next.hint}</b>
           </span>
           <i style={{ '--ratio': Math.min(1, coop.lifetime / UNLOCKS[next.id]) }} />
-        </div>
-      )}
-      {sections.length > 1 && (
-        <div className="segmented coop-sections" role="tablist" aria-label="Poulailler">
-          {sections.map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              role="tab"
-              aria-selected={section === current}
-              onClick={() => pick(section.parts.some((p) => p.id === tab) ? tab : section.parts[0].id)}
-            >
-              {section.label}
-              {section.id === 'goals' && claimable && <i className="coop-sections__dot" aria-label="à récupérer" />}
-            </button>
-          ))}
-        </div>
-      )}
-      {current.parts.length > 1 && (
-        <div className="chips coop-tabs" role="tablist" aria-label={current.label}>
-          {current.parts.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={shown === t.id} onClick={() => pick(t.id)}>
-              {t.label}
-            </button>
-          ))}
         </div>
       )}
       {shown === 'build' && <Buildings coop={coop} />}
@@ -165,6 +167,7 @@ export default function CoopScreen() {
       {shown === 'market' && <Market coop={coop} />}
       {shown === 'skins' && <Skins coop={coop} />}
       {shown === 'prestige' && <Prestige coop={coop} />}
+      {shown === 'estate' && <CoopEstate coop={coop} />}
       <PortalOverlay />
       <Away />
     </main>
@@ -281,25 +284,31 @@ function Buildings({ coop }) {
         const cost = rules.buildingCostN(b.id, n, qty)
         const pps = rules.buildingPps(coop, b.id) * rules.globalMultiplier(coop)
         const milestone = MILESTONES.find((m) => n < m)
+        const level = rules.buildingLevel(n)
+        const tier = BUILDING_TIERS[Math.max(0, level - 1)]
+        const can = coop.eggs >= cost
         return (
-          <li key={b.id} className="coop-row">
-            <span className="coop-row__icon" aria-hidden="true">{b.icon}</span>
+          <li key={b.id} className={`coop-row coop-row--building${can ? ' is-affordable' : ''}`}>
+            <span className="coop-row__tile" aria-hidden="true" style={n > 0 ? { '--tier': tier.color } : undefined}>
+              {b.icon}
+              {n > 0 && <i>{n}</i>}
+            </span>
             <div className="coop-row__body">
               <b>
-                {b.label} <small className="muted">×{n}</small>
-                {n > 0 && (
-                  <small className="coop-tier" style={{ '--tier': BUILDING_TIERS[rules.buildingLevel(n) - 1].color }}>
-                    niv. {rules.buildingLevel(n)} · {BUILDING_TIERS[rules.buildingLevel(n) - 1].label}
-                  </small>
-                )}
+                {b.label}
+                {n > 0 && <small className="coop-tier" style={{ '--tier': tier.color }}>{tier.label}</small>}
               </b>
               <small>
-                {n ? `${eggs(pps)}/s · ${pps / total < 0.01 ? '< 1' : Math.round((pps / total) * 100)} % du total` : `+${eggs(b.pps * rules.globalMultiplier(coop))} œufs/s chacun`}
+                {n ? `${eggs(pps)}/s · ${pps / total < 0.01 ? '< 1' : Math.round((pps / total) * 100)} %` : `+${eggs(b.pps * rules.globalMultiplier(coop))}/s chacun`}
               </small>
               {n > 0 && milestone && (
-                <small className="muted">
-                  Niveau {rules.buildingLevel(n) + 1} à {milestone} : production doublée ({n}/{milestone})
-                </small>
+                <span
+                  className="coop-row__milestone"
+                  role="img"
+                  aria-label={`Niveau ${level + 1} à ${milestone} : production doublée (${n}/${milestone})`}
+                  title={`Niveau ${level + 1} à ${milestone} : production ×2`}
+                  style={{ '--ratio': n / milestone }}
+                />
               )}
             </div>
             <Buy cost={cost} have={coop.eggs} onClick={() => buy(b.id)} label={`Acheter ${qty} ${b.label}`} qty={qty} />

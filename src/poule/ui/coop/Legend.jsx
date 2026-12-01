@@ -5,7 +5,7 @@ import { SPECIAL_HENS, TROPHIES } from '../../config/coop.js'
 import { COSMIC, LETTER, PLATINUM } from '../../config/legend.js'
 import * as rules from '../../domain/coop.js'
 import { useAccount } from '../../state/useAccount.js'
-import { useCoop } from '../../state/useCoop.js'
+import { TEST_PAGE, useCoop } from '../../state/useCoop.js'
 import Dialog from '../account/Dialog.jsx'
 import IsoFarm from './IsoFarm.jsx'
 import { duration, eggs } from './format.js'
@@ -294,5 +294,31 @@ export function Pantheon() {
         ))}
       </ol>
     </section>
+  )
+}
+
+/** Test page only (/poule-test/): a button to play the Legend without earning it. Nothing is saved. */
+export function LegendTestBar() {
+  const s = useCoop(useShallow((st) => ({ simulating: st.simulating, simulate: st.simulateLegend, stop: st.stopSimulation, replay: st.replayLegend })))
+  const pseudo = useAccount((st) => st.pseudo)
+  if (!TEST_PAGE) return null
+  return (
+    <div className={`legend-test${s.simulating ? ' is-on' : ''}`}>
+      {s.simulating ? (
+        <>
+          <span>🧪 Simulation de la Légende · rien n’est enregistré</span>
+          <button type="button" onClick={s.replay}>
+            Revoir la fin
+          </button>
+          <button type="button" onClick={s.stop}>
+            Arrêter
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={() => s.simulate(pseudo ?? 'Toi')}>
+          🧪 Simuler la Légende (page de test)
+        </button>
+      )}
+    </div>
   )
 }

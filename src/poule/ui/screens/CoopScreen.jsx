@@ -37,7 +37,7 @@ import TapState from '../coop/TapState.jsx'
 import RoadLink from '../coop/RoadLink.jsx'
 import Adventures from '../coop/Adventures.jsx'
 import Trades from '../coop/Trades.jsx'
-import { FeastBanner, LegendFinale, LegendPanel } from '../coop/Legend.jsx'
+import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
 import './coop.css'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -121,6 +121,7 @@ export default function CoopScreen() {
 
   return (
     <main className="screen screen--coop">
+      <LegendTestBar />
       <WorldBar coop={coop} />
       <FeastBanner />
       <Stage coop={coop} />

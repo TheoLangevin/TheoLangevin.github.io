@@ -1,8 +1,8 @@
 import { create } from 'zustand'
-import { BOSS_SECONDS, GOLDEN_EVERY, GOLDEN_STAYS, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
+import { BOSS_SECONDS, GOLDEN_EVERY, TROPHIES, GOLDEN_STAYS, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
-import { FEAST } from '../config/legend.js'
+import { COSMIC, FEAST } from '../config/legend.js'
 import * as worlds from '../domain/worlds.js'
 import { createTapGuard } from '../domain/tapGuard.js'
 import { GameError } from '../services/gameService.js'
@@ -18,7 +18,10 @@ const SYNC = 60_000
 
 const night = () => isNightHour(new Date().getHours())
 
-const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0 }
+const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0, preview: false }
+
+/** The test page (/poule-test/) can simulate the Legend: nothing is saved while it runs. */
+export const TEST_PAGE = typeof location !== 'undefined' && location.pathname.startsWith('/poule-test')
 
 /** A legend's feast (config/legend.js): golden eggs come more often for everyone. */
 const feastOn = () => useCoop.getState().feast?.until > Date.now()
@@ -50,7 +53,7 @@ export const useCoop = create((set, get) => {
 
   function keep(sync = false) {
     const { coop, stamp } = get()
-    if (!runtime.service || !coop) return
+    if (!runtime.service || !coop || runtime.preview) return
     runtime.lastKeep = Date.now()
     if (sync) runtime.lastSync = Date.now()
     try {
@@ -71,6 +74,10 @@ export const useCoop = create((set, get) => {
   }
 
   function reopen() {
+    if (runtime.preview) {
+      runtime.preview = false
+      set({ simulating: false, feast: null, legends: { list: [], loading: false }, legendShow: false })
+    }
     const opened = runtime.service.coopOpen()
     set({ coop: opened.coop, stamp: opened.stamp, away: opened.away })
     if (opened.grain > 0) pushNotice({ kind: 'level', title: `🌾 +${opened.grain} grains`, detail: 'Gagnés sur la route : nourris tes poules à la mangeoire' })
@@ -274,6 +281,7 @@ export const useCoop = create((set, get) => {
     },
 
     sell() {
+      if (runtime.preview) return pushNotice({ kind: 'break', title: '🧪 Simulation', detail: 'Rien n’est enregistré pendant la simulation' })
       const { coop, stamp } = get()
       try {
         const result = runtime.service.coopSell(coop, { stamp })
@@ -298,6 +306,7 @@ export const useCoop = create((set, get) => {
     },
 
     cook() {
+      if (runtime.preview) return pushNotice({ kind: 'break', title: '🧪 Simulation', detail: 'Rien n’est enregistré pendant la simulation' })
       const { coop, stamp } = get()
       try {
         const result = runtime.service.coopCook(coop, { stamp })
@@ -413,6 +422,34 @@ export const useCoop = create((set, get) => {
     feast: null,
     legends: { list: [], loading: false },
 
+    simulating: false,
+
+    /** Test page only: makes the coop a Legend in memory (finale, panel, feast, Pantheon). Nothing is saved. */
+    simulateLegend(pseudo = 'Toi') {
+      const coop = get().coop
+      if (!TEST_PAGE || !coop) return
+      keep(true)
+      runtime.preview = true
+      // Enough eggs to see every part of the coop and to try the Cosmic Nest.
+      const lifetime = Math.max(coop.lifetime, 1e13)
+      const all = rules.refresh(
+        { ...coop, lifetime, total: Math.max(coop.total, lifetime), eggs: Math.max(coop.eggs, COSMIC.base * 2), trophies: TROPHIES.map((t) => t.id), moves: Math.max(coop.moves, 20), legendAt: 0, legendSeen: false },
+        Date.now(),
+      ).coop
+      set({
+        coop: all,
+        simulating: true,
+        legendShow: true,
+        feast: { pseudo, until: Date.now() + FEAST.minutes * 60_000 },
+        legends: { list: [{ uid: accountSync()?.uid ?? 'me', pseudo, at: Date.now() }], loading: false },
+      })
+    },
+
+    /** Ends the simulation: the real coop comes back, as it was saved. */
+    stopSimulation() {
+      if (runtime.preview && runtime.service) reopen()
+    },
+
     /** Shows the finale again (from the trophies). */
     replayLegend: () => set({ legendShow: true }),
 
@@ -420,6 +457,11 @@ export const useCoop = create((set, get) => {
     async closeLegend() {
       const coop = get().coop
       set({ legendShow: false })
+      if (runtime.preview) {
+        set({ coop: { ...coop, legendSeen: true } })
+        pushNotice({ kind: 'level', title: '🧪 Simulation', detail: 'Pour de vrai : Poule Céleste, Voie lactée, traînée d’or et titre arrivent sur la route' })
+        return
+      }
       if (!coop?.legendAt) return
       if (!coop.legendSeen) {
         apply({ ...coop, legendSeen: true }, { sync: true })
@@ -435,6 +477,7 @@ export const useCoop = create((set, get) => {
 
     /** Engraves the player's name in the Pantheon (once; needs an account and a pseudo). */
     async joinPantheon() {
+      if (runtime.preview) return
       const coop = get().coop
       const sync = accountSync()
       if (!coop?.legendAt || !sync?.uid || coop.claims.includes('legend:pantheon')) return
@@ -449,6 +492,7 @@ export const useCoop = create((set, get) => {
 
     /** The Pantheon, and the feast when someone became a legend in the last hour. */
     async loadLegends() {
+      if (runtime.preview) return
       const sync = accountSync()
       if (!sync?.legends) return
       set({ legends: { ...get().legends, loading: true } })
@@ -539,6 +583,7 @@ export const useCoop = create((set, get) => {
     },
 
     async offerTrade(to, toPseudo, give, want) {
+      if (runtime.preview) return pushNotice({ kind: 'break', title: '🧪 Simulation', detail: 'Rien n’est enregistré pendant la simulation' })
       const sync = accountSync()
       if (!sync || !rules.giveHen(get().coop, give)) return
       try {
@@ -558,6 +603,7 @@ export const useCoop = create((set, get) => {
     },
 
     async answerTrade(trade, accept) {
+      if (runtime.preview) return pushNotice({ kind: 'break', title: '🧪 Simulation', detail: 'Rien n’est enregistré pendant la simulation' })
       const sync = accountSync()
       if (!sync) return
       const next = accept ? rules.acceptTrade(get().coop, trade) : null
@@ -577,6 +623,7 @@ export const useCoop = create((set, get) => {
     },
 
     async cancelTrade(trade) {
+      if (runtime.preview) return pushNotice({ kind: 'break', title: '🧪 Simulation', detail: 'Rien n’est enregistré pendant la simulation' })
       const sync = accountSync()
       if (!sync) return
       try {

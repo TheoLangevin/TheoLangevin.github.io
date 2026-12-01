@@ -517,3 +517,30 @@
     animation: none;
   }
 }
+
+/* Test page only */
+.legend-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px dashed var(--grape);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.legend-test span {
+  flex: 1 1 100%;
+}
+
+.legend-test button {
+  min-height: 40px;
+  background: var(--grape);
+  color: #fff;
+}
+
+.legend-test.is-on {
+  background: #7b61ff1f;
+}

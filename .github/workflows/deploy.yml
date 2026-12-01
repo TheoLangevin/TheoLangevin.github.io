@@ -26,6 +26,20 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # A test page: the « refonte » branch, built on its own and served at
+      # /poule-test/ next to the real game (same saves and same account).
+      - name: Test page (refonte branch → /poule-test/)
+        run: |
+          if git ls-remote --exit-code --heads origin refonte; then
+            git fetch --depth=1 origin refonte
+            git worktree add ../refonte FETCH_HEAD
+            cd ../refonte
+            npm ci
+            npm run build
+            mkdir -p "$GITHUB_WORKSPACE/dist/poule-test"
+            sed 's#<title>#<meta name="robots" content="noindex" /><title>[Test] #' dist/poule/index.html > "$GITHUB_WORKSPACE/dist/poule-test/index.html"
+            cp -r dist/assets/. "$GITHUB_WORKSPACE/dist/assets/"
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

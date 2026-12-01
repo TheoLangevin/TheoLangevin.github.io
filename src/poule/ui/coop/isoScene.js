@@ -124,6 +124,7 @@ const PALETTES = {
   night: { sky: ['#0b1430', '#24305a'], grass: ['#2f5a2e', '#2a522a'], path: '#7a6a4a', dirt: ['#4a3420', '#33230f'] },
   snow: { sky: ['#cfe3f2', '#f4f8fb'], grass: ['#f4f8fb', '#e8eef4'], path: '#c9d6e2', dirt: ['#8a7a6a', '#6d6050'] },
   gold: { sky: ['#ffe9a8', '#fff6d6'], grass: ['#e3b23c', '#d9a52e'], path: '#fff3c4', dirt: ['#a8741c', '#8a5c10'] },
+  village: { sky: ['#0d1a3d', '#3a2a6a'], grass: ['#f4f8fb', '#e6eef6'], path: '#c9d6e2', dirt: ['#6d6050', '#55493c'] },
   space: { sky: ['#0b0f2a', '#2b1d5c'], grass: ['#5a5a7a', '#525270'], path: '#8a8aa8', dirt: ['#3a3a55', '#2a2a40'] },
 }
 
@@ -132,7 +133,8 @@ const PALETTES = {
  */
 export function drawFarm({ width: W, height: H, time, palette = 'day', buildings, hens }) {
   const p = PALETTES[palette] ?? PALETTES.day
-  const night = palette === 'night' || palette === 'space'
+  const night = palette === 'night' || palette === 'space' || palette === 'village'
+  const village = palette === 'village'
   const scale = Math.min(W / (N * TW * 1.02), (H * 0.78) / ((N + 2.4) * TH))
   let s = `<defs><linearGradient id="iso-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#iso-sky)"/>`
   s += night
@@ -173,6 +175,21 @@ export function drawFarm({ width: W, height: H, time, palette = 'day', buildings
         `<circle cx="${dx + 30}" cy="${dy - 34}" r="6" fill="${night ? '#ffd36a' : '#ffe7a3'}" stroke="#4a1810" stroke-width="2"/>`,
     },
   ]
+  if (village) {
+    // The Christmas village: a big tree by the henhouse and lights along the fence.
+    const [tx, ty] = iso(3.5, 0.9)
+    const lights = ['#e8392c', '#ffd84a', '#4fb3ff', '#4dffb4']
+    let tree = `<rect x="${tx - 4}" y="${ty - 14}" width="8" height="14" fill="#6d4420"/>`
+    for (let k = 0; k < 3; k++) tree += `<path d="M${tx - 34 + k * 8},${ty - 12 - k * 22} L${tx},${ty - 58 - k * 22} L${tx + 34 - k * 8},${ty - 12 - k * 22}z" fill="${k % 2 ? '#2f8f4a' : '#1f6b3a'}"/>`
+    tree += `<path d="M${tx},${ty - 112} l4,9 10,1 -8,6 3,10 -9,-6 -9,6 3,-10 -8,-6 10,-1z" fill="#ffd84a" class="iso-spark"/>`
+    for (let k = 0; k < 9; k++) tree += `<circle cx="${tx - 22 + ((k * 13) % 44)}" cy="${ty - 22 - ((k * 23) % 70)}" r="3" fill="${lights[k % 4]}" class="iso-spark"/>`
+    items.push({ depth: 4.4, svg: tree })
+    for (let i = 0; i < N * 2; i++) {
+      const [lx, ly] = iso(i / 2 + 0.25, 0)
+      const [mx, my] = iso(0, i / 2 + 0.25)
+      s += `<circle cx="${lx}" cy="${ly - 12}" r="2.4" fill="${lights[i % 4]}" class="iso-spark"/><circle cx="${mx}" cy="${my - 12}" r="2.4" fill="${lights[(i + 2) % 4]}" class="iso-spark"/>`
+    }
+  }
   buildings.slice(0, SPOTS.length).forEach((b, i) => {
     const [x, y] = SPOTS[i]
     const draw = DRAW[b.id]

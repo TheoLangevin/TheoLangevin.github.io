@@ -20,7 +20,7 @@ export function Price({ item }) {
   if (item.exclusive) {
     return (
       <span className="price price--exclusive">
-        <GiftIcon size={14} /> {item.beta ? 'Bêta' : 'Saison'}
+        <GiftIcon size={14} /> {item.beta ? 'Bêta' : item.xmas ? 'Noël' : 'Saison'}
       </span>
     )
   }
@@ -194,7 +194,8 @@ function ItemSheet({ id, onClose }) {
       {item.description && <p>{item.description}</p>}
       {item.limited && <p className="note">Édition limitée : en vente seulement pendant l’événement.</p>}
       {item.exclusive && item.pass && <p>Se gagne avec le pass de saison (Profil).</p>}
-      {item.exclusive && !item.beta && !item.pass && <p>Se gagne en finissant bien classé une journée de ligue ou un tournoi. Voir le classement.</p>}
+      {item.xmas && <p>{item.finale ? 'Récompense de la grande finale de Noël (24 cases ouvertes).' : 'Se gagne au calendrier de l’Avent ou dans les hottes du Père Noël.'}</p>}
+      {item.exclusive && !item.beta && !item.pass && !item.xmas && <p>Se gagne en finissant bien classé une journée de ligue ou un tournoi. Voir le classement.</p>}
       {item.beta && !owned && <p className="note">Réservé aux joueurs de la bêta : il ne s’achète pas.</p>}
       {item.secret && !owned && <p className="shop__secret">Vous avez trouvé l’objet caché de la boutique.</p>}
       {owned &&

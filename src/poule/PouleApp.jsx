@@ -18,6 +18,7 @@ import StorageNotice from './ui/layout/StorageNotice.jsx'
 import AdminScreen from './ui/screens/AdminScreen.jsx'
 import CoopScreen from './ui/screens/CoopScreen.jsx'
 import IdeasScreen from './ui/screens/IdeasScreen.jsx'
+import NoelScreen from './ui/noel/NoelScreen.jsx'
 import PlayScreen from './ui/screens/PlayScreen.jsx'
 import ProfileScreen from './ui/screens/ProfileScreen.jsx'
 import RankingScreen from './ui/screens/RankingScreen.jsx'
@@ -56,6 +57,7 @@ export default function PouleApp() {
         {route === 'profil' && <ProfileScreen go={go} />}
         {route === 'admin' && <AdminScreen go={go} />}
         {route === 'idees' && <IdeasScreen go={go} />}
+        {route === 'noel' && <NoelScreen go={go} />}
       </div>
       <TabBar route={route} go={go} />
       <Notices />

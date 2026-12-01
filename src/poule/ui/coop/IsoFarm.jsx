@@ -4,7 +4,7 @@ import { buildingLevel, owned } from '../../domain/coop.js'
 import { drawFarm, newHen, stepHens } from './isoScene.js'
 
 const HEN = new Map(SPECIAL_HENS.map((h) => [h.id, h]))
-const PALETTE = { 'barn-night': 'night', station: 'space', snow: 'snow', 'golden-farm': 'gold' }
+const PALETTE = { 'barn-night': 'night', station: 'space', snow: 'snow', 'golden-farm': 'gold', village: 'village' }
 
 /** What the scene shows of a coop: buildings owned (with their level), hens, palette. */
 function sceneOf(coop) {

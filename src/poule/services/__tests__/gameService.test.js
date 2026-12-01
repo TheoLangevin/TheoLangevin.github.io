@@ -604,3 +604,26 @@ describe('road pickups and XP', () => {
     expect(store.profile.get().xp >= 88 + 10).toBe(true)
   })
 })
+
+describe('Christmas', () => {
+  it('opens a box (item worn, tokens paid), keeps the calendar in the save', () => {
+    const store = createMemoryStore()
+    let now = '2026-12-04T09:00:00.000Z'
+    const game = startedGame({ store, clock: () => now })
+    expect(game.advent().today).toBe(4)
+    const box = game.adventOpen(4)
+    expect(box.gift.tokens).toBe(30000)
+    expect(store.wallet.balance()).toBe(STARTING_BALANCE + 30000)
+    expect(() => game.adventOpen(4)).toThrow()
+    expect(() => game.adventOpen(5)).toThrow()
+    now = '2026-12-05T09:00:00.000Z'
+    game.adventOpen(5)
+    expect(store.upgrades.owned()).toContain('fairy-lights')
+    expect(store.upgrades.equipped().neck).toBe('fairy-lights')
+    const save = game.exportSave()
+    expect(save.advent.opened).toEqual([4, 5])
+    const other = startedGame({ store: createMemoryStore(), clock: () => now })
+    other.importSave(save)
+    expect(other.advent().advent.opened).toEqual([4, 5])
+  })
+})

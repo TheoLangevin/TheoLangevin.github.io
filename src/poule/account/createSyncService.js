@@ -20,6 +20,7 @@ import { dailyReward, dayId, previousDayId } from '../domain/daily.js'
 import { settleWeek, weeksBetween } from '../domain/leagues.js'
 import { previousSeasonId, seasonId } from '../domain/seasons.js'
 import { ADMIN_MAX_PLAYERS } from '../config/admin.js'
+import { FINALE, GIFT_WISHES } from '../config/christmas.js'
 import { CloudConflictError } from './cloud.js'
 
 /**
@@ -498,6 +499,23 @@ export function createSyncService({
     trades: () => (uid ? cloud.tradesOf(uid) : Promise.resolve([])),
     answerTrade: (id, status) => cloud.setTradeStatus(id, status),
     deleteTrade: (id) => cloud.deleteTrade(id),
+
+    /** Christmas: send an elf hen to a player by pseudo (after the finale), and the ones received. */
+    async sendHenGift(toPseudo, wish = 0) {
+      if (!uid || !pseudo) throw new Error('no-pseudo')
+      const left = game.advent().giftsLeft
+      if (left <= 0) throw new Error('no-gifts')
+      if (!Number.isInteger(wish) || wish < 0 || wish >= GIFT_WISHES.length) throw new Error('invalid-wish')
+      const target = await cloud.pseudoOwner(toPseudo)
+      if (!target) throw new Error('unknown-player')
+      if (target.uid === uid) throw new Error('self-gift')
+      const n = FINALE.gifts - left + 1
+      await cloud.createHenGift(`${uid}_${n}`, { from: uid, fromPseudo: pseudo, to: target.uid, toPseudo: target.pseudo, hen: FINALE.giftHen, wish })
+      game.adventGiftSent()
+      return target
+    },
+    henGifts: () => (uid ? cloud.henGiftsTo(uid) : Promise.resolve([])),
+    claimHenGift: (id) => cloud.claimHenGift(id),
 
     /** The idea box: anyone reads; a player with a pseudo posts up to 3 ideas a day and votes once per idea. */
     suggestions: (size) => cloud.suggestions(size),

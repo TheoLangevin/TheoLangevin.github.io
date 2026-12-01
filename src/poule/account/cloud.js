@@ -66,6 +66,7 @@ export function createMemoryCloud() {
   const coopSeasons = new Map()
   const bossDays = new Map()
   const trades = new Map()
+  const henGifts = new Map()
   let nextTeam = 1
   let nextDuel = 1
   const copy = (value) => structuredClone(value)
@@ -218,6 +219,21 @@ export function createMemoryCloud() {
     },
     async deleteTrade(id) {
       trades.delete(id)
+    },
+    async pseudoOwner(name) {
+      const key = String(name).trim().toLowerCase()
+      return pseudos.has(key) ? { uid: pseudos.get(key), pseudo: String(name).trim() } : null
+    },
+    async createHenGift(id, gift) {
+      if (henGifts.has(id)) throw new Error('gift-exists')
+      henGifts.set(id, { ...copy(gift), claimed: false, createdAt: Date.now() })
+    },
+    async henGiftsTo(uid) {
+      return [...henGifts.entries()].filter(([, g]) => g.to === uid).map(([id, g]) => ({ ...copy(g), id }))
+    },
+    async claimHenGift(id) {
+      const gift = henGifts.get(id)
+      if (gift) gift.claimed = true
     },
     async suggestions(size = 50) {
       return [...ideas.entries()].map(([id, idea]) => ({ ...copy(idea), id })).sort((a, b) => b.createdAt - a.createdAt).slice(0, size)

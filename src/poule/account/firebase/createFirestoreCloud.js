@@ -212,6 +212,20 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
     async deleteTrade(id) {
       await deleteDoc(doc(db, 'trades', id))
     },
+    async pseudoOwner(name) {
+      const snap = await getDoc(pseudoRef(String(name).trim()))
+      return snap.exists() ? { uid: snap.data().uid, pseudo: snap.data().pseudo } : null
+    },
+    async createHenGift(id, gift) {
+      await setDoc(doc(db, 'henGifts', id), { ...gift, claimed: false, createdAt: serverTimestamp() })
+    },
+    async henGiftsTo(uid) {
+      const snap = await getDocs(query(collection(db, 'henGifts'), where('to', '==', uid), limit(50)))
+      return snap.docs.map((entry) => ({ ...entry.data(), id: entry.id, createdAt: entry.data().createdAt?.toMillis?.() ?? 0 }))
+    },
+    async claimHenGift(id) {
+      await updateDoc(doc(db, 'henGifts', id), { claimed: true })
+    },
 
     /** The idea box, newest first (public). */
     async suggestions(size = 50) {

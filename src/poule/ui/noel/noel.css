@@ -1,0 +1,650 @@
+/* Christmas: the advent calendar, the sleigh, the sacks and the finale. */
+
+.screen--noel {
+  display: grid;
+  align-content: start;
+  grid-auto-rows: max-content;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+.noel-head {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 16px 16px 14px;
+  color: #fff;
+  text-align: center;
+  background: radial-gradient(circle at 80% 10%, #3a2a6a, transparent 60%), linear-gradient(160deg, #0d1a3d, #1f6b3a 140%);
+  box-shadow: 0 6px 20px #0d1a3d40;
+}
+.noel-head h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 #0006;
+}
+.noel-head__snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(#fff 0 2px, transparent 3px), radial-gradient(#ffffffaa 0 1.5px, transparent 2.5px);
+  background-size: 50px 50px, 31px 31px;
+  animation: noel-snow 8s linear infinite;
+  opacity: 0.6;
+}
+@keyframes noel-snow {
+  to {
+    background-position: 25px 400px, -15px 250px;
+  }
+}
+.noel-back {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff22;
+  color: #fff;
+  font-size: 1.1rem;
+}
+.noel-wallet {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0 0;
+}
+.noel-wallet span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffffff22;
+  font-weight: 800;
+}
+
+.noel-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.noel-tabs button {
+  flex: 1 0 auto;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 0 #0001;
+  font-weight: 700;
+}
+.noel-tabs button.is-on {
+  background: #e8392c;
+  color: #fff;
+}
+
+.noel-progress {
+  position: relative;
+  margin: 0;
+  height: 26px;
+  border-radius: 999px;
+  background: #e9eef4;
+  overflow: hidden;
+  text-align: center;
+  line-height: 26px;
+}
+.noel-progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--p) * 100%);
+  background: repeating-linear-gradient(135deg, #e8392c 0 12px, #ffffff 12px 24px);
+  transition: width 0.6s;
+}
+.noel-progress b {
+  position: relative;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #ffffffdd;
+  font-size: 0.85rem;
+}
+
+/* The calendar: 24 doors in a jumble, the 24th is big. */
+.advent {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #1f6b3a, #134a28);
+  perspective: 600px;
+}
+.advent__box button {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #fff8ea;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+.advent__box--big {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.advent__inside {
+  position: absolute;
+  inset: 4px;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  border-radius: 9px;
+  background: radial-gradient(circle, #fff6cc, #ffe3a0);
+  overflow: hidden;
+}
+.advent__inside .mannequin {
+  transform: scale(0.8);
+}
+.advent__door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(160deg, #e8392c, #b8261b);
+  transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 2px #ffffff30;
+}
+.advent__box:nth-child(3n) .advent__door {
+  background: linear-gradient(160deg, #2f7de1, #1f5fb8);
+}
+.advent__box:nth-child(4n + 1) .advent__door {
+  background: linear-gradient(160deg, #ffc21a, #e09a00);
+}
+.advent__box:nth-child(5n + 2) .advent__door {
+  background: linear-gradient(160deg, #8a5226, #6d4420);
+}
+.advent__door--l {
+  left: 0;
+  border-radius: 12px 0 0 12px;
+  transform-origin: left center;
+}
+.advent__door--r {
+  right: 0;
+  border-radius: 0 12px 12px 0;
+  transform-origin: right center;
+}
+.advent__num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 900;
+  text-shadow: 0 2px 0 #0004;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.advent__box--big .advent__num {
+  font-size: 2.6rem;
+}
+.advent__box--big .advent__num::after {
+  content: '★';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 1.2rem;
+  color: #fff3b0;
+}
+.advent__box--opened .advent__door--l,
+.is-opening .advent__door--l {
+  transform: rotateY(-105deg);
+}
+.advent__box--opened .advent__door--r,
+.is-opening .advent__door--r {
+  transform: rotateY(105deg);
+}
+.advent__box--opened .advent__num,
+.is-opening .advent__num {
+  opacity: 0;
+}
+.advent__box--today button {
+  animation: advent-glow 1.6s ease-in-out infinite;
+}
+@keyframes advent-glow {
+  50% {
+    box-shadow: 0 0 0 4px #fff3b0, 0 0 22px #ffd84a;
+    transform: scale(1.04) rotate(-1deg);
+  }
+}
+.advent__box--locked .advent__door {
+  filter: saturate(0.6) brightness(0.92);
+}
+.advent__box--missed .advent__door {
+  filter: saturate(0.7);
+}
+.advent__lock,
+.advent__price {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.advent__price {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #0d1a3daa;
+}
+
+/* What came out: cards popping one after the other. */
+.noel-reveal {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.noel-reveal__rays {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tier, #ffd84a) 45%, transparent) 0 10deg, transparent 10deg 20deg);
+  mask: radial-gradient(circle, #000 20%, transparent 65%);
+  animation: rays 8s linear infinite;
+}
+@keyframes rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.noel-gifts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.noel-gift {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 96px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 14px #0002;
+  animation: gift-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 0.18s + 0.1s);
+}
+@keyframes gift-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) translateY(20px) rotate(-8deg);
+  }
+}
+.noel-gift b {
+  font-size: 0.85rem;
+}
+.noel-gift__big {
+  font-size: 2.2rem;
+}
+.noel-gift__confetti {
+  display: flex;
+  gap: 3px;
+  height: 56px;
+  align-items: center;
+}
+.noel-gift__confetti i {
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-bob 1s ease-in-out infinite alternate;
+}
+.noel-gift__confetti i:nth-child(odd) {
+  animation-delay: -0.5s;
+}
+@keyframes confetti-bob {
+  to {
+    transform: translateY(-8px) rotate(30deg);
+  }
+}
+
+.noel-card {
+  display: grid;
+  gap: 10px;
+  text-align: center;
+}
+.noel-card h3,
+.noel-card p {
+  margin: 0;
+}
+.noel-result {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #eef7ee;
+  font-weight: 700;
+}
+
+/* The sleigh game. */
+.sleigh {
+  display: grid;
+  gap: 6px;
+}
+.sleigh__hud {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #0d1a3d;
+  color: #fff;
+  font-weight: 800;
+}
+.sleigh__canvas {
+  width: 100%;
+  height: min(54vh, 440px);
+  border-radius: 18px;
+  touch-action: none;
+  background: #0d1a3d;
+}
+
+/* The mystery sack: shakes, then bursts in the colour of its tier. */
+.sack {
+  position: relative;
+  justify-self: center;
+  width: 150px;
+  height: 150px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sack svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 10px #0003);
+}
+.sack--idle svg {
+  animation: sack-breathe 2.4s ease-in-out infinite;
+}
+@keyframes sack-breathe {
+  50% {
+    transform: scale(1.04) translateY(-3px);
+  }
+}
+.sack--shake svg {
+  animation: sack-shake 0.13s linear infinite;
+}
+@keyframes sack-shake {
+  25% {
+    transform: rotate(-9deg) translateX(-3px);
+  }
+  75% {
+    transform: rotate(9deg) translateX(3px);
+  }
+}
+.sack--burst svg {
+  animation: sack-burst 0.5s ease-out forwards;
+}
+@keyframes sack-burst {
+  to {
+    transform: scale(1.3);
+    opacity: 0.2;
+  }
+}
+.sack__rays {
+  position: absolute;
+  inset: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--tier) 0 20%, transparent 70%);
+  animation: sack-flash 0.8s ease-out forwards;
+}
+@keyframes sack-flash {
+  from {
+    transform: scale(0.2);
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* Gifts to other players. */
+.noel-send {
+  display: grid;
+  gap: 8px;
+}
+.noel-send input {
+  padding: 12px;
+  border: 2px solid #dde4ec;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+.noel-wishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.noel-wishes button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f4f8;
+  font-size: 0.82rem;
+}
+.noel-wishes button.is-on {
+  background: #1f9d55;
+  color: #fff;
+}
+
+.finale-open {
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #6a5cff, #ff5cc8, #ffd84a);
+  color: #fff;
+  font-weight: 900;
+  font-size: 1rem;
+  text-shadow: 0 1px 0 #0005;
+}
+.finale-open.is-new {
+  animation: advent-glow 1.4s ease-in-out infinite;
+}
+
+/* The finale, over everything. */
+.finale {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(#050b22, #1b2446 55%, #3a2a6a);
+  animation: finale-in 0.8s ease-out;
+}
+@keyframes finale-in {
+  from {
+    opacity: 0;
+  }
+}
+.finale__stars {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#fff 0 1px, transparent 1.5px), radial-gradient(#fff9 0 1.5px, transparent 2px);
+  background-size: 73px 61px, 131px 97px;
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.5;
+  }
+}
+.finale__snow {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#fff 0 2.5px, transparent 3.5px), radial-gradient(#ffffffaa 0 1.5px, transparent 2.5px);
+  background-size: 70px 70px, 43px 43px;
+  animation: noel-snow 7s linear infinite;
+}
+.finale__moon {
+  position: absolute;
+  top: 7%;
+  right: 10%;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #fff6cc;
+  box-shadow: 0 0 60px #fff6cc88;
+}
+.finale__sleigh {
+  position: absolute;
+  top: 22%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 2.2rem;
+  animation: sleigh-fly 6s ease-in-out infinite;
+}
+.finale__ride {
+  font-size: 2.6rem;
+}
+.finale__trail {
+  width: 160px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(270deg, #ffd84a00, #ff5cc8, #ffd84a);
+  order: 3;
+  box-shadow: 0 0 12px #ffd84a;
+}
+@keyframes sleigh-fly {
+  0% {
+    transform: translate(110vw, 30px) rotate(-4deg);
+  }
+  50% {
+    transform: translate(35vw, -20px) rotate(3deg);
+  }
+  100% {
+    transform: translate(-70vw, 40px) rotate(-4deg);
+  }
+}
+.firework {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 0;
+  height: 0;
+}
+.firework i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+  transform: rotate(var(--a)) translateY(0);
+  animation: burst 2.2s ease-out infinite;
+  animation-delay: var(--d);
+  opacity: 0;
+}
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-90px) scale(0.4);
+  }
+}
+.finale__village {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0 0 2px;
+  font-size: 2.4rem;
+  text-align: center;
+  letter-spacing: 0.15em;
+  background: linear-gradient(transparent 40%, #eef4fb 40%);
+  filter: drop-shadow(0 0 10px #ffd84a66);
+}
+.finale__text {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: min(92vw, 460px);
+  max-height: 72vh;
+  overflow-y: auto;
+  margin-bottom: 96px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #0d1a3dcc;
+  backdrop-filter: blur(6px);
+  text-align: center;
+  animation: gift-pop 0.8s 1.2s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.finale__text h2 {
+  margin: 0;
+  font-size: 1.8rem;
+  background: linear-gradient(90deg, #ffd84a, #ff5cc8, #4dffb4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.finale__text p {
+  margin: 0;
+}
+.finale__coop {
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+.finale__cta {
+  width: 100%;
+}
+.finale .noel-gift {
+  color: #1d1a12;
+}
+
+.topbar__noel {
+  font-size: 1.25rem;
+  animation: noel-sway 3s ease-in-out infinite;
+}
+@keyframes noel-sway {
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noel-head__snow,
+  .finale__snow,
+  .finale__stars,
+  .advent__box--today button,
+  .sack--idle svg,
+  .noel-reveal__rays,
+  .topbar__noel,
+  .finale-open.is-new {
+    animation: none;
+  }
+  .finale__sleigh {
+    animation-duration: 12s;
+  }
+}

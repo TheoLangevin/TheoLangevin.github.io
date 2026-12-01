@@ -207,3 +207,36 @@
   font-weight: 800;
   color: var(--muted);
 }
+
+/* Shortcuts to each part of the profile. */
+.profile-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.profile-tiles button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 8px 4px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--lip);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.profile-tiles span {
+  font-size: 20px;
+}
+
+.theme-picker {
+  min-width: 190px;
+}
+
+.section-title[id] {
+  scroll-margin-top: 12px;
+}

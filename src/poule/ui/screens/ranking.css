@@ -582,3 +582,15 @@
   padding: 0 10px;
   font-size: 13px;
 }
+
+/* Refonte: my line stands out, in gold. */
+.board--me .board__row {
+  background: var(--gold);
+  color: #3b2a00;
+  box-shadow: 0 4px 0 var(--gold-deep);
+}
+
+.board--me .board__row .muted,
+.board--me .board__row small {
+  color: #6b4a00;
+}

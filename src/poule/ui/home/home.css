@@ -1,0 +1,255 @@
+/* Home: the road in one tap, today's cards, the farm. */
+
+.screen--home {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+.hero {
+  position: relative;
+  height: 300px;
+  border-radius: 28px;
+  background: var(--navy);
+  box-shadow: 0 6px 0 #0b0f2a;
+  overflow: hidden;
+  color: #fff;
+}
+
+.hero__road {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 118px;
+  display: grid;
+  grid-template-columns: 76px repeat(3, minmax(0, 1fr));
+}
+
+.hero__curb {
+  background: #c9cfe0;
+}
+
+.hero__lane {
+  position: relative;
+  background: #2b3270;
+  border-left: 3px dashed #ffffff40;
+}
+
+.hero__lane b {
+  position: absolute;
+  left: 50%;
+  top: 34px;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--navy);
+  font: 400 15px/1 var(--display);
+  white-space: nowrap;
+}
+
+.hero__lane b.is-next {
+  color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.hero__hen {
+  position: absolute;
+  left: 4px;
+  bottom: 14px;
+  width: 72px;
+  height: 72px;
+}
+
+.hero__hen svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hero__text {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 16px;
+  display: grid;
+  gap: 2px;
+}
+
+.hero__text small {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.hero__text h1 {
+  margin: 0;
+  font: 400 30px/1.05 var(--display);
+}
+
+.hero__text span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #c9cfe0;
+}
+
+.hero__actions {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 112px;
+  display: flex;
+  gap: 10px;
+}
+
+.hero__actions .big {
+  min-height: 58px;
+}
+
+.hero__actions .big--play {
+  flex: 1;
+}
+
+.big--soft {
+  padding: 0 16px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 18px;
+  box-shadow: 0 5px 0 #c9cfe0;
+}
+
+.home__head h2 {
+  margin: 8px 2px 0;
+  font: 400 22px/1.1 var(--display);
+}
+
+.day-cards {
+  display: flex;
+  gap: 12px;
+  margin: 0 -14px;
+  padding: 2px 14px 8px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.day-cards::-webkit-scrollbar {
+  display: none;
+}
+
+.day-card {
+  width: 150px;
+  min-height: 150px;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--lip);
+  text-align: left;
+}
+
+.day-card b {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.day-card small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.day-card__icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+
+.day-card__gauge {
+  width: 100%;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.day-card__gauge i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.day-card--red .day-card__icon {
+  background: #ff5a5f2e;
+}
+
+.day-card--red .day-card__gauge i {
+  background: var(--red);
+}
+
+.day-card--grape .day-card__icon {
+  background: #7b61ff2e;
+}
+
+.day-card--grape .day-card__gauge i {
+  background: var(--grape);
+}
+
+.day-card--mint .day-card__icon {
+  background: #2ed47a2e;
+}
+
+.day-card--mint .day-card__gauge i {
+  background: var(--mint);
+}
+
+.farm-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  text-align: left;
+}
+
+.farm-card__icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: var(--soft);
+  color: #c0392b;
+}
+
+.farm-card__text {
+  flex: 1;
+  display: grid;
+}
+
+.farm-card__text b {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.farm-card__text small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.farm-card__go {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--gold);
+  color: #3b2a00;
+  box-shadow: 0 4px 0 var(--gold-deep);
+  font: 400 15px/1 var(--display);
+}

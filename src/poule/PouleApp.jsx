@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useAccount } from './state/useAccount.js'
 import { usePoule } from './state/usePoule.js'
 import AccountDialogs from './ui/account/AccountDialogs.jsx'
@@ -25,6 +25,8 @@ import RankingScreen from './ui/screens/RankingScreen.jsx'
 import ShopScreen from './ui/screens/ShopScreen.jsx'
 import TabBar from './ui/shell/TabBar.jsx'
 import TopBar from './ui/shell/TopBar.jsx'
+import Inbox from './ui/shell/Inbox.jsx'
+import HomeScreen from './ui/home/HomeScreen.jsx'
 import { useRoute } from './ui/shell/useRoute.js'
 import './ui/shell/shell.css'
 
@@ -37,6 +39,8 @@ export default function PouleApp() {
   const init = usePoule((state) => state.init)
   const initAccount = useAccount((state) => state.init)
   const [route, go] = useRoute()
+  const [inbox, setInbox] = useState(false)
+  const live = usePoule((state) => Boolean(state.round)) && route === 'jouer'
 
   useEffect(() => {
     init().then(initAccount)
@@ -46,11 +50,12 @@ export default function PouleApp() {
   useHaptics()
 
   return (
-    <div className="app">
-      <TopBar go={go} />
+    <div className={`app${live ? ' app--live' : ''}`}>
+      <TopBar go={go} openInbox={() => setInbox(true)} />
       <div className="app__screens">
         <StorageNotice />
-        <PlayScreen hidden={route !== 'jouer'} />
+        {route === 'accueil' && <HomeScreen go={go} />}
+        <PlayScreen hidden={route !== 'jouer'} go={go} />
         {route === 'poulailler' && <CoopScreen />}
         {route === 'boutique' && <ShopScreen />}
         {route === 'classement' && <RankingScreen go={go} />}
@@ -69,6 +74,7 @@ export default function PouleApp() {
       <SeasonIntro />
       <PatchNotes />
       <MissionsSheet />
+      <Inbox go={go} open={inbox} onClose={() => setInbox(false)} />
       <UpdateBanner />
     </div>
   )

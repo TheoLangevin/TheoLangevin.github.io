@@ -349,7 +349,7 @@ export default function RankingScreen({ hidden, go }) {
 
   return (
     <main className="screen screen--ranking" hidden={hidden}>
-      <h1 className="screen__title">Classement</h1>
+      <h1 className="screen__title">Social</h1>
       <SeasonCard onRewards={() => setRewardsOpen(true)} openPlayer={a.openPlayer} />
 
       {a.status === 'signedOut' && (

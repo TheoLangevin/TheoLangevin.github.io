@@ -14,7 +14,7 @@ import Road from '../road/Road.jsx'
 import './play.css'
 
 /** Three figures above the road: before a round, what it offers; during it, where it stands. */
-function RoundHud() {
+function RoundHud({ go }) {
   const { round, modeId, betCents, autocash, twin, xpEvent, omelettes } = usePoule(
     useShallow((state) => ({
       round: state.round,
@@ -40,8 +40,22 @@ function RoundHud() {
         mode.mystery ? ['Multiplicateurs', 'Mystère'] : ['Jusqu’à', multiplierLabel(multiplierAt(mode, mode.lanes))],
       ]
 
+  if (!round) {
+    return (
+      <div className="hud hud--idle">
+        {twin && <span className="hud__tag">Double poule · XP ×2 et bonus de jetons</span>}
+        {!twin && xpEvent && <span className="hud__tag">{xpEvent.label}</span>}
+        {!twin && !xpEvent && omelettes > 0 && (
+          <span className="hud__tag">🍳 {omelettes} omelette{omelettes > 1 ? 's' : ''} : +50 % d’XP à la prochaine partie</span>
+        )}
+      </div>
+    )
+  }
   return (
-    <div className={`hud${round ? ' hud--live' : ''}`}>
+    <div className="hud hud--live">
+      <button type="button" className="hud__back" onClick={() => go?.('accueil')} aria-label="Retour à l’accueil (la partie continue)">
+        ‹
+      </button>
       {figures.map(([label, value]) => (
         <div key={label} className="hud__figure">
           <small>{label}</small>
@@ -270,18 +284,36 @@ function PlayControls() {
                 {s.daily.left > 1 ? 's' : ''}
               </button>
             )}
-        <div className="chips modes" role="group" aria-label="Mode">
-          {MODES.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-pressed={entry.id === s.modeId}
-              disabled={locked}
-              onClick={() => s.setMode(entry.id)}
-            >
-              {entry.label}
-            </button>
-          ))}
+        <div className="mode-cards" role="radiogroup" aria-label="Difficulté">
+          {MODES.map((entry) => {
+            const risk = entry.survival >= 0.9 ? 1 : entry.survival >= 0.8 ? 2 : entry.survival >= 0.7 ? 3 : 4
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                role="radio"
+                aria-checked={entry.id === s.modeId}
+                className={`mode-card mode-card--risk${risk}`}
+                disabled={locked}
+                onClick={() => s.setMode(entry.id)}
+              >
+                <span className="mode-card__head">
+                  <b>{entry.label}</b>
+                  <span className="mode-card__risk" aria-label={`Risque ${risk} sur 4`}>
+                    {[1, 2, 3, 4].map((bar) => (
+                      <i key={bar} className={bar <= risk ? 'is-on' : ''} />
+                    ))}
+                  </span>
+                </span>
+                <small>
+                  {Math.round(entry.survival * 100)} % · {entry.lanes} voies
+                </small>
+                <span className="mode-card__max">
+                  {entry.mystery ? 'Mystère' : entry.night ? `Nuit · ${multiplierLabel(multiplierAt(entry, entry.lanes))}` : `jusqu’à ${multiplierLabel(multiplierAt(entry, entry.lanes))}`}
+                </span>
+              </button>
+            )
+          })}
         </div>
         <BetPicker betCents={s.betCents} balanceCents={s.balanceCents} setBet={s.setBet} locked={locked} />
           </>
@@ -348,10 +380,10 @@ function PlayControls() {
   )
 }
 
-export default function PlayScreen({ hidden }) {
+export default function PlayScreen({ hidden, go }) {
   return (
     <main className="screen screen--play" hidden={hidden}>
-      <RoundHud />
+      <RoundHud go={go} />
       <div className="play__road">
         <Road />
       </div>

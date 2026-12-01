@@ -3,67 +3,37 @@ import { useAccount } from '../../state/useAccount.js'
 import { usePoule } from '../../state/usePoule.js'
 import Avatar from '../account/Avatar.jsx'
 import { tokens } from '../format.js'
-import { CoinIcon, UserIcon } from '../icons.jsx'
-import { hasMissionReward } from '../missions/MissionsSheet.jsx'
-import { adventOn } from '../../domain/advent.js'
-import { useEffect } from 'react'
+import { InboxIcon, UserIcon } from '../icons.jsx'
+import { useInbox } from './Inbox.jsx'
 
-/** Level with its progress ring, tokens, and the player. */
-export default function TopBar({ go }) {
+/** The player (avatar with level, opens the profile), tokens, and what waits for them. */
+export default function TopBar({ go, openInbox }) {
   const { ready, balance, progression } = usePoule(
-    useShallow((state) => ({
-      ready: state.phase === 'ready',
-      balance: state.balanceCents,
-      progression: state.progression,
-    })),
+    useShallow((state) => ({ ready: state.phase === 'ready', balance: state.balanceCents, progression: state.progression })),
   )
-  const { user, syncState } = useAccount(useShallow((state) => ({ user: state.user, syncState: state.sync.state })))
+  const { user, pseudo, syncState } = useAccount(useShallow((state) => ({ user: state.user, pseudo: state.pseudo, syncState: state.sync.state })))
+  const level = progression?.level ?? 1
   const ratio = progression?.ratio ?? 0
-  const reward = usePoule(hasMissionReward)
-  const openMissions = usePoule((state) => state.openMissions)
-  const advent = usePoule((state) => state.advent)
-  const loadAdvent = usePoule((state) => state.loadAdvent)
-  const noel = adventOn(Date.now())
-  useEffect(() => {
-    if (ready && noel) loadAdvent()
-  }, [ready, noel, loadAdvent])
-  const boxWaiting = Boolean(advent?.boxes.some((box) => box.state === 'today'))
+  const waiting = useInbox(go).now.length
 
   return (
     <header className="topbar">
-      <button
-        type="button"
-        className="topbar__level"
-        onClick={() => go('profil')}
-        aria-label={`Niveau ${progression?.level ?? 1}, ${Math.round(ratio * 100)} % vers le suivant`}
-        style={{ '--ratio': ratio }}
-      >
-        <span>{progression?.level ?? 1}</span>
-      </button>
-
-      <div className="topbar__wallet" aria-live="polite">
-        <span className="pill pill--tokens">
-          <CoinIcon size={18} />
-          <b>{ready ? tokens(balance) : '…'}</b>
-        </span>
-      </div>
-
-      <button
-        type="button"
-        className="topbar__missions"
-        onClick={() => openMissions(true)}
-        aria-label={reward ? 'Missions du jour : récompense à récupérer' : 'Missions du jour'}
-      >
-        🎯{reward && <i className="topbar__dot topbar__dot--reward" aria-hidden="true" />}
-      </button>
-      {noel && (
-        <button type="button" className="topbar__missions topbar__noel" onClick={() => go('noel')} aria-label={boxWaiting ? 'Calendrier de l’Avent : une case t’attend' : 'Calendrier de l’Avent'}>
-          🎄{boxWaiting && <i className="topbar__dot topbar__dot--reward" aria-hidden="true" />}
-        </button>
-      )}
-      <button type="button" className="topbar__me" onClick={() => go('profil')} aria-label="Mon profil">
-        {user ? <Avatar user={user} size={36} /> : <UserIcon size={22} />}
+      <button type="button" className="topbar__me" onClick={() => go('profil')} aria-label={`Mon profil, niveau ${level}`} style={{ '--ratio': ratio }}>
+        <span className="topbar__avatar">{user ? <Avatar user={user} size={38} /> : <UserIcon size={22} />}</span>
+        <span className="topbar__level">{level}</span>
         {user && <i className={`topbar__dot topbar__dot--${syncState}`} aria-hidden="true" />}
+      </button>
+      <button type="button" className="topbar__who" onClick={() => go('profil')} tabIndex={-1} aria-hidden="true">
+        <b>{pseudo ?? (user ? user.name?.split(' ')[0] : 'Invité')}</b>
+        <small>Niveau {level} · {Math.round(ratio * 100)} %</small>
+      </button>
+      <span className="topbar__wallet pill pill--tokens" aria-live="polite">
+        <i className="coin" aria-hidden="true" />
+        <b>{ready ? tokens(balance) : '…'}</b>
+      </span>
+      <button type="button" className="topbar__inbox" onClick={openInbox} aria-label={waiting ? `À faire : ${waiting} chose${waiting > 1 ? 's' : ''} t’attendent` : 'À faire'}>
+        <InboxIcon />
+        {waiting > 0 && <i className="topbar__count">{waiting}</i>}
       </button>
     </header>
   )

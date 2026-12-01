@@ -762,7 +762,7 @@ export function createGameService({
       const result = playSleigh(advent(), score, nowMs())
       if (!result) throw new GameError('advent-over', 'Le traîneau est rentré au pôle Nord')
       write(() => writeJson('advent', result.advent))
-      return { flakes: result.flakes, capped: result.capped, left: result.left }
+      return { flakes: result.flakes, capped: result.capped, left: result.left, record: result.record, best: result.best }
     },
 
     /** Opens a mystery sack. Resolves to { tier, gift, free }. */

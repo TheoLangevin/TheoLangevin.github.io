@@ -114,4 +114,15 @@ describe('advent calendar', () => {
     expect(receiveGift(gift, 'abc_1')).toBe(null)
     expect(receiveGift(gift, 'abc_2').hens.lutine).toBe(2)
   })
+
+  test('combos pay a bonus, the best score is kept', () => {
+    const first = playSleigh(freshAdvent(), { gifts: 10, combos: 2, score: 300 }, DEC5)
+    expect(first.flakes).toBe(10 * SLEIGH.perGift + 2 * SLEIGH.perCombo)
+    expect(first.record).toBe(false)
+    const second = playSleigh(first.advent, { gifts: 1, score: 500 }, DEC5)
+    expect(second.record).toBe(true)
+    expect(second.advent.sleigh.best).toBe(500)
+    expect(playSleigh(second.advent, { score: 100 }, DEC5).advent.sleigh.best).toBe(500)
+    expect(validAdvent(second.advent).sleigh.best).toBe(500)
+  })
 })

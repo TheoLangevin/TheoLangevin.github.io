@@ -147,18 +147,32 @@ function SleighTab({ data, act }) {
   return (
     <div className="card noel-card">
       <h3>🛷 Le traîneau du Père Noël</h3>
-      <p>
-        Glisse ton doigt pour guider la poule : attrape les 🎁 (+{SLEIGH.perGift} ❄️) et les ⭐ (+{SLEIGH.perStar} ❄️), évite le charbon 🪨.
-      </p>
+      <p>Glisse ton doigt pour guider la poule. 3 vagues de plus en plus folles : tempête, puis pluie de charbon !</p>
+      <ul className="sleigh-legend">
+        <li>🎁🧦 cadeaux</li>
+        <li>⭐ étoile ×5</li>
+        <li>🔥 {SLEIGH.comboStep} d’affilée = combo</li>
+        <li>🍪 +1 vie</li>
+        <li>🧲 aimant</li>
+        <li>🪨 charbon −1 vie</li>
+        <li>🧊 ça glisse !</li>
+      </ul>
       <p className="muted">
         Aujourd’hui : {won} / {SLEIGH.perDay} ❄️ gagnés · {SLEIGH.perRun} ❄️ max par partie
       </p>
       {phase === 'done' && result && (
-        <p className="noel-result">
-          🎁 {result.gifts} · ⭐ {result.stars} → <b>+{result.flakes} ❄️</b>
-          {result.capped && <small> (limite atteinte)</small>}
-        </p>
+        <div className="noel-result">
+          <p className="sleigh-end__title">{result.crashed ? '💥 Le traîneau s’est crashé !' : '🏁 Tournée terminée !'}</p>
+          <p>
+            🏆 <b>{result.score}</b> points {result.record && <span className="sleigh-record">Nouveau record !</span>}
+          </p>
+          <p>
+            🎁 {result.gifts} · ⭐ {result.stars} · 🔥 {result.combos} combo{result.combos > 1 ? 's' : ''} → <b>+{result.flakes} ❄️</b>
+            {result.capped && <small> (limite atteinte)</small>}
+          </p>
+        </div>
       )}
+      {data.advent.sleigh.best > 0 && <p className="muted">Ton record : {data.advent.sleigh.best} points</p>}
       <button type="button" className="big big--play" disabled={!data.on} onClick={() => setPhase('play')}>
         {phase === 'done' ? 'Rejouer' : 'Partir en tournée'}
       </button>

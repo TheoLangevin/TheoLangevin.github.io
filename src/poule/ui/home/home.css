@@ -1,8 +1,8 @@
 /* Home: the road in one tap, today's cards, the farm. */
 
 .screen--home {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   padding-bottom: 24px;
 }
@@ -252,4 +252,8 @@
   color: #3b2a00;
   box-shadow: 0 4px 0 var(--gold-deep);
   font: 400 15px/1 var(--display);
+}
+
+.screen--home > * {
+  flex-shrink: 0;
 }

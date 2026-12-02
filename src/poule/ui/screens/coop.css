@@ -1294,3 +1294,143 @@
   font-weight: 900;
 }
 .coop-mass { color: var(--mint-deep); font-weight: 900; }
+
+/* Best buy */
+.coop-row.is-best {
+  position: relative;
+  box-shadow: inset 0 0 0 3px var(--gold), 0 3px 0 var(--lip);
+}
+
+.coop-best {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 900;
+  z-index: 1;
+}
+
+.coop-payback {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.coop-best-hint {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold) 25%, transparent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Hen duos */
+.hen-duos {
+  margin: 0 0 12px;
+}
+
+.hen-duos summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  cursor: pointer;
+  list-style: none;
+}
+
+.hen-duos summary::after {
+  content: '▾';
+  margin-left: 8px;
+}
+
+.hen-duos[open] summary::after {
+  content: '▴';
+}
+
+.hen-duos p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.hen-duos ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hen-duos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.hen-duos li > span:first-child {
+  font-size: 22px;
+}
+
+.hen-duos li > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.hen-duos li small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.hen-duos li.is-on {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.hen-duos li i {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.hen-duos li.is-mystery {
+  opacity: 0.7;
+}
+
+/* Visiting another player's farm */
+.farm-visit__open {
+  width: 100%;
+  margin: 8px 0;
+}
+
+.farm-visit__stage {
+  min-height: 300px;
+}
+
+.farm-visit__hens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.farm-visit__hens li {
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 800;
+}

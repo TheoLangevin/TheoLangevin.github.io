@@ -40,7 +40,7 @@ import Trades from '../coop/Trades.jsx'
 import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
 import './coop.css'
 import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
-import HenSets from '../coop/HenSets.jsx'
+import HenSets, { HenDuos } from '../coop/HenSets.jsx'
 import BonusSheet from '../coop/BonusSheet.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -274,19 +274,22 @@ function Buy({ cost, have, onClick, label, qty = 1 }) {
   )
 }
 
-const MODES = [1, 10, 100, 'max']
+const MODES = [1, 10, 'palier', 'max']
+const modeLabel = (m) => (m === 'max' ? 'Max' : m === 'palier' ? 'Palier' : `×${m}`)
 
 function Buildings({ coop }) {
   const { buy, mode, setMode } = useCoop(useShallow((s) => ({ buy: s.buyBuilding, mode: s.buyMode, setMode: s.setBuyMode })))
   const { shown, next } = rules.visibleBuildings(coop)
   const total = rules.production(coop) || 1
+  const buys = rules.bestBuys(coop)
   return (
     <>
+    {buys.best?.kind === 'upgrade' && <BestUpgradeHint coop={coop} best={buys.best} />}
     {coop.bought >= 10 && (
       <div className="segmented coop-modes" role="group" aria-label="Quantité à acheter">
         {MODES.map((m) => (
           <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
-            {m === 'max' ? 'Max' : `×${m}`}
+            {modeLabel(m)}
           </button>
         ))}
       </div>
@@ -294,7 +297,9 @@ function Buildings({ coop }) {
     <ul className="coop-list">
       {shown.map((b) => {
         const n = rules.owned(coop, b.id)
-        const qty = mode === 'max' ? Math.max(1, rules.affordable(coop, b.id)) : mode
+        const qty = mode === 'max' ? Math.max(1, rules.affordable(coop, b.id)) : mode === 'palier' ? (rules.toMilestone(n) ?? 1) : mode === 100 ? 100 : mode
+        const back = buys.buildings[b.id]
+        const best = buys.best?.kind === 'building' && buys.best.id === b.id
         const cost = rules.buildingCostN(b.id, n, qty)
         const pps = rules.buildingPps(coop, b.id) * rules.globalMultiplier(coop)
         const milestone = MILESTONES.find((m) => n < m)
@@ -302,7 +307,8 @@ function Buildings({ coop }) {
         const tier = BUILDING_TIERS[Math.max(0, level - 1)]
         const can = coop.eggs >= cost
         return (
-          <li key={b.id} className={`coop-row coop-row--building${can ? ' is-affordable' : ''}`}>
+          <li key={b.id} className={`coop-row coop-row--building${can ? ' is-affordable' : ''}${best ? ' is-best' : ''}`}>
+            {best && <span className="coop-best" title="L’achat le plus rentable">⭐ Meilleur achat</span>}
             <span className="coop-row__tile" aria-hidden="true" style={n > 0 ? { '--tier': tier.color } : undefined}>
               {b.icon}
               {n > 0 && <i>{n}</i>}
@@ -317,6 +323,7 @@ function Buildings({ coop }) {
                 {b.mass && n > MASS_FROM && <span className="coop-mass"> · 💪 masse +{Math.round(rules.massBonus(coop, b.id) * 100)} %</span>}
                 {b.mass && n > 0 && n <= MASS_FROM && <span className="coop-mass"> · 💪 masse dès {MASS_FROM + 1}</span>}
               </small>
+              {back != null && <small className="coop-payback">⏱️ Remboursé en {payTime(back)}</small>}
               {n > 0 && milestone && (
                 <span
                   className="coop-row__milestone"
@@ -345,18 +352,44 @@ function Buildings({ coop }) {
   )
 }
 
+/** « Repayment » time, short: 45 s, 12 min, 3 h 20, 2 j. */
+function payTime(seconds) {
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} s`
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`
+  if (seconds < 86400) {
+    const h = Math.floor(seconds / 3600)
+    const m = Math.round((seconds % 3600) / 60)
+    return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
+  }
+  return `${Math.round(seconds / 86400)} j`
+}
+
+/** On the buildings tab, when the best buy is an upgrade: say so. */
+function BestUpgradeHint({ coop, best }) {
+  const upgrade = rules.shopUpgrades(coop).find((u) => u.id === best.id)
+  if (!upgrade) return null
+  return (
+    <p className="coop-best-hint">
+      ⭐ Meilleur achat en ce moment : <b>{upgrade.label}</b> (Améliorations), remboursé en {payTime(best.seconds)}
+    </p>
+  )
+}
+
 function Upgrades({ coop }) {
   const buy = useCoop((s) => s.buyUpgrade)
+  const buys = rules.bestBuys(coop)
   const list = rules.shopUpgrades(coop).slice(0, 8)
   if (!list.length) return <p className="note">Achète d’autres bâtiments pour débloquer des améliorations.</p>
   return (
     <ul className="coop-list">
       {list.map((u) => (
-        <li key={u.id} className="coop-row">
+        <li key={u.id} className={`coop-row${buys.best?.id === u.id ? ' is-best' : ''}`}>
+          {buys.best?.id === u.id && <span className="coop-best">⭐ Meilleur achat</span>}
           <span className="coop-row__icon" aria-hidden="true">{u.building ? BUILDINGS.find((b) => b.id === u.building).icon : '👆'}</span>
           <div className="coop-row__body">
             <b>{u.label}</b>
             <small>{u.detail}</small>
+            {buys.upgrades[u.id] != null && <small className="coop-payback">⏱️ Remboursé en {payTime(buys.upgrades[u.id])}</small>}
           </div>
           <Buy cost={u.cost} have={coop.eggs} onClick={() => buy(u.id)} label={`Acheter ${u.label}`} />
         </li>
@@ -423,6 +456,7 @@ function Hens({ coop }) {
         </p>
       )}
       <HenSets coop={coop} />
+      <HenDuos coop={coop} />
       <p className="note">
         Places au perchoir : {coop.equipped.length}/{slots}. Touche une poule pour l’installer ou la retirer. Les poules
         n’agissent que sur le poulailler.

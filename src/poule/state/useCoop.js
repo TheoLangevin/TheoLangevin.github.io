@@ -38,8 +38,11 @@ export const useCoop = create((set, get) => {
 
   /** Applies a change, then trophies/reveals; tells about what is new. */
   function apply(next, { sync = false } = {}) {
-    const { coop, trophies, platinum } = rules.refresh(rules.rollDay(next, Date.now()))
+    const { coop, trophies, platinum, duos } = rules.refresh(rules.rollDay(next, Date.now()))
     set({ coop })
+    for (const duo of duos ?? []) {
+      pushNotice({ kind: 'achievement', title: `${duo.icon} Duo découvert : ${duo.label}`, detail: duo.detail })
+    }
     for (const trophy of platinum) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée de platine · +5 % de production' })
     }
@@ -47,7 +50,7 @@ export const useCoop = create((set, get) => {
     for (const trophy of trophies) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée du poulailler · +2 % de production' })
     }
-    if (sync || trophies.length) keep(true)
+    if (sync || trophies.length || duos?.length) keep(true)
     return coop
   }
 

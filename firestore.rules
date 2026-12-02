@@ -163,12 +163,23 @@ service cloud.firestore {
         && event.eggs is number && event.eggs >= 0 && event.eggs <= eggs;
     }
 
+    // The farm others can visit: building counts, hens on the perch, decor.
+    function validFarm(farm) {
+      return farm == null || (farm is map
+        && farm.keys().hasOnly(['b', 'hens', 'hen', 'decor'])
+        && farm.b is map && farm.b.size() <= 30
+        && farm.hens is list && farm.hens.size() <= 6
+        && farm.hen is string && farm.hen.size() <= 20
+        && farm.decor is string && farm.decor.size() <= 20);
+    }
+
     match /leaderboard/{uid} {
       allow read: if true;
 
       // The experience and tokens shown cannot exceed the player's own save.
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['pseudo', 'look', 'title', 'level', 'xp', 'tokens', 'lp', 'division', 'bestMultiplier', 'bestLanes', 'team', 'coopEggs', 'coopWeek', 'coopTrophies', 'coopWorlds', 'coopEvent', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['pseudo', 'look', 'title', 'level', 'xp', 'tokens', 'lp', 'division', 'bestMultiplier', 'bestLanes', 'team', 'coopEggs', 'coopWeek', 'coopTrophies', 'coopWorlds', 'coopEvent', 'coopFarm', 'updatedAt'])
+        && validFarm(request.resource.data.get('coopFarm', null))
         && (request.resource.data.get('team', null) == null
           || request.auth.uid in get(/databases/$(database)/documents/teams/$(request.resource.data.team)).data.members)
         && request.resource.data.lp is int && request.resource.data.lp >= 0

@@ -5,6 +5,17 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-02-duos',
+    date: '2 déc. 2026',
+    title: 'Meilleur achat, paliers, duos de poules et visites 🏡',
+    items: [
+      '⏱️ Chaque bâtiment et chaque amélioration indique en combien de temps il est remboursé. Le plus rentable porte le badge ⭐ Meilleur achat.',
+      'Nouveau mode d’achat « Palier » : il achète juste ce qu’il faut pour atteindre 50, 100, 200 ou 400 (il remplace ×100).',
+      '🤝 Duos de poules : certaines paires au perchoir donnent un bonus caché. 12 duos sont à découvrir dans Ferme → Poules.',
+      '🏡 Touche un joueur dans le classement ou dans ton équipe, puis « Visiter sa ferme » pour voir ses bâtiments et ses poules.',
+    ],
+  },
+  {
     id: '2026-12-02-bonus',
     date: '2 déc. 2026',
     title: 'Mes bonus et effet de masse 💪',

@@ -99,6 +99,7 @@ export function buyWorldBuildings(coop, id, bid, n) {
   const owned = worldOwned(coop, id, bid)
   const amount = coop.worlds[id].amount
   let count = n
+  if (n === 'palier') count = (MILESTONES.find((m) => owned < m) ?? owned + 1) - owned
   if (n === 'max') {
     count = 0
     while (count < 10000 && worldCost(world, building, owned, count + 1) <= amount) count++

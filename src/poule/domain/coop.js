@@ -64,6 +64,7 @@ import {
   MARKET_DAILY_CAP,
   MARKET_FLOOR,
   MARKET_SECONDS_PER_TOKEN,
+  HEN_DUOS,
   MASS_FROM,
   MILESTONES,
   OFFLINE_CAP,
@@ -161,6 +162,7 @@ const LATER_FIELDS = () => ({
   legendSeen: false,
   talents: {},
   sets: [],
+  duos: [],
   featherSpent: 0,
   featherSwaps: { day: '', ticket: 0, fragment: 0 },
   platinum: [],
@@ -233,6 +235,7 @@ export function validCoop(value) {
   const sw = value.featherSwaps
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
   if (freeFeathers(value) < 0) return false
+  if (!Array.isArray(value.duos) || !value.duos.every((id) => HEN_DUOS.some((d) => d.id === id)) || new Set(value.duos).size !== value.duos.length) return false
   if (!Array.isArray(value.sets) || value.sets.length > MAX_SETS) return false
   for (const set of value.sets) {
     if (!isMap(set) || typeof set.name !== 'string' || set.name.length < 1 || set.name.length > SET_NAME_MAX) return false
@@ -302,16 +305,23 @@ export const worldHenBonus = (coop, id) =>
 export const levelScale = (level = 1) => (level >= STAR_LEVEL ? STAR_SCALE : 1 + HEN_LEVEL_STEP * (level - 1))
 
 /** Bonuses of equipped hens, scaled by their level and by how settled they are. */
+function scaled(raw, scale) {
+  const bonus = {}
+  for (const [key, value] of Object.entries(raw)) {
+    bonus[key] = typeof value === 'number' ? value * scale : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, v * scale]))
+  }
+  return bonus
+}
+
+/** Duos whose two hens are on the perch (config/coop.js HEN_DUOS). */
+export const activeDuos = (coop) => HEN_DUOS.filter((duo) => duo.hens.every((id) => coop.equipped.includes(id)))
+
 function henBonuses(coop) {
   const settled = settling(coop)
-  return coop.equipped.map((id) => {
-    const scale = levelScale(coop.hens[id]) * settled
-    const bonus = {}
-    for (const [key, value] of Object.entries(HEN.get(id).bonus)) {
-      bonus[key] = typeof value === 'number' ? value * scale : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, v * scale]))
-    }
-    return bonus
-  })
+  return [
+    ...coop.equipped.map((id) => scaled(HEN.get(id).bonus, levelScale(coop.hens[id]) * settled)),
+    ...activeDuos(coop).map((duo) => scaled(duo.bonus, settled)),
+  ]
 }
 const sum = (bonuses, key) => bonuses.reduce((acc, bonus) => acc + (bonus[key] ?? 0), 0)
 
@@ -362,7 +372,7 @@ export function bonusSummary(coop, now = Date.now()) {
   const trophies = TROPHY_BONUS * (1 + henSum(coop, 'trophies')) * coop.trophies.length
   const feathers = FEATHER_BONUS * (1 + henSum(coop, 'feathers')) * coop.feathers
   const prod = [
-    ['🐔 Poules au perchoir', henProd],
+    ['🐔 Poules au perchoir', henProd, activeDuos(coop).length ? `dont duos : ${activeDuos(coop).map((d) => `${d.icon} ${d.label}`).join(', ')}` : undefined],
     ['🏆 Trophées', trophies, `${coop.trophies.length} trophée${coop.trophies.length > 1 ? 's' : ''}`],
     ['🪶 Plumes d’or', feathers, `${coop.feathers} plume${coop.feathers > 1 ? 's' : ''}`],
     ['📚 Collections', collectionBonus(coop)],
@@ -521,9 +531,15 @@ export function affordable(coop, id, cap = 10000) {
 }
 
 /** Buys `n` copies at once ('max': as many as affordable); nothing when the eggs fall short. */
+/** How many to buy to reach the next milestone (50, 100, 200, 400); null past the last. */
+export const toMilestone = (count) => {
+  const next = MILESTONES.find((m) => count < m)
+  return next ? next - count : null
+}
+
 export function buyBuildings(coop, id, n) {
   if (!BUILDING.has(id)) return coop
-  const count = n === 'max' ? affordable(coop, id) : n
+  const count = n === 'max' ? affordable(coop, id) : n === 'palier' ? (toMilestone(owned(coop, id)) ?? 1) : n
   if (!(count >= 1)) return coop
   const cost = buildingCostN(id, owned(coop, id), count)
   if (cost > coop.eggs) return coop
@@ -571,6 +587,34 @@ export function equipHen(coop, id) {
 }
 
 export const unequipHen = (coop, id) => ({ ...coop, equipped: coop.equipped.filter((hen) => hen !== id) })
+
+/* ---------- Best buy ---------- */
+
+/** Seconds of production a buy takes to pay back; null if it adds nothing to production. */
+export function payback(coop, cost, after) {
+  const gain = production(after) - production(coop)
+  return gain > 0 ? cost / gain : null
+}
+
+/**
+ * Payback of the next building of each kind and of each upgrade for sale,
+ * and the best one (shortest payback) among them.
+ */
+export function bestBuys(coop) {
+  const buildings = {}
+  for (const b of BUILDINGS) {
+    if (!coop.revealed.includes(b.id) && !owned(coop, b.id)) continue
+    const cost = buildingCost(b.id, owned(coop, b.id))
+    buildings[b.id] = payback(coop, cost, { ...coop, buildings: { ...coop.buildings, [b.id]: owned(coop, b.id) + 1 } })
+  }
+  const upgrades = {}
+  for (const u of shopUpgrades(coop)) upgrades[u.id] = payback(coop, u.cost, { ...coop, upgrades: [...coop.upgrades, u.id] })
+  let best = null
+  for (const [kind, map] of [['building', buildings], ['upgrade', upgrades]]) {
+    for (const [id, seconds] of Object.entries(map)) if (seconds != null && (!best || seconds < best.seconds)) best = { kind, id, seconds }
+  }
+  return { buildings, upgrades, best }
+}
 
 /* ---------- Sets of hens (config/coop.js SET_SITUATIONS) ---------- */
 
@@ -752,9 +796,11 @@ export function refresh(coop, now = Date.now()) {
     next = receiveHen({ ...next, legendAt: now }, HEN.get(LEGEND_HEN)).coop
     next = { ...next, skins: next.skins.includes(LEGEND_DECOR) ? next.skins : [...next.skins, LEGEND_DECOR], skin: { ...next.skin, decor: LEGEND_DECOR } }
   }
+  const duos = activeDuos(next).filter((duo) => !(next.duos ?? []).includes(duo.id))
+  if (duos.length) next = { ...next, duos: [...(next.duos ?? []), ...duos.map((d) => d.id)] }
   const platinum = next.legendAt ? PLATINUM.filter((t) => !next.platinum.includes(t.id) && statOf(next, t.stat) >= t.at) : []
   if (platinum.length) next = { ...next, platinum: [...next.platinum, ...platinum.map((t) => t.id)] }
-  return { coop: next, trophies: earned, platinum, legend }
+  return { coop: next, trophies: earned, platinum, legend, duos }
 }
 
 export const platinumProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)

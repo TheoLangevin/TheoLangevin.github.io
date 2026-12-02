@@ -6,7 +6,9 @@ import { count, multiplierLabel, tokens } from '../format.js'
 import { divisionById } from '../../domain/leagues.js'
 import { canChallenge } from '../duels/Duels.jsx'
 import Mannequin from '../road/Mannequin.jsx'
+import { useState } from 'react'
 import Dialog from './Dialog.jsx'
+import FarmVisit from '../coop/FarmVisit.jsx'
 import { TROPHIES } from '../../config/coop.js'
 
 const NOTHING = {}
@@ -22,6 +24,7 @@ export default function PlayerSheet() {
       challengeable: canChallenge(state, state.player && { uid: state.player.uid, pseudo: state.player.profile.pseudo }),
     })),
   )
+  const [visit, setVisit] = useState(false)
   if (!player) return null
   const { profile, loading, error } = player
   const look = profile.look ?? NOTHING
@@ -70,6 +73,14 @@ export default function PlayerSheet() {
               <span key={badge}>{badge}</span>
             ))}
           </p>
+        )}
+        {profile.coopFarm && player.uid !== me && (
+          <button type="button" className="coop-buy farm-visit__open" onClick={() => setVisit(true)}>
+            🏡 Visiter sa ferme
+          </button>
+        )}
+        {visit && profile.coopFarm && (
+          <FarmVisit pseudo={profile.pseudo ?? 'Joueur'} farm={profile.coopFarm} lifetime={profile.coopEggs ?? 0} onClose={() => setVisit(false)} />
         )}
         <dl className="figures">
           {figures.map(([label, value]) => (

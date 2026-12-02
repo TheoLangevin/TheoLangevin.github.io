@@ -481,3 +481,23 @@ export const SET_SITUATIONS = Object.freeze([
   { id: 'worlds', icon: '🌍', label: 'Mondes', weights: { worlds: 1, production: 0.3 } },
   { id: 'hatch', icon: '🐣', label: 'Couveuse', weights: { hatch: 1, pack: 0.5, market: 0.3 } },
 ])
+
+/**
+ * Hen duos: two hens on the perch together give a hidden bonus on top of
+ * their own (same keys as a hen's `bonus`). Found by trying; once found,
+ * a duo shows in the album.
+ */
+export const HEN_DUOS = Object.freeze([
+  { id: 'gold-fever', icon: '🔥', label: 'Fièvre de l’or', hens: ['rousse', 'doree'], bonus: { golden: 0.3, goldenTap: 0.01 }, detail: 'Œufs dorés +30 %, +1 % de touchers en or' },
+  { id: 'dance-floor', icon: '🕺', label: 'Piste de danse', hens: ['cocotte', 'disco'], bonus: { tap: 0.5 }, detail: '+50 % par toucher' },
+  { id: 'farmyard', icon: '🌾', label: 'Basse-cour au complet', hens: ['poulette', 'picoreuse'], bonus: { buildings: { nest: 0.5, straw: 0.5, perch: 0.5, waterer: 0.5 } }, detail: 'Nids, paille, perchoirs et abreuvoirs +50 %' },
+  { id: 'family-farm', icon: '🏡', label: 'Ferme familiale', hens: ['fermiere', 'grisette'], bonus: { production: 0.1 }, detail: '+10 % de production' },
+  { id: 'storm', icon: '⛈️', label: 'Tempête', hens: ['pressee', 'pluie'], bonus: { frenzy: 10, rain: 0.3 }, detail: 'Frénésie +10 s, pluie +30 %' },
+  { id: 'all-nighter', icon: '🌙', label: 'Nuit blanche', hens: ['fantome', 'matinale'], bonus: { offline: 0.15 }, detail: '+15 % de ponte hors ligne' },
+  { id: 'model-factory', icon: '⚙️', label: 'Usine modèle', hens: ['mecanique', 'meuniere'], bonus: { buildings: { feeder: 0.3, incubator: 0.3, mill: 0.3, silo: 0.3 } }, detail: 'Mangeoires, couveuses, moulins et silos +30 %' },
+  { id: 'stargazers', icon: '🌠', label: 'Tête dans les étoiles', hens: ['savante', 'astronome'], bonus: { production: 0.15 }, detail: '+15 % de production' },
+  { id: 'gossip', icon: '🛒', label: 'Commères du marché', hens: ['marchande', 'bavarde'], bonus: { market: 0.2, orders: 0.2 }, detail: 'Marché +20 %, commandes +20 %' },
+  { id: 'great-split', icon: '🌊', label: 'Grand écart', hens: ['plongeuse', 'skieuse'], bonus: { worlds: { all: 0.1 } }, detail: 'Tous les mondes +10 %' },
+  { id: 'myths', icon: '🌈', label: 'Créatures de légende', hens: ['phenix', 'licorne'], bonus: { production: 0.25 }, detail: '+25 % de production' },
+  { id: 'cozy-move', icon: '🧸', label: 'Nid tout neuf', hens: ['mere', 'demenageuse'], bonus: { hatch: 0.1, production: 0.05 }, detail: 'Couveuse 10 % moins chère, +5 % de production' },
+])

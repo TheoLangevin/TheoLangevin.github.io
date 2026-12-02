@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { MAX_SETS, SET_NAME_MAX, SET_SITUATIONS, SPECIAL_HENS } from '../../config/coop.js'
+import { HEN_DUOS, MAX_SETS, SET_NAME_MAX, SET_SITUATIONS, SPECIAL_HENS } from '../../config/coop.js'
 import * as rules from '../../domain/coop.js'
 import { useCoop } from '../../state/useCoop.js'
 import Dialog from '../account/Dialog.jsx'
@@ -117,5 +117,46 @@ export default function HenSets({ coop }) {
       </div>
       {editing !== null && <SaveSet coop={coop} index={editing} onClose={() => setEditing(null)} />}
     </section>
+  )
+}
+
+/** Hen duos: the ones found (and on now), the others as a mystery. */
+export function HenDuos({ coop }) {
+  const found = new Set(coop.duos ?? [])
+  const on = new Set(rules.activeDuos(coop).map((d) => d.id))
+  return (
+    <details className="card hen-duos">
+      <summary>
+        <b>Duos de poules</b>
+        <small className="muted">
+          {found.size}/{HEN_DUOS.length} découverts{on.size ? ` · ${on.size} actif${on.size > 1 ? 's' : ''}` : ''}
+        </small>
+      </summary>
+      <p className="muted">Certaines poules s’entendent bien : mets-les ensemble au perchoir pour un bonus caché.</p>
+      <ul>
+        {HEN_DUOS.map((duo) =>
+          found.has(duo.id) ? (
+            <li key={duo.id} className={on.has(duo.id) ? 'is-on' : undefined}>
+              <span aria-hidden="true">{duo.icon}</span>
+              <span>
+                <b>{duo.label}</b>
+                <small>
+                  {duo.hens.map((id) => HEN.get(id)?.icon).join(' + ')} · {duo.detail}
+                </small>
+              </span>
+              {on.has(duo.id) && <i>actif</i>}
+            </li>
+          ) : (
+            <li key={duo.id} className="is-mystery">
+              <span aria-hidden="true">❔</span>
+              <span>
+                <b>???</b>
+                <small>{duo.hens.some((id) => coop.hens[id]) ? `Avec ${HEN.get(duo.hens.find((id) => coop.hens[id])).label}…` : 'Deux poules à trouver'}</small>
+              </span>
+            </li>
+          ),
+        )}
+      </ul>
+    </details>
   )
 }

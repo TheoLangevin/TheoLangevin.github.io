@@ -162,9 +162,9 @@ export function WorldView({ coop }) {
       </section>
 
       <div className="segmented coop-modes" role="group" aria-label="Quantité à acheter">
-        {[1, 10, 100, 'max'].map((m) => (
+        {[1, 10, 'palier', 'max'].map((m) => (
           <button key={m} type="button" aria-pressed={s.mode === m} onClick={() => s.setMode(m)}>
-            {m === 'max' ? 'Max' : `×${m}`}
+            {m === 'max' ? 'Max' : m === 'palier' ? 'Palier' : `×${m}`}
           </button>
         ))}
       </div>
@@ -172,7 +172,8 @@ export function WorldView({ coop }) {
       <ul className="coop-list">
         {shown.map((b) => {
           const n = rules.worldOwned(coop, world.id, b.id)
-          let qty = s.mode
+          let qty = s.mode === 100 ? 100 : s.mode
+          if (s.mode === 'palier') qty = (MILESTONES.find((m) => n < m) ?? n + 1) - n
           if (s.mode === 'max') {
             qty = 0
             while (qty < 10000 && rules.worldCost(world, b, n, qty + 1) <= w.amount) qty++

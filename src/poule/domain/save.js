@@ -243,7 +243,15 @@ export function leaderboardEntry(save, pseudo) {
       id: save.coop?.event?.id ?? '',
       eggs: Math.floor(save.coop?.event?.id ? eventEggs(save.coop, save.coop.event.id) : 0),
     },
+    ...(save.coop ? { coopFarm: publicFarm(save.coop) } : {}),
   }
+}
+
+/** What others see of the farm when they visit it: buildings, hens on the perch and decor. */
+export function publicFarm(coop) {
+  const b = {}
+  for (const [id, n] of Object.entries(coop.buildings ?? {})) if (n > 0) b[id] = Math.floor(n)
+  return { b, hens: coop.equipped.slice(0, 6), hen: coop.skin?.hen ?? 'classic', decor: coop.skin?.decor ?? 'farm' }
 }
 
 /** The player's line in this month's coop season, or null without a coop. */

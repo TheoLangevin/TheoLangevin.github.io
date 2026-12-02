@@ -14,8 +14,8 @@ import Road from '../road/Road.jsx'
 import './play.css'
 
 /** Three figures above the road: before a round, what it offers; during it, where it stands. */
-function RoundHud({ go }) {
-  const { round, modeId, betCents, autocash, twin, xpEvent, omelettes } = usePoule(
+function RoundHud({ go, session, endSession }) {
+  const { round, modeId, betCents, autocash, twin, xpEvent, omelettes, balanceCents } = usePoule(
     useShallow((state) => ({
       round: state.round,
       modeId: state.round?.modeId ?? state.modeId,
@@ -24,6 +24,7 @@ function RoundHud({ go }) {
       twin: state.doubleNext,
       xpEvent: state.events.find((event) => event.xp?.[state.round?.modeId ?? state.modeId]) ?? null,
       omelettes: state.coopLink?.omelettes ?? 0,
+      balanceCents: state.balanceCents,
     })),
   )
   const mode = modeById(modeId)
@@ -42,7 +43,17 @@ function RoundHud({ go }) {
 
   if (!round) {
     return (
-      <div className="hud hud--idle">
+      <div className={`hud hud--idle${session ? ' hud--session' : ''}`}>
+        {session && (
+          <>
+            <button type="button" className="hud__back" onClick={endSession} aria-label="Quitter le plein écran">
+              ‹
+            </button>
+            <span className="hud__balance">
+              <CoinIcon size={18} /> {tokens(balanceCents)}
+            </span>
+          </>
+        )}
         {twin && <span className="hud__tag">Double poule · XP ×2 et bonus de jetons</span>}
         {!twin && xpEvent && <span className="hud__tag">{xpEvent.label}</span>}
         {!twin && !xpEvent && omelettes > 0 && (
@@ -380,10 +391,10 @@ function PlayControls() {
   )
 }
 
-export default function PlayScreen({ hidden, go }) {
+export default function PlayScreen({ hidden, go, session, endSession }) {
   return (
     <main className="screen screen--play" hidden={hidden}>
-      <RoundHud go={go} />
+      <RoundHud go={go} session={session} endSession={endSession} />
       <div className="play__road">
         <Road />
       </div>

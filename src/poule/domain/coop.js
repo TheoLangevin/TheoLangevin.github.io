@@ -12,6 +12,9 @@ import {
   BOSS_REWARD_SECONDS,
   BOSS_SECONDS,
   BOSS_TRIES,
+  MAX_SETS,
+  SET_NAME_MAX,
+  SET_SITUATIONS,
   BOSSES,
   BUILDING_REVEAL,
   EXPEDITION_SHARE,
@@ -156,6 +159,7 @@ const LATER_FIELDS = () => ({
   legendAt: 0,
   legendSeen: false,
   talents: {},
+  sets: [],
   featherSpent: 0,
   featherSwaps: { day: '', ticket: 0, fragment: 0 },
   platinum: [],
@@ -228,6 +232,12 @@ export function validCoop(value) {
   const sw = value.featherSwaps
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
   if (freeFeathers(value) < 0) return false
+  if (!Array.isArray(value.sets) || value.sets.length > MAX_SETS) return false
+  for (const set of value.sets) {
+    if (!isMap(set) || typeof set.name !== 'string' || set.name.length < 1 || set.name.length > SET_NAME_MAX) return false
+    if (!SET_SITUATIONS.some((t) => t.icon === set.icon) || !Array.isArray(set.hens) || set.hens.length > 6) return false
+    if (!set.hens.every((id) => HEN.has(id)) || new Set(set.hens).size !== set.hens.length) return false
+  }
   if (!Array.isArray(value.platinum) || value.platinum.length > PLATINUM.length || !value.platinum.every((id) => PLATINUM.some((t) => t.id === id))) return false
   if (new Set(value.platinum).size !== value.platinum.length) return false
   if (!Array.isArray(value.claims) || value.claims.length > 100 || !value.claims.every((c) => typeof c === 'string' && c.length <= 40)) return false
@@ -500,6 +510,58 @@ export function equipHen(coop, id) {
 }
 
 export const unequipHen = (coop, id) => ({ ...coop, equipped: coop.equipped.filter((hen) => hen !== id) })
+
+/* ---------- Sets of hens (config/coop.js SET_SITUATIONS) ---------- */
+
+/** How good a hen (at its level) is for a situation. */
+export function henScore(coop, id, weights) {
+  const hen = HEN.get(id)
+  if (!hen || !coop.hens[id]) return 0
+  let score = 0
+  for (const [key, value] of Object.entries(hen.bonus)) {
+    const amount = typeof value === 'number' ? value : Object.values(value).reduce((a, b) => a + b, 0)
+    score += amount * (weights[key] ?? 0)
+  }
+  return score * levelScale(coop.hens[id])
+}
+
+const ready = (coop, id) => coop.hens[id] && !coop.expeditions.some((e) => e.hen === id)
+
+/** The best hens owned (and home) for a situation, as many as the perch holds. */
+export function bestHens(coop, situationId) {
+  const situation = SET_SITUATIONS.find((t) => t.id === situationId)
+  if (!situation) return []
+  return Object.keys(coop.hens)
+    .filter((id) => ready(coop, id) && henScore(coop, id, situation.weights) > 0)
+    .sort((a, b) => henScore(coop, b, situation.weights) - henScore(coop, a, situation.weights))
+    .slice(0, henSlots(coop))
+}
+
+/** Puts these hens on the perch (those owned and home, up to the slots). Returns the coop and who could not come. */
+export function wearHens(coop, hens) {
+  const unique = [...new Set(hens)]
+  const equipped = unique.filter((id) => ready(coop, id)).slice(0, henSlots(coop))
+  const missing = unique.filter((id) => !equipped.includes(id))
+  return { coop: { ...coop, equipped }, missing }
+}
+
+/** Saves the hens on the perch as a set (a new one, or over set `index`). */
+export function saveSet(coop, { name, icon, index = -1, keepHens = false }) {
+  const clean = String(name ?? '').trim().slice(0, SET_NAME_MAX)
+  const sets = [...(coop.sets ?? [])]
+  const hens = keepHens && sets[index] ? sets[index].hens : coop.equipped
+  if (!clean || !SET_SITUATIONS.some((t) => t.icon === icon) || !hens.length) return null
+  const set = { name: clean, icon, hens: [...hens] }
+  if (index >= 0 && index < sets.length) sets[index] = set
+  else if (sets.length >= MAX_SETS) return null
+  else sets.push(set)
+  return { ...coop, sets }
+}
+
+export const deleteSet = (coop, index) => ({ ...coop, sets: (coop.sets ?? []).filter((_, i) => i !== index) })
+
+/** Is this set what the perch holds now? */
+export const setWorn = (coop, set) => set.hens.length === coop.equipped.length && set.hens.every((id) => coop.equipped.includes(id))
 
 /* ---------- Hens ---------- */
 

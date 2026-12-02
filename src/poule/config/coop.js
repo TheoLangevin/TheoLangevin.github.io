@@ -460,3 +460,19 @@ export const FAMILY_EVENT_GAUGE = Object.freeze({ tickets: 5, fragments: 1 })
 
 /** Trades between members of a family: open offers a player may have at once. */
 export const MAX_OPEN_TRADES = 5
+
+/**
+ * Sets of hens (like decks): the hens on the perch saved under a name, to
+ * swap in one tap. SET_SITUATIONS also pick the best hens owned for a need
+ * by weighing their bonuses.
+ */
+export const MAX_SETS = 6
+export const SET_NAME_MAX = 20
+export const SET_SITUATIONS = Object.freeze([
+  { id: 'prod', icon: '🏭', label: 'Production', weights: { production: 1, buildings: 0.5, settle: 0.2 } },
+  { id: 'night', icon: '🌙', label: 'Nuit / absence', weights: { offline: 1.5, production: 0.5 } },
+  { id: 'golden', icon: '✨', label: 'Chasse dorée', weights: { golden: 1, goldenTap: 1, rain: 0.8, frenzy: 0.02 } },
+  { id: 'tap', icon: '👆', label: 'Toucher et boss', weights: { tap: 1, goldenTap: 0.5 } },
+  { id: 'worlds', icon: '🌍', label: 'Mondes', weights: { worlds: 1, production: 0.3 } },
+  { id: 'hatch', icon: '🐣', label: 'Couveuse', weights: { hatch: 1, pack: 0.5, market: 0.3 } },
+])

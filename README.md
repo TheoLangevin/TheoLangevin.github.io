@@ -136,7 +136,8 @@ config.js        settings: database address, name lengths, plumages, starting va
 domain/          names and hens (pure, tested)
 backend/         firebaseBackend.js (Google sign-in + Realtime Database) and memoryBackend.js (same contract, in memory)
 art/             pixel art as text sprites (hen.js) and the code that paints them
-world/           the zones: maps as text (basseCour.js), tiles, path finding, walking, camera, the game loop (game.js)
+game/            the solo progression: levels, skills, quests (quests.js), saved adventure, the saver
+world/           the zones: maps as text (basseCour.js), tiles, path finding, walking, camera, the simulation (sim.js), drawing (render.js), the HUD (hud.js), the game loop (game.js)
 ui/              the screens (app.js), the hen canvas, a tiny DOM helper
 __tests__/       unit tests, and a check that database.rules.json matches config.js
 ```
@@ -144,5 +145,6 @@ __tests__/       unit tests, and a check that database.rules.json matches config
 - **Same accounts as La Poule Traverse.** Same Firebase project and same site, so a player signed in on /poule is signed in here too (signing out signs out of both). The game's data lives in the project's **Realtime Database** (europe-west1), not in Firestore.
 - **Rules.** `database.rules.json` protects the data: a hen is read and written by its owner only, names are unique (case aside, through `/noms/{name in lower case}`), and level, XP and grains keep their starting values until the steps that earn them. `/config/ouvert = false` closes the game (written by the admin account only). Publish the rules from the console (Realtime Database → Rules) or with `firebase deploy --only database`.
 - **Moving.** The player taps (or clicks) where the hen should go; a path is found around obstacles (8 directions, no corner cutting, deterministic so other devices can recompute it from a start and a goal), then smoothed into straight lines. The map is painted once into a canvas and drawn at a whole-number zoom, 30 images a second, paused when the page is hidden.
+- **Solo adventure.** `world/sim.js` runs the Basse-cour without any DOM: grain piles, fox cubs that fight back when attacked, Goupil le Fourbe (aggressive, in the south-east corner), golden feathers in the forest clearings, the old rooster Archibald and his six quests (`game/quests.js`). Levels 1 to 10 and three skills (exploding egg, wing flapping, war cry) are in `game/progress.js`. Progress (level, XP, grains and the adventure as a short JSON string) is saved on the account at most every few seconds by `game/saver.js`; the rules never let a level or XP go down and refuse writes less than a second apart. Foxes are still per player: sharing them comes with multiplayer.
 - **Offline demo.** On a local server, `/poulaterre/?demo` runs on the in-memory backend: no network, no account.
 

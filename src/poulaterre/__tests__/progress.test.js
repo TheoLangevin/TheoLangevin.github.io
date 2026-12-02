@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import {
+  MAX_LEVEL,
+  acceptQuest,
+  checkQuest,
+  completeQuest,
+  currentQuest,
+  henStats,
+  levelForXp,
+  newAdventure,
+  questProgress,
+  readAdventure,
+  recordEvent,
+  writeAdventure,
+  xpForLevel,
+} from '../game/progress.js'
+import { QUESTS } from '../game/quests.js'
+
+describe('levels', () => {
+  it('need more XP at each level', () => {
+    expect(xpForLevel(1)).toBe(0)
+    expect(xpForLevel(2)).toBe(30)
+    expect(xpForLevel(3)).toBe(115)
+    for (let level = 2; level < MAX_LEVEL; level++) {
+      expect(xpForLevel(level + 1) - xpForLevel(level)).toBeGreaterThan(xpForLevel(level) - xpForLevel(level - 1))
+    }
+  })
+
+  it('come from XP, up to the maximum', () => {
+    expect(levelForXp(0)).toBe(1)
+    expect(levelForXp(29)).toBe(1)
+    expect(levelForXp(30)).toBe(2)
+    expect(levelForXp(114)).toBe(2)
+    expect(levelForXp(115)).toBe(3)
+    expect(levelForXp(1e9)).toBe(MAX_LEVEL)
+  })
+
+  it('make a hen sturdier and stronger', () => {
+    expect(henStats(1)).toEqual({ pvMax: 20, attaque: 3 })
+    expect(henStats(5)).toEqual({ pvMax: 44, attaque: 9 })
+  })
+})
+
+describe('quests', () => {
+  const doTimes = (adventure, n, type) => {
+    let next = adventure
+    for (let i = 0; i < n; i++) next = recordEvent(next, { type }, 1)
+    return next
+  }
+
+  it('start with the rooster’s first quest, waiting to be accepted', () => {
+    const adventure = newAdventure()
+    expect(currentQuest(adventure).id).toBe('premier-grain')
+    expect(adventure.etat).toBe('a-prendre')
+  })
+
+  it('count only what happens after accepting, then wait to be handed in', () => {
+    let adventure = doTimes(newAdventure(), 4, 'tas')
+    adventure = acceptQuest(adventure)
+    expect(questProgress(adventure, 1)).toEqual({ count: 0, need: 5, done: false })
+    adventure = doTimes(adventure, 4, 'tas')
+    expect(adventure.etat).toBe('en-cours')
+    adventure = recordEvent(adventure, { type: 'tas' }, 1)
+    expect(adventure.etat).toBe('a-rendre')
+    const { adventure: next, reward } = completeQuest(adventure)
+    expect(reward).toEqual({ xp: 20, graines: 5 })
+    expect(next).toMatchObject({ quete: 1, etat: 'a-prendre' })
+    expect(currentQuest(next).id).toBe('menace-rousse')
+  })
+
+  it('count golden feathers found before the quest, each feather once', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'plumes-destin') }
+    for (const id of ['p1', 'p2', 'p2', 'p5']) adventure = recordEvent(adventure, { type: 'plume', id }, 1)
+    expect(adventure.plumes).toEqual(['p1', 'p2', 'p5'])
+    adventure = checkQuest(acceptQuest(adventure), 1)
+    expect(adventure.etat).toBe('a-rendre')
+  })
+
+  it('give a title for beating Goupil, and end after the last quest', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.length - 1 }
+    adventure = recordEvent(acceptQuest(adventure), { type: 'goupil' }, 6)
+    const { adventure: done, reward } = completeQuest(adventure)
+    expect(reward.titre).toBe('Fléau des Goupils')
+    expect(done.titre).toBe('Fléau des Goupils')
+    expect(currentQuest(done)).toBeNull()
+    expect(completeQuest(done).reward).toBeNull()
+  })
+})
+
+describe('the saved adventure', () => {
+  it('survives a round trip through its saved form', () => {
+    const adventure = { ...recordEvent(acceptQuest(newAdventure()), { type: 'tas' }, 1), pos: { x: 4, y: 9 } }
+    expect(readAdventure(writeAdventure(adventure))).toEqual(adventure)
+  })
+
+  it('reads anything, even nothing or garbage, as a valid adventure', () => {
+    expect(readAdventure(undefined)).toEqual(newAdventure())
+    expect(readAdventure('{oops')).toEqual(newAdventure())
+    const odd = readAdventure(JSON.stringify({ quete: 99, etat: 'hm', plumes: ['p1', 3], pos: { x: 'a' } }))
+    expect(odd).toMatchObject({ quete: QUESTS.length, etat: 'a-prendre', plumes: ['p1'], pos: null })
+  })
+})

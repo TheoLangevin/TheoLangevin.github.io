@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { NAME_MAX, NAME_MIN, PLUMAGES, START } from '../config.js'
+import { ADVENTURE_MAX } from '../domain/profile.js'
+import { MAX_LEVEL } from '../game/progress.js'
 
 /**
  * database.rules.json repeats a few values of config.js (the database cannot
@@ -24,6 +26,20 @@ describe('database rules match the game', () => {
     for (const field of ['niveau', 'xp', 'graines']) {
       expect(hen[field]['.validate']).toContain(`newData.val() === ${START[field]})`)
     }
+  })
+
+  it('cap levels and the saved adventure like the game does', () => {
+    expect(hen.niveau['.validate']).toContain(`newData.val() <= ${MAX_LEVEL}`)
+    expect(hen.aventure['.validate']).toContain(`length <= ${ADVENTURE_MAX}`)
+  })
+
+  it('never let a level go down or XP shrink', () => {
+    expect(hen.niveau['.validate']).toContain('newData.val() >= data.val()')
+    expect(hen.xp['.validate']).toContain('newData.val() >= data.val()')
+  })
+
+  it('refuse writes closer than a second apart', () => {
+    expect(hen['.validate']).toContain("now - data.child('majLe').val() >= 1000")
   })
 
   it('require every field a new hen gets', () => {

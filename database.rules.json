@@ -8,7 +8,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['nom', 'couleur', 'niveau', 'xp', 'graines', 'creeLe', 'majLe'])",
+        ".validate": "newData.hasChildren(['nom', 'couleur', 'niveau', 'xp', 'graines', 'creeLe', 'majLe']) && (!data.exists() || now - data.child('majLe').val() >= 1000)",
         "nom": {
           ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16 && !newData.val().beginsWith(' ') && !newData.val().endsWith(' ') && !newData.val().contains('.') && !newData.val().contains('#') && !newData.val().contains('$') && !newData.val().contains('[') && !newData.val().contains(']') && !newData.val().contains('/') && newData.parent().parent().parent().child('noms').child(newData.val().toLowerCase()).val() === auth.uid"
         },
@@ -16,13 +16,16 @@
           ".validate": "newData.isString() && newData.val().matches(/^(rousse|blanche|noire|doree|bleue|fauve)$/)"
         },
         "niveau": {
-          ".validate": "(!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val())"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 10 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() >= data.val()))"
         },
         "xp": {
-          ".validate": "(!data.exists() && newData.val() === 0) || (data.exists() && newData.val() === data.val())"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() <= 1000000 && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= data.val()))"
         },
         "graines": {
-          ".validate": "(!data.exists() && newData.val() === 0) || (data.exists() && newData.val() === data.val())"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() <= 1000000 && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= 0))"
+        },
+        "aventure": {
+          ".validate": "newData.isString() && newData.val().length <= 4000"
         },
         "creeLe": {
           ".validate": "(!data.exists() && newData.val() === now) || (data.exists() && newData.val() === data.val())"

@@ -1,0 +1,224 @@
+import { MAX_LEVEL, SKILLS, currentQuest, henStats, questProgress, xpForLevel } from '../game/progress.js'
+import { EPILOGUE } from '../game/quests.js'
+import { h } from '../ui/dom.js'
+
+/**
+ * What sits on top of the canvas: level, health and XP, grains, the quest
+ * tracker, the skill buttons, the rooster's dialogues and the big banners.
+ * It reads the simulation's state on every update and only touches the page
+ * when a value changed.
+ */
+export function createHud({ sim, finePointer, onLeave }) {
+  const { state } = sim
+  const memo = new Map()
+  /** Sets a property only when it changed (the HUD updates 30 times a second). */
+  const set = (key, apply, value) => {
+    if (memo.get(key) === value) return
+    memo.set(key, value)
+    apply(value)
+  }
+
+  const chip = h('div', { class: 'world-chip' })
+  const pvFill = h('span')
+  const pvText = h('em')
+  const xpFill = h('span')
+  const xpText = h('em')
+  const grains = h('div', { class: 'hud-grains' })
+  const quest = h('button', { class: 'hud-quest', type: 'button', onclick: () => showQuestDialog(false) })
+  const toast = h('p', { class: 'hud-toast', role: 'status' })
+  const hint = h(
+    'p',
+    { class: 'world-hint' },
+    finePointer
+      ? 'Clique sur le sol pour marcher, sur un renard pour l’attaquer.'
+      : 'Touche le sol pour marcher, un renard pour l’attaquer.',
+  )
+  const dialog = h('div', { class: 'hud-dialog', role: 'dialog', 'aria-modal': 'false', hidden: true })
+  let banner = h('div', { class: 'world-banner', 'aria-hidden': 'true' })
+
+  const skills = SKILLS.map((skill) => {
+    const note = h('span', { class: 'skill-note' })
+    const button = h(
+      'button',
+      {
+        class: 'skill',
+        type: 'button',
+        title: `${skill.nom} : ${skill.texte}`,
+        onclick: () => {
+          const result = sim.useSkill(skill.id)
+          if (!result.ok) say(result.raison)
+        },
+      },
+      h('span', { class: 'skill-name' }, skill.court),
+      note,
+    )
+    return { skill, button, note }
+  })
+
+  const element = h(
+    'div',
+    { class: 'hud' },
+    h(
+      'div',
+      { class: 'world-top' },
+      h(
+        'div',
+        { class: 'hud-stats' },
+        chip,
+        h('div', { class: 'hud-bar hud-pv' }, pvFill, pvText),
+        h('div', { class: 'hud-bar hud-xp' }, xpFill, xpText),
+        grains,
+      ),
+      h('button', { class: 'btn btn-small', type: 'button', onclick: () => onLeave() }, 'Poulailler'),
+    ),
+    quest,
+    h(
+      'div',
+      { class: 'hud-skills' },
+      skills.map((s) => s.button),
+    ),
+    toast,
+    banner,
+    hint,
+    dialog,
+  )
+
+  let toastTimer = 0
+  function say(text) {
+    toast.textContent = text
+    toast.classList.add('shown')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => toast.classList.remove('shown'), 1800)
+  }
+
+  /** A big title in the middle of the screen, fading out. */
+  function announce(title, subtitle = '') {
+    const next = h('div', { class: 'world-banner', 'aria-hidden': 'true' }, h('strong', {}, title), h('span', {}, subtitle))
+    banner.replaceWith(next)
+    banner = next
+  }
+
+  function closeDialog() {
+    dialog.hidden = true
+    dialog.replaceChildren()
+  }
+
+  function openDialog(title, paragraphs, buttons) {
+    dialog.replaceChildren(
+      h('h3', {}, title),
+      ...paragraphs.filter(Boolean).map((text) => h('p', {}, text)),
+      h(
+        'div',
+        { class: 'hud-dialog-buttons' },
+        buttons.map(([label, action, main]) =>
+          h('button', { class: `btn ${main ? 'btn-main' : ''}`, type: 'button', onclick: action }, label),
+        ),
+      ),
+    )
+    dialog.hidden = false
+  }
+
+  const objective = (q) => `${q.objectif.n} ${q.objectif.texte}`
+  const rewardText = (q) =>
+    `Récompense : ${q.recompense.xp} XP, ${q.recompense.graines} graines${q.recompense.titre ? `, et le titre « ${q.recompense.titre} »` : ''}.`
+
+  /** The rooster's words (near him, he gives and takes quests), or a reminder from the tracker. */
+  function showQuestDialog(atRooster) {
+    const adventure = state.adventure
+    const q = currentQuest(adventure)
+    const close = ['Fermer', closeDialog]
+    if (!q) return openDialog('Archibald, le Vieux Coq', [EPILOGUE], [close])
+    const { count, need } = questProgress(adventure, state.hen.niveau)
+    if (adventure.etat === 'a-prendre') {
+      if (!atRooster) {
+        return openDialog(q.titre, ['Archibald, le Vieux Coq, t’attend près du poulailler. Touche-le pour lui parler.'], [close])
+      }
+      return openDialog(
+        q.titre,
+        [q.intro, `Objectif : ${objective(q)}.`, rewardText(q)],
+        [
+          [
+            'J’accepte, ô Archibald',
+            () => {
+              sim.acceptQuest()
+              closeDialog()
+            },
+            true,
+          ],
+          ['Plus tard', closeDialog],
+        ],
+      )
+    }
+    if (adventure.etat === 'en-cours') {
+      return openDialog(q.titre, [q.intro, `Où tu en es : ${count}/${need} ${q.objectif.texte}.`], [['Je m’y remets', closeDialog, true]])
+    }
+    if (!atRooster) {
+      return openDialog(q.titre, ['Quête accomplie ! Retourne voir Archibald près du poulailler pour ta récompense.'], [close])
+    }
+    return openDialog(
+      q.titre,
+      [q.fin, rewardText(q)],
+      [
+        [
+          'Recevoir la récompense',
+          () => {
+            sim.turnInQuest()
+            closeDialog()
+          },
+          true,
+        ],
+      ],
+    )
+  }
+
+  function update() {
+    const hen = state.hen
+    const { pvMax } = henStats(hen.niveau)
+    const pv = Math.ceil(hen.pv)
+    set('chip', () => chip.replaceChildren(h('strong', {}, `Niv. ${hen.niveau}`), ` ${hen.nom}`), `${hen.niveau}|${hen.nom}`)
+    set('pv', (v) => (pvText.textContent = v), `PV ${pv}/${pvMax}`)
+    set('pvFill', (v) => {
+      pvFill.style.width = `${v}%`
+      pvFill.dataset.level = v > 50 ? 'ok' : v > 25 ? 'bas' : 'critique'
+    }, Math.round((100 * pv) / pvMax))
+    const floor = xpForLevel(hen.niveau)
+    const ceiling = xpForLevel(hen.niveau + 1)
+    const max = hen.niveau >= MAX_LEVEL
+    set('xp', (v) => (xpText.textContent = v), max ? 'XP max' : `XP ${hen.xp - floor}/${ceiling - floor}`)
+    set('xpFill', (v) => (xpFill.style.width = `${v}%`), max ? 100 : Math.floor((100 * (hen.xp - floor)) / (ceiling - floor)))
+    set('grains', (v) => (grains.textContent = v), `Graines : ${hen.graines}`)
+
+    const adventure = state.adventure
+    const q = currentQuest(adventure)
+    let questText
+    if (!q) questText = adventure.titre ? `Toutes les quêtes faites · ${adventure.titre}` : 'Toutes les quêtes faites'
+    else if (adventure.etat === 'a-prendre') questText = '! Archibald a une quête pour toi'
+    else if (adventure.etat === 'a-rendre') questText = `? ${q.titre} : va voir Archibald`
+    else {
+      const { count, need } = questProgress(adventure, hen.niveau)
+      questText = `${q.titre} · ${count}/${need} ${q.objectif.texte}`
+    }
+    set('quest', (v) => (quest.textContent = v), questText)
+    set('questState', (v) => (quest.dataset.state = v), q ? adventure.etat : 'fini')
+
+    for (const { skill, button, note } of skills) {
+      const locked = hen.niveau < skill.niveau
+      const wait = Math.max(0, state.cooldowns[skill.id] - state.time)
+      set(`${skill.id}-locked`, (v) => button.classList.toggle('locked', v), locked)
+      set(`${skill.id}-note`, (v) => (note.textContent = v), locked ? `niv. ${skill.niveau}` : skill.cout ? `${skill.cout} gr.` : '')
+      set(`${skill.id}-cd`, (v) => button.style.setProperty('--cd', v), locked ? 0 : Math.round((wait / skill.recharge) * 40) / 40)
+      set(`${skill.id}-poor`, (v) => button.classList.toggle('poor', v), !locked && hen.graines < skill.cout)
+    }
+  }
+
+  return {
+    element,
+    update,
+    say,
+    announce,
+    showQuestDialog,
+    closeDialog,
+    hideHint: () => hint.classList.add('done'),
+    dispose: () => clearTimeout(toastTimer),
+  }
+}

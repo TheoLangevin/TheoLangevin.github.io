@@ -2,6 +2,7 @@ import { describeAuthError } from '../../poule/account/firebase/createFirebaseAu
 import { DEFAULT_PLUMAGE, NAME_MAX, NAME_MIN, PLUMAGES, plumageById } from '../config.js'
 import { checkName } from '../domain/name.js'
 import { grainsLabel } from '../domain/profile.js'
+import { readAdventure } from '../game/progress.js'
 import { createGame } from '../world/game.js'
 import { h } from './dom.js'
 import { createHenView } from './henView.js'
@@ -115,6 +116,7 @@ export function createApp(root, backend) {
 
   function showHen() {
     const plumage = plumageById(hen.couleur)
+    const title = readAdventure(hen.aventure).titre
     show(
       screen(
         stage(henView(hen.couleur, { scale: 10 })),
@@ -125,10 +127,11 @@ export function createApp(root, backend) {
             { class: 'stats' },
             `Poule ${plumage.label.toLowerCase()} de niveau ${hen.niveau} · ${grainsLabel(hen.graines)}`,
           ),
+          title ? h('p', { class: 'stats title' }, `« ${title} »`) : null,
           h(
             'p',
             { class: 'lore' },
-            'La Basse-cour t’attend. Les renards aussi, mais ils ont promis d’attendre la prochaine étape.',
+            'La Basse-cour t’attend. Les renardeaux aussi. Et Goupil le Fourbe, au sud-est, qui ne promet rien.',
           ),
           h('button', { class: 'btn btn-main', type: 'button', onclick: showWorld }, 'Entrer dans la Basse-cour'),
           h('button', { class: 'btn', type: 'button', onclick: () => showForm(hen) }, 'Changer de nom ou de plumage'),
@@ -139,9 +142,21 @@ export function createApp(root, backend) {
     )
   }
 
-  /** The Basse-cour, full screen; its "Poulailler" button comes back here. */
+  /** The Basse-cour, full screen; its "Poulailler" button comes back here with the hen's progress. */
   function showWorld() {
-    const game = createGame({ hen, onLeave: showHen })
+    const uid = user.uid
+    let saved = { ...hen }
+    const game = createGame({
+      hen,
+      onSave: async (progress) => {
+        await backend.saveProgress(uid, progress, saved)
+        saved = { ...saved, ...progress }
+      },
+      onLeave: (progress) => {
+        hen = { ...hen, ...progress }
+        showHen()
+      },
+    })
     own(game.dispose)
     show(game.element)
     game.start()

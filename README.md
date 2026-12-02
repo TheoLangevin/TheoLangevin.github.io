@@ -1,26 +1,27 @@
 # TheoLangevin.github.io
 
-Portfolio of Théo Langevin, an immersive 3D version of it, **Shardstorm**, a 3D arena survival game, and **La Poule Traverse**, a small road-crossing game played with fake tokens (/poule/). Built with [React](https://react.dev), [Vite](https://vite.dev) and [React Three Fiber](https://r3f.docs.pmnd.rs).
+Portfolio of Théo Langevin, an immersive 3D version of it, **Shardstorm**, a 3D arena survival game, **La Poule Traverse**, a small road-crossing game played with fake tokens (/poule/), and **Poulaterre**, a hen MMORPG in the making (/poulaterre/). Built with [React](https://react.dev), [Vite](https://vite.dev) and [React Three Fiber](https://r3f.docs.pmnd.rs).
 
 ## Development
 
 ```bash
 npm install
-npm run dev      # local dev server (portfolio on /, game on /game.html, immersive site on /new, La Poule Traverse on /poule)
-npm test         # unit tests (game engine, immersive world, La Poule Traverse)
+npm run dev      # local dev server (portfolio on /, game on /game.html, immersive site on /new, La Poule Traverse on /poule, Poulaterre on /poulaterre)
+npm test         # unit tests (game engine, immersive world, La Poule Traverse, Poulaterre)
 npm run build    # production build in dist/
 npm run preview  # serve the production build locally
 ```
 
 ## Project layout
 
-The site has four pages, each with its own entry point, so the 3D libraries are never loaded by the portfolio.
+The site has five pages, each with its own entry point, so the 3D libraries are never loaded by the portfolio.
 
 ```
 index.html              portfolio page
 game.html               game page
 new/index.html          immersive version of the portfolio (/new)
 poule/index.html        La Poule Traverse (/poule)
+poulaterre/index.html   Poulaterre, the hen MMORPG (/poulaterre)
 src/
 ├── shared/styles/      design tokens, reset and buttons used by both pages
 ├── portfolio/
@@ -125,3 +126,21 @@ A road-crossing game played with fake tokens: pick a bet and a difficulty, the h
 - **All-in.** The bet goes up to the whole balance ("Tapis", cents included); the payout cap is 10 million tokens.
 - **Provably fair.** The road is drawn from a secret seed whose SHA-256 is shown before the round and revealed after it (`domain/fairness.js`).
 - **Tests** cover the rules, the draws and the service (`domain/__tests__`, `services/__tests__`), on the in-memory store.
+
+### Poulaterre (/poulaterre)
+
+A hen MMORPG built step by step, in plain JavaScript on a canvas (no React), in `src/poulaterre/`:
+
+```
+config.js        settings: database address, name lengths, plumages, starting values
+domain/          names and hens (pure, tested)
+backend/         firebaseBackend.js (Google sign-in + Realtime Database) and memoryBackend.js (same contract, in memory)
+art/             pixel art as text sprites (hen.js) and the code that paints them
+ui/              the screens (app.js), the hen canvas, a tiny DOM helper
+__tests__/       unit tests, and a check that database.rules.json matches config.js
+```
+
+- **Same accounts as La Poule Traverse.** Same Firebase project and same site, so a player signed in on /poule is signed in here too (signing out signs out of both). The game's data lives in the project's **Realtime Database** (europe-west1), not in Firestore.
+- **Rules.** `database.rules.json` protects the data: a hen is read and written by its owner only, names are unique (case aside, through `/noms/{name in lower case}`), and level, XP and grains keep their starting values until the steps that earn them. `/config/ouvert = false` closes the game (written by the admin account only). Publish the rules from the console (Realtime Database → Rules) or with `firebase deploy --only database`.
+- **Offline demo.** On a local server, `/poulaterre/?demo` runs on the in-memory backend: no network, no account.
+

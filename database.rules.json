@@ -1,0 +1,46 @@
+{
+  "rules": {
+    "config": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'theolangevin3@gmail.com'"
+    },
+    "joueurs": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nom', 'couleur', 'niveau', 'xp', 'graines', 'creeLe', 'majLe'])",
+        "nom": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 16 && !newData.val().beginsWith(' ') && !newData.val().endsWith(' ') && !newData.val().contains('.') && !newData.val().contains('#') && !newData.val().contains('$') && !newData.val().contains('[') && !newData.val().contains(']') && !newData.val().contains('/') && newData.parent().parent().parent().child('noms').child(newData.val().toLowerCase()).val() === auth.uid"
+        },
+        "couleur": {
+          ".validate": "newData.isString() && newData.val().matches(/^(rousse|blanche|noire|doree|bleue|fauve)$/)"
+        },
+        "niveau": {
+          ".validate": "(!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val())"
+        },
+        "xp": {
+          ".validate": "(!data.exists() && newData.val() === 0) || (data.exists() && newData.val() === data.val())"
+        },
+        "graines": {
+          ".validate": "(!data.exists() && newData.val() === 0) || (data.exists() && newData.val() === data.val())"
+        },
+        "creeLe": {
+          ".validate": "(!data.exists() && newData.val() === now) || (data.exists() && newData.val() === data.val())"
+        },
+        "majLe": {
+          ".validate": "newData.val() === now"
+        },
+        "$autre": {
+          ".validate": false
+        }
+      }
+    },
+    "noms": {
+      "$cle": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.val() === auth.uid)",
+        ".validate": "newData.val() === auth.uid && newData.parent().parent().child('joueurs').child(auth.uid).child('nom').val().toLowerCase() === $cle"
+      }
+    }
+  }
+}

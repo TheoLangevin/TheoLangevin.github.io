@@ -24,11 +24,12 @@ function folderRedirect(paths) {
 }
 
 // User site (theolangevin.github.io) is served from the domain root.
-// Four pages: the portfolio (/), the 3D game (/game.html), the immersive
-// version of the portfolio (/new) and La Poule Traverse (/poule).
+// Five pages: the portfolio (/), the 3D game (/game.html), the immersive
+// version of the portfolio (/new), La Poule Traverse (/poule) and the hen
+// MMORPG Poulaterre (/poulaterre).
 export default defineConfig({
   base: '/',
-  plugins: [react(), folderRedirect(['/new', '/poule'])],
+  plugins: [react(), folderRedirect(['/new', '/poule', '/poulaterre'])],
   build: {
     // three.js makes the 3D chunks big, but the portfolio never loads them.
     chunkSizeWarningLimit: 1200,
@@ -38,6 +39,7 @@ export default defineConfig({
         game: page('./game.html'),
         matrix: page('./new/index.html'),
         poule: page('./poule/index.html'),
+        poulaterre: page('./poulaterre/index.html'),
       },
     },
   },

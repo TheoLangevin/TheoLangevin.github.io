@@ -79,7 +79,25 @@ test('les bâtiments se révèlent et les trophées tombent', () => {
 
 test('paliers : 50 bâtiments doublent leur production', () => {
   const s = c.freshCoop(NOW)
-  expect(c.buildingPps({ ...s, buildings: { perch: 50 } }, 'perch')).toBe(100)
+  expect(c.buildingPps({ ...s, buildings: { shed: 50 } }, 'shed')).toBe(2200)
+})
+
+test('effet de masse : les petits bâtiments rapportent plus au-delà de 25', () => {
+  const s = c.freshCoop(NOW)
+  expect(c.massBonus({ ...s, buildings: { perch: 25 } }, 'perch')).toBe(0)
+  expect(c.buildingPps({ ...s, buildings: { perch: 50 } }, 'perch')).toBeGreaterThan(124.9)
+  expect(c.buildingPps({ ...s, buildings: { perch: 50 } }, 'perch')).toBeLessThan(125.1)
+  expect(c.massBonus({ ...s, buildings: { nest: 125 } }, 'nest')).toBe(2)
+  expect(c.massBonus({ ...s, buildings: { shed: 300 } }, 'shed')).toBe(0)
+})
+
+test('mes bonus : un résumé lisible', () => {
+  const s = { ...c.freshCoop(NOW), buildings: { nest: 60, shed: 2 }, trophies: ['first-egg'], feathers: 3, hens: { grisette: 1 }, equipped: ['grisette'] }
+  const all = c.bonusSummary(s, NOW)
+  expect(all.total.startsWith('×')).toBe(true)
+  expect(all.production.map((l) => l.label)).toEqual(['🐔 Poules au perchoir', '🏆 Trophées', '🪶 Plumes d’or'])
+  expect(all.buildings[0].detail).toBe('paliers ×2 · masse +70 %')
+  expect(all.buildings[1].detail).toBe('aucun bonus')
 })
 
 test('déménager donne des plumes, garde les poules et remet à zéro', () => {

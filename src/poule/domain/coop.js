@@ -64,6 +64,7 @@ import {
   MARKET_DAILY_CAP,
   MARKET_FLOOR,
   MARKET_SECONDS_PER_TOKEN,
+  MASS_FROM,
   MILESTONES,
   OFFLINE_CAP,
   OFFLINE_SHARE,
@@ -323,10 +324,13 @@ export const milestoneCount = (count) => MILESTONES.filter((m) => count >= m).le
 /** Level of a building (1 to 5): one more per milestone reached. */
 export const buildingLevel = (count) => 1 + milestoneCount(count)
 
+/** Mass effect of a small building: +`mass` per one owned beyond MASS_FROM. */
+export const massBonus = (coop, id) => (BUILDING.get(id).mass ?? 0) * Math.max(0, owned(coop, id) - MASS_FROM)
+
 export function buildingPps(coop, id) {
   const count = owned(coop, id)
   if (!count) return 0
-  let mult = 2 ** milestoneCount(count)
+  let mult = 2 ** milestoneCount(count) * (1 + massBonus(coop, id))
   for (const upgradeId of coop.upgrades) if (UPGRADE.get(upgradeId).building === id) mult *= 2
   mult *= 1 + henBonuses(coop).reduce((acc, bonus) => acc + (bonus.buildings?.[id] ?? 0), 0)
   return BUILDING.get(id).pps * count * mult
@@ -344,6 +348,63 @@ export function globalMultiplier(coop) {
     (1 + 0.05 * talent(coop, 'prod')) *
     (1 + COSMIC.bonus * (coop.cosmic ?? 0))
   )
+}
+
+/**
+ * Every bonus the coop stacks, grouped for the « Mes bonus » sheet. Each line
+ * is { label, value, detail? }; `value` is ready to show.
+ */
+export function bonusSummary(coop, now = Date.now()) {
+  const pct = (x) => `+${Math.round(x * 1000) / 10} %`.replace('.', ',')
+  const times = (x) => `×${(Math.round(x * 100) / 100).toString().replace('.', ',')}`
+  const settled = settling(coop)
+  const henProd = sum(henBonuses(coop), 'production') + sum(henBonuses(coop), 'pack') * coop.equipped.length
+  const trophies = TROPHY_BONUS * (1 + henSum(coop, 'trophies')) * coop.trophies.length
+  const feathers = FEATHER_BONUS * (1 + henSum(coop, 'feathers')) * coop.feathers
+  const prod = [
+    ['🐔 Poules au perchoir', henProd],
+    ['🏆 Trophées', trophies, `${coop.trophies.length} trophée${coop.trophies.length > 1 ? 's' : ''}`],
+    ['🪶 Plumes d’or', feathers, `${coop.feathers} plume${coop.feathers > 1 ? 's' : ''}`],
+    ['📚 Collections', collectionBonus(coop)],
+    ['🌍 Mondes', worldsFarmBonus(coop)],
+    ['💠 Platine', PLATINUM_BONUS * (coop.platinum?.length ?? 0)],
+    ['🎓 Talent production', 0.05 * talent(coop, 'prod')],
+    ['🌌 Cosmos', COSMIC.bonus * (coop.cosmic ?? 0)],
+  ]
+    .filter(([, value]) => value > 0)
+    .map(([label, value, detail]) => ({ label, value: pct(value), detail }))
+  const buildings = BUILDINGS.filter((b) => owned(coop, b.id) > 0).map((b) => {
+    const count = owned(coop, b.id)
+    const upgrades = coop.upgrades.filter((u) => UPGRADE.get(u).building === b.id).length
+    const hens = henBonuses(coop).reduce((acc, bonus) => acc + (bonus.buildings?.[b.id] ?? 0), 0)
+    const parts = [
+      milestoneCount(count) && `paliers ×${2 ** milestoneCount(count)}`,
+      upgrades && `améliorations ×${2 ** upgrades}`,
+      hens > 0 && `poules ${pct(hens)}`,
+      massBonus(coop, b.id) > 0 && `masse ${pct(massBonus(coop, b.id))}`,
+    ].filter(Boolean)
+    const mult = 2 ** milestoneCount(count) * 2 ** upgrades * (1 + hens) * (1 + massBonus(coop, b.id))
+    return { label: `${b.icon} ${b.label} (${count})`, value: times(mult), detail: parts.join(' · ') || 'aucun bonus' }
+  })
+  const events = []
+  if (now < coop.frenzyUntil) events.push({ label: '⚡ Frénésie', value: times(FRENZY_MULTIPLIER) })
+  if (isFed(coop, now)) events.push({ label: '🌾 Poules nourries', value: times(FED_MULTIPLIER) })
+  if (settled < 1) events.push({ label: '🚚 Installation après déménagement', value: `${Math.floor(settled * 100)} %`, detail: 'Les bonus des poules et des collections montent avec' })
+  const tapBase = tapValue(coop, 0) / eventMultiplier(coop, 0)
+  return {
+    total: times(globalMultiplier(coop)),
+    production: prod,
+    buildings,
+    events,
+    others: [
+      { label: '👆 Œufs par toucher', value: tapBase >= 1000 ? `${Math.round(tapBase).toLocaleString('fr-FR')}` : `${Math.round(tapBase * 10) / 10}`.replace('.', ',') },
+      goldenTapChance(coop) > 0 && { label: '✨ Touchers en or (×20)', value: pct(goldenTapChance(coop)).slice(1), detail: 'Chance par toucher' },
+      { label: '🥚 Œufs dorés', value: times(goldenSpeed(coop)), detail: 'Vitesse d’apparition' },
+      { label: '⚡ Durée de la frénésie', value: `${Math.round(frenzySeconds(coop))} s` },
+      { label: '🌙 Hors ligne', value: `${Math.round(offlineShare(coop) * 100)} %`, detail: `jusqu’à ${Math.round(offlineCap(coop) / 3600)} h d’absence` },
+      { label: '🐔 Places au perchoir', value: String(henSlots(coop)) },
+    ].filter(Boolean),
+  }
 }
 
 /** Hen collections, by rarity: done when every hen of it (event hens aside) is owned. */

@@ -14,11 +14,11 @@ const t = (tokens) => tokens * 100
 export const COST_GROWTH = 1.15
 export const BUILDINGS = Object.freeze(
   [
-    { id: 'nest', icon: '🪺', label: 'Nid douillet', cost: 15, pps: 0.1 },
-    { id: 'straw', icon: '🌾', label: 'Botte de paille', cost: 50, pps: 0.4 },
-    { id: 'perch', icon: '🪵', label: 'Perchoir', cost: 100, pps: 1 },
-    { id: 'waterer', icon: '🚰', label: 'Abreuvoir', cost: 400, pps: 3 },
-    { id: 'feeder', icon: '🥣', label: 'Mangeoire automatique', cost: 1100, pps: 8 },
+    { id: 'nest', icon: '🪺', label: 'Nid douillet', cost: 15, pps: 0.1, mass: 0.02 },
+    { id: 'straw', icon: '🌾', label: 'Botte de paille', cost: 50, pps: 0.4, mass: 0.015 },
+    { id: 'perch', icon: '🪵', label: 'Perchoir', cost: 100, pps: 1, mass: 0.01 },
+    { id: 'waterer', icon: '🚰', label: 'Abreuvoir', cost: 400, pps: 3, mass: 0.01 },
+    { id: 'feeder', icon: '🥣', label: 'Mangeoire automatique', cost: 1100, pps: 8, mass: 0.01 },
     { id: 'shed', icon: '🛖', label: 'Cabane de jardin', cost: 4000, pps: 22 },
     { id: 'incubator', icon: '🔆', label: 'Couveuse', cost: 12000, pps: 47 },
     { id: 'orchard', icon: '🍎', label: 'Verger picoreur', cost: 40000, pps: 120 },
@@ -149,6 +149,11 @@ export const BUILDING_REVEAL = 0.5
 
 /** Owning this many of one building doubles its eggs, for each step reached. */
 export const MILESTONES = Object.freeze([50, 100, 200, 400])
+/**
+ * Mass effect: the small buildings (those with `mass`) lay `mass` more per
+ * one owned beyond MASS_FROM, so a big flock of them stays worth it.
+ */
+export const MASS_FROM = 25
 /** A building's level: one more per milestone reached, each with its look. */
 export const BUILDING_TIERS = Object.freeze([
   { label: 'Bois', color: '#a0703c' },

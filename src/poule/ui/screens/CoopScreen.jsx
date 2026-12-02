@@ -42,6 +42,7 @@ import './coop.css'
 import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
 import HenSets, { HenDuos } from '../coop/HenSets.jsx'
 import BonusSheet from '../coop/BonusSheet.jsx'
+import FarmEditor from '../coop/FarmEditor.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -191,6 +192,7 @@ function Stage({ coop }) {
   const [floaters, setFloaters] = useState([])
   const [squash, setSquash] = useState(0)
   const [bonus, setBonus] = useState(false)
+  const [editing, setEditing] = useState(false)
   const stage = useRef(null)
   const now = Date.now()
   const frenzy = now < coop.frenzyUntil
@@ -218,6 +220,10 @@ function Stage({ coop }) {
     >
       <IsoFarm coop={coop} />
       {event && <div className="coop-snow" aria-hidden="true" />}
+      <button type="button" className="coop-edit-btn" onClick={() => setEditing(true)} aria-label="Aménager la ferme">
+        🛠️ Aménager
+      </button>
+      {editing && <FarmEditor onClose={() => setEditing(false)} />}
       <div className="coop-count">
         <b>{eggs(coop.eggs)}</b> œufs
         <small>{pps > 0 ? `${eggs(pps)} par seconde` : 'Touche la poule pour pondre !'}</small>

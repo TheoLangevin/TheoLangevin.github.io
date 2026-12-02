@@ -2,13 +2,22 @@ import { BUILDINGS, HEN_DUOS, SPECIAL_HENS } from '../../config/coop.js'
 import Dialog from '../account/Dialog.jsx'
 import { eggs } from './format.js'
 import IsoFarm from './IsoFarm.jsx'
+import { validFarm } from '../../domain/farm.js'
+
+/** A visited layout has no shed: count what is placed. */
+const decosOf = (layout) => {
+  const out = {}
+  for (const d of layout.deco ?? []) out[d.d] = (out[d.d] ?? 0) + 1
+  return out
+}
 
 const HEN = new Map(SPECIAL_HENS.map((h) => [h.id, h]))
 
 /** Another player's farm, as they see it: buildings, hens on the perch and decor. */
 export default function FarmVisit({ pseudo, farm, lifetime = 0, onClose }) {
   const hens = (farm.hens ?? []).filter((id) => HEN.has(id))
-  const coop = { buildings: farm.b ?? {}, equipped: hens, lifetime, skin: { hen: farm.hen, decor: farm.decor } }
+  const layout = farm.layout && validFarm({ ...farm.layout, decos: decosOf(farm.layout) }) ? { ...farm.layout, decos: decosOf(farm.layout) } : null
+  const coop = { buildings: farm.b ?? {}, equipped: hens, lifetime, skin: { hen: farm.hen, decor: farm.decor }, farm: layout }
   const top = BUILDINGS.filter((b) => (farm.b?.[b.id] ?? 0) > 0)
     .sort((a, b) => farm.b[b.id] * b.pps - farm.b[a.id] * a.pps)
     .slice(0, 4)

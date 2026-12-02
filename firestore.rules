@@ -163,10 +163,20 @@ service cloud.firestore {
         && event.eggs is number && event.eggs >= 0 && event.eggs <= eggs;
     }
 
+    // How the farm is laid out (moved buildings, decorations, paths).
+    function validLayout(layout) {
+      return layout == null || (layout is map
+        && layout.keys().hasOnly(['b', 'deco', 'paths'])
+        && layout.b is map && layout.b.size() <= 30
+        && layout.deco is list && layout.deco.size() <= 40
+        && (layout.paths == null || (layout.paths is list && layout.paths.size() <= 100)));
+    }
+
     // The farm others can visit: building counts, hens on the perch, decor.
     function validFarm(farm) {
       return farm == null || (farm is map
-        && farm.keys().hasOnly(['b', 'hens', 'hen', 'decor'])
+        && farm.keys().hasOnly(['b', 'hens', 'hen', 'decor', 'layout'])
+        && validLayout(farm.get('layout', null))
         && farm.b is map && farm.b.size() <= 30
         && farm.hens is list && farm.hens.size() <= 6
         && farm.hen is string && farm.hen.size() <= 20

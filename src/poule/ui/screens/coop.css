@@ -1203,7 +1203,8 @@
   box-shadow: inset 0 0 0 3px var(--grape);
 }
 
-.hen-set-form .coop-buy--ghost {
+.hen-set-form .coop-buy--ghost,
+.farm-editor .coop-buy--ghost {
   background: var(--soft);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--lip);
@@ -1433,4 +1434,139 @@
   background: var(--soft);
   font-size: 13px;
   font-weight: 800;
+}
+
+/* Laying out the farm */
+.coop-edit-btn {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 3;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: #ffffffe0;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #0003;
+}
+
+.farm-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: var(--bg, #fff8e7);
+  color: var(--ink);
+}
+
+.farm-editor__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.farm-editor__head b {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.farm-editor__eggs {
+  font-weight: 900;
+}
+
+.farm-editor__done {
+  min-height: 40px;
+  padding: 6px 16px;
+  border-radius: 99px;
+  background: var(--mint, #2fd37a);
+  color: #fff;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--mint-deep, #1f9a58);
+}
+
+.farm-editor__stage {
+  flex: 1 1 auto;
+  min-height: 260px;
+  margin: 0;
+}
+
+.farm-editor__stage .iso-farm {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.farm-editor__status {
+  min-height: 2.6em;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.farm-editor__tools {
+  justify-content: center;
+  margin: 0;
+}
+
+.farm-editor__row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.farm-editor__decos {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+}
+
+.farm-editor__decos button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 92px;
+  min-height: 96px;
+  padding: 8px 4px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--lip);
+  scroll-snap-align: start;
+}
+
+.farm-editor__decos button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--gold), 0 3px 0 var(--lip);
+}
+
+.farm-editor__decos button:disabled {
+  opacity: 0.5;
+}
+
+.farm-editor__deco-icon {
+  font-size: 28px;
+}
+
+.farm-editor__decos small {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.farm-editor__decos b {
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.farm-editor__decos li {
+  flex: 0 0 auto;
 }

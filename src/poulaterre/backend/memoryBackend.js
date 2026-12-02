@@ -1,5 +1,5 @@
 import { nameKey } from '../domain/name.js'
-import { NameTakenError, newHen, readChoice } from '../domain/profile.js'
+import { NameTakenError, checkProgress, newHen, readChoice } from '../domain/profile.js'
 
 /**
  * The same contract as the Firebase backend, kept in memory: the tests run on
@@ -16,6 +16,7 @@ import { NameTakenError, newHen, readChoice } from '../domain/profile.js'
  *   isNameFree(nom, uid)
  *   createHen(uid, { nom, couleur })    the saved hen; NameTakenError, InvalidHenError
  *   updateHen(uid, hen, { nom, couleur })
+ *   saveProgress(uid, { niveau, xp, graines, aventure })   InvalidHenError when the rules would refuse it
  */
 export function createMemoryBackend({ user = null, config = {}, now = () => Date.now() } = {}) {
   let current = user
@@ -79,6 +80,14 @@ export function createMemoryBackend({ user = null, config = {}, now = () => Date
       names.set(nameKey(nom), uid)
       hens.set(uid, hen)
       return copy(hen)
+    },
+
+    async saveProgress(uid, progress) {
+      const hen = hens.get(uid)
+      checkProgress(hen, progress)
+      const { niveau, xp, graines, aventure } = progress
+      hens.set(uid, { ...hen, niveau, xp, graines, aventure, majLe: now() })
+      return copy(hens.get(uid))
     },
 
     /** Tests only: change the server settings, or sign in as someone. */

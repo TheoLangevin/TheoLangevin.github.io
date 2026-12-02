@@ -21,6 +21,23 @@ export function createWalker({ x, y, speed = 3.5 }) {
       state.moving = false
     },
 
+    /** Puts the walker somewhere at once (a hen waking up at the henhouse, a fox back in its den). */
+    place(x, y) {
+      points = []
+      state.x = x
+      state.y = y
+      state.moving = false
+    },
+
+    setSpeed(value) {
+      speed = value
+    },
+
+    /** Looks toward a point without moving. */
+    face(target) {
+      turnToward(target)
+    },
+
     /** Moves the hen by `dt` seconds of walking. */
     update(dt) {
       let budget = speed * dt

@@ -2,7 +2,7 @@ import { FIREBASE_CONFIG, FIREBASE_SDK_VERSION } from '../../poule/account/fireb
 import { createFirebaseAuth } from '../../poule/account/firebase/createFirebaseAuth.js'
 import { DATABASE_URL } from '../config.js'
 import { nameKey } from '../domain/name.js'
-import { NameTakenError, newHen, readChoice } from '../domain/profile.js'
+import { NameTakenError, checkProgress, newHen, readChoice } from '../domain/profile.js'
 
 /**
  * Poulaterre on Firebase: Google sign-in shared with La Poule Traverse (same
@@ -90,6 +90,19 @@ export function createFirebaseBackend() {
       if (nameKey(previous.nom) !== nameKey(nom)) changes[`noms/${nameKey(previous.nom)}`] = null
       await writeAll(changes, nom, uid)
       return read(`joueurs/${uid}`)
+    },
+
+    /** Level, XP, grains and the adventure, in one write. */
+    async saveProgress(uid, progress, previous) {
+      if (previous) checkProgress(previous, progress)
+      const { niveau, xp, graines, aventure } = progress
+      await rtdb.update(rtdb.ref(db, `joueurs/${uid}`), {
+        niveau,
+        xp,
+        graines,
+        aventure,
+        majLe: rtdb.serverTimestamp(),
+      })
     },
   }
 }

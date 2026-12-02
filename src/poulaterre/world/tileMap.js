@@ -14,7 +14,22 @@ export const LEGEND = Object.freeze({
   h: { name: 'foin', walk: false },
   m: { name: 'mangeoire', walk: false },
   P: { name: 'poulailler', walk: false },
+  // Grass under something that lives on the map (see world/sim.js).
+  g: { name: 'tas de graines', walk: true },
+  f: { name: 'terrier de renardeau', walk: true },
+  G: { name: 'repaire de Goupil', walk: true },
+  '*': { name: 'plume dorée', walk: true },
+  V: { name: 'le Vieux Coq', walk: false },
 })
+
+/** Every tile holding `char`, as [{ x, y }], in reading order. */
+export function tilesOf(zone, char) {
+  const found = []
+  zone.rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) if (row[x] === char) found.push({ x, y })
+  })
+  return found
+}
 
 /**
  * A zone's map, read from its rows (see basseCour.js). Coordinates are tile

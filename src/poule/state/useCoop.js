@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { BOSS_SECONDS, GOLDEN_EVERY, TROPHIES, GOLDEN_STAYS, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
+import { BOSS_SECONDS, GOLDEN_EVERY, TROPHIES, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST } from '../config/legend.js'
@@ -100,8 +100,8 @@ export const useCoop = create((set, get) => {
     if (get().tapShare !== rested && (get().tapShare > 0 || now - (runtime.lastRefused ?? 0) > 1500)) patch.tapShare = rested
     if (golden && now > golden.until) patch.golden = null
     if (!golden && rules.unlocked(next, 'golden') && now >= get().goldenAt) {
-      patch.golden = { x: 10 + Math.random() * 75, y: 15 + Math.random() * 55, until: now + GOLDEN_STAYS * 1000, id: now }
-      patch.goldenAt = nextGoldenAt(next, now + GOLDEN_STAYS * 1000)
+      patch.golden = { x: 10 + Math.random() * 75, y: 15 + Math.random() * 55, until: now + rules.goldenStays(next) * 1000, id: now }
+      patch.goldenAt = nextGoldenAt(next, now + rules.goldenStays(next) * 1000)
     }
     set(patch)
     next = apply(next)
@@ -113,6 +113,7 @@ export const useCoop = create((set, get) => {
 
   const hatchedNotice = (result, from) => {
     const hen = result.hen
+    if (result.twin) pushNotice({ kind: 'achievement', title: `🐥 Couvée jumelle : ${result.twin.icon} ${result.twin.label} aussi !`, detail: 'Deux poules dans le même œuf' })
     pushNotice({
       kind: 'achievement',
       title: `${hen.icon} ${hen.label}${result.fresh ? ' rejoint le poulailler !' : result.eggs ? ' (déjà au max)' : ` passe niveau ${result.level}`}`,
@@ -662,6 +663,23 @@ export const useCoop = create((set, get) => {
       if (next === coop) return
       fxBuy()
       apply(next, { sync: true })
+    },
+
+    /** A talent's next level, for feathers (config/feathers.js). */
+    buyTalent(id) {
+      const next = rules.buyTalent(get().coop, id)
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+    },
+
+    /** Feathers for a ticket or a fragment, a few a day. */
+    swapFeathers(kind) {
+      const next = rules.swapFeathers(get().coop, kind, Date.now())
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+      pushNotice({ kind: 'achievement', title: kind === 'ticket' ? '🎟️ +1 ticket de couveuse' : '🧩 +1 fragment d’aventure', detail: 'Échangé contre des plumes d’or' })
     },
   }
 })

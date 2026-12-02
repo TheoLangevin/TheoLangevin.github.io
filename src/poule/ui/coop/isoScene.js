@@ -125,6 +125,9 @@ const PALETTES = {
   snow: { sky: ['#cfe3f2', '#f4f8fb'], grass: ['#f4f8fb', '#e8eef4'], path: '#c9d6e2', dirt: ['#8a7a6a', '#6d6050'] },
   gold: { sky: ['#ffe9a8', '#fff6d6'], grass: ['#e3b23c', '#d9a52e'], path: '#fff3c4', dirt: ['#a8741c', '#8a5c10'] },
   village: { sky: ['#0d1a3d', '#3a2a6a'], grass: ['#f4f8fb', '#e6eef6'], path: '#c9d6e2', dirt: ['#6d6050', '#55493c'] },
+  zen: { sky: ['#ffd6e0', '#fff0f4'], grass: ['#a8d88a', '#9ccf7c'], path: '#e9e2d0', dirt: ['#7a5a3a', '#5e4428'] },
+  mill: { sky: ['#9fd8ff', '#e6f6ff'], grass: ['#ff9a6b', '#ffb36b'], path: '#f1e3b8', dirt: ['#8a5a2b', '#6d4420'] },
+  ocean: { sky: ['#0a3d6b', '#1d7fb3'], grass: ['#f3dfa8', '#ead39a'], path: '#bfe3ff', dirt: ['#7a5a3a', '#5e4428'] },
   cosmos: { sky: ['#0b0620', '#3b1d6a'], grass: ['#f2c94c', '#e6b73a'], path: '#fff3c4', dirt: ['#4a2a7a', '#341d5c'] },
   space: { sky: ['#0b0f2a', '#2b1d5c'], grass: ['#5a5a7a', '#525270'], path: '#8a8aa8', dirt: ['#3a3a55', '#2a2a40'] },
 }

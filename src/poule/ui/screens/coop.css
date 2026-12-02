@@ -1004,3 +1004,63 @@
 .roadlink__btn small {
   white-space: normal;
 }
+
+/* Feather-only decors (config/feathers.js) */
+.coop-decor--zen {
+  background: linear-gradient(#ffd6e0 0 58%, #a8d88a 58% 100%);
+}
+
+.coop-decor--mill {
+  background: linear-gradient(#9fd8ff 0 58%, #ff9a6b 58% 100%);
+}
+
+.coop-decor--ocean {
+  background: linear-gradient(#0a3d6b 0 58%, #f3dfa8 58% 100%);
+  color: #f3efe4;
+}
+
+.coop-decor--ocean.is-iso .coop-count {
+  color: #fff;
+}
+
+/* Golden feathers: the bank, then four tabs. */
+.feather-bank {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  margin: 16px 0 10px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 4px 0 #0b0f2a;
+}
+
+.feather-bank > span:first-child {
+  font-size: 26px;
+}
+
+.feather-bank b {
+  font: 400 30px/1 var(--display);
+  color: var(--gold);
+}
+
+.feather-bank span:nth-child(3) {
+  font-weight: 800;
+}
+
+.feather-bank small {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: #aab0d6;
+  font-weight: 700;
+}
+
+.feather-tabs {
+  margin-bottom: 10px;
+}
+
+.coop-row.is-owned {
+  opacity: 0.7;
+}

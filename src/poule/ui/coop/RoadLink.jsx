@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { FED_MINUTES, FED_MULTIPLIER, FEED_COST, OMELETTE_MAX, OMELETTE_XP } from '../../config/coop.js'
+import { FED_MULTIPLIER, FEED_COST, OMELETTE_MAX, OMELETTE_XP } from '../../config/coop.js'
 import * as rules from '../../domain/coop.js'
 import { useCoop } from '../../state/useCoop.js'
 import { usePoule } from '../../state/usePoule.js'
@@ -40,7 +40,7 @@ export default function RoadLink({ coop }) {
       </button>
       {help && (
         <p className="roadlink__note">
-          Traverser la route rapporte du grain : {FEED_COST} grains = production ×{FED_MULTIPLIER} pendant {FED_MINUTES} min. Une omelette donne +
+          Traverser la route rapporte du grain : {FEED_COST} grains = production ×{FED_MULTIPLIER} pendant {rules.fedMinutes(coop)} min. Une omelette donne +
           {Math.round(OMELETTE_XP * 100)} % d’XP à ta prochaine partie ; tes trophées ajoutent +{Math.round(link.xpBonus * 1000) / 10} % d’XP sur la route.
         </p>
       )}

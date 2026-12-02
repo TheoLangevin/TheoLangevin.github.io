@@ -16,7 +16,6 @@ import {
   MARKET_DAILY_CAP,
   FAMILY_EVENT_GOAL,
   SETTLE_SHARE,
-  STAR_DUPES,
   FRAGMENTS_FOR_EGG,
   HEN_MAX_LEVEL as TOP_LEVEL,
   isNightHour,
@@ -39,6 +38,7 @@ import Adventures from '../coop/Adventures.jsx'
 import Trades from '../coop/Trades.jsx'
 import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
 import './coop.css'
+import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -48,7 +48,7 @@ const PARTS = [
   { id: 'hens', tab: 'Poules', hint: 'les poules spéciales' },
   { id: 'market', tab: 'Marché', hint: 'le marché aux œufs' },
   { id: 'skins', tab: 'Look', hint: 'le look du poulailler' },
-  { id: 'prestige', tab: 'Déménager', hint: 'le déménagement' },
+  { id: 'prestige', tab: 'Plumes', hint: 'le déménagement et les plumes d’or' },
 ]
 /** The four sections of the farm and the parts each holds. */
 const SECTIONS = [
@@ -446,7 +446,7 @@ function Hens({ coop }) {
                     </span>
                     {level === TOP_LEVEL && (coop.dupes[hen.id] ?? 0) > 0 && (
                       <small>
-                        Doublons {coop.dupes[hen.id]}/{STAR_DUPES}
+                        Doublons {coop.dupes[hen.id]}/{rules.starDupes(coop)}
                       </small>
                     )}
                   </>
@@ -454,7 +454,7 @@ function Hens({ coop }) {
                   <small className="muted">À découvrir</small>
                 )}
               </button>
-              {level === TOP_LEVEL && (coop.dupes[hen.id] ?? 0) >= STAR_DUPES && (
+              {level === TOP_LEVEL && (coop.dupes[hen.id] ?? 0) >= rules.starDupes(coop) && (
                 <button type="button" className="coop-buy coop-fuse" onClick={() => s.fuse(hen.id)}>
                   🌟 Fusionner
                 </button>
@@ -556,7 +556,8 @@ function Skins({ coop }) {
           (skin) =>
             skin.kind === kind &&
             (!skin.event || coop.skins.includes(skin.id) || rules.activeEvent(Date.now())?.id === skin.event) &&
-            (!skin.season || coop.skins.includes(skin.id)),
+            (!skin.season || coop.skins.includes(skin.id)) &&
+            (!skin.feathers || coop.skins.includes(skin.id)),
         ).map((skin) => {
           const has = coop.skins.includes(skin.id)
           const worn = coop.skin[kind] === skin.id
@@ -594,8 +595,11 @@ function Skins({ coop }) {
 }
 
 function Prestige({ coop }) {
-  const s = useCoop(useShallow((st) => ({ move: st.moveHouse, buy: st.buyPerk })))
+  const s = useCoop(
+    useShallow((st) => ({ move: st.moveHouse, buy: st.buyPerk, buyTalent: st.buyTalent, buySkin: st.buySkin, wear: st.wearSkin, swap: st.swapFeathers })),
+  )
   const [confirm, setConfirm] = useState(false)
+  const [view, setView] = useState('perks')
   const gain = rules.featherGain(coop)
   const free = rules.freeFeathers(coop)
   return (
@@ -621,25 +625,125 @@ function Prestige({ coop }) {
           {gain < 1 ? 'Pas encore de plume à gagner' : `Déménager (+${gain} plume${gain > 1 ? 's' : ''})`}
         </button>
       </section>
-      <h2 className="section-title">Atouts · {free} plume{free > 1 ? 's' : ''} à dépenser</h2>
-      <p className="note">Dépenser une plume garde son bonus de production.</p>
-      <ul className="coop-list">
-        {PERKS.map((perk) => {
-          const has = coop.perks.includes(perk.id)
-          return (
-            <li key={perk.id} className="coop-row">
-              <span className="coop-row__icon" aria-hidden="true">{perk.icon}</span>
-              <div className="coop-row__body">
-                <b>{perk.label}</b>
-                <small>{perk.detail}</small>
-              </div>
-              <button type="button" className="coop-buy" disabled={has || free < perk.cost} onClick={() => s.buy(perk.id)}>
-                {has ? 'Acquis' : `🪶 ${perk.cost}`}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="feather-bank">
+        <span aria-hidden="true">🪶</span>
+        <b>{free}</b>
+        <span>plume{free > 1 ? 's' : ''} à dépenser</span>
+        <small>Dépenser une plume garde son bonus de production.</small>
+      </div>
+      <div className="chips feather-tabs" role="tablist" aria-label="Plumes d’or">
+        {[
+          ['perks', 'Atouts'],
+          ['talents', 'Talents'],
+          ['looks', 'Looks'],
+          ['swaps', 'Échanges'],
+        ].map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === 'perks' && (
+        <ul className="coop-list">
+          {PERKS.filter((perk) => !perk.requires || coop.perks.includes(perk.requires) || coop.perks.includes(perk.id)).map((perk) => {
+            const has = coop.perks.includes(perk.id)
+            return (
+              <li key={perk.id} className={`coop-row${has ? ' is-owned' : ''}`}>
+                <span className="coop-row__icon" aria-hidden="true">{perk.icon}</span>
+                <div className="coop-row__body">
+                  <b>{perk.label}</b>
+                  <small>{perk.detail}</small>
+                </div>
+                <button type="button" className="coop-buy" disabled={has || free < perk.cost} onClick={() => s.buy(perk.id)}>
+                  {has ? 'Acquis' : `🪶 ${perk.cost}`}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {view === 'talents' && (
+        <>
+          <p className="note">Des talents sans fin : chaque niveau coûte un peu plus que le précédent.</p>
+          <ul className="coop-list">
+            {TALENTS.map((t) => {
+              const level = rules.talent(coop, t.id)
+              const top = t.max !== null && level >= t.max
+              const cost = talentCost(level)
+              const value = t.id === 'offline' ? level * t.each : Math.round(level * t.each * 100)
+              return (
+                <li key={t.id} className="coop-row">
+                  <span className="coop-row__icon" aria-hidden="true">{t.icon}</span>
+                  <div className="coop-row__body">
+                    <b>
+                      {t.label} · niv. {level}
+                      {t.max !== null ? ` / ${t.max}` : ''}
+                    </b>
+                    <small>
+                      {level > 0 ? `${t.id === 'hatch' ? '−' : '+'}${value} ${t.unit}` : `${t.id === 'hatch' ? '−' : '+'}${t.id === 'offline' ? t.each : Math.round(t.each * 100)} ${t.unit} par niveau`}
+                    </small>
+                  </div>
+                  <button type="button" className="coop-buy" disabled={top || free < cost} onClick={() => s.buyTalent(t.id)}>
+                    {top ? 'Au max' : `🪶 ${cost}`}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+      {view === 'looks' && (
+        <ul className="coop-list">
+          {COOP_SKINS.filter((skin) => skin.feathers).map((skin) => {
+            const has = coop.skins.includes(skin.id)
+            const worn = coop.skin[skin.kind] === skin.id
+            return (
+              <li key={skin.id} className="coop-row">
+                <span className={`coop-row__icon coop-swatch coop-decor--${skin.id}`} aria-hidden="true">
+                  {skin.accessory ?? ''}
+                </span>
+                <div className="coop-row__body">
+                  <b>{skin.label}</b>
+                  <small className="muted">{skin.kind === 'hen' ? 'Tenue de la grande poule' : 'Décor de la ferme'} · seulement en plumes</small>
+                </div>
+                {has ? (
+                  <button type="button" className="coop-buy" disabled={worn} onClick={() => s.wear(skin.id)}>
+                    {worn ? 'Porté' : 'Porter'}
+                  </button>
+                ) : (
+                  <button type="button" className="coop-buy" disabled={free < skin.feathers} onClick={() => s.buySkin(skin.id)}>
+                    🪶 {skin.feathers}
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {view === 'swaps' && (
+        <>
+          <p className="note">Quelques échanges par jour, pour avancer la couveuse et les aventures.</p>
+          <ul className="coop-list">
+            {Object.entries(SWAPS).map(([kind, swap]) => {
+              const left = rules.swapsLeft(coop, kind, Date.now())
+              return (
+                <li key={kind} className="coop-row">
+                  <span className="coop-row__icon" aria-hidden="true">{swap.icon}</span>
+                  <div className="coop-row__body">
+                    <b>{swap.label}</b>
+                    <small>
+                      Encore {left} aujourd’hui · tu en as {kind === 'ticket' ? coop.tickets : coop.fragments}
+                    </small>
+                  </div>
+                  <button type="button" className="coop-buy" disabled={left <= 0 || free < swap.feathers} onClick={() => s.swap(kind)}>
+                    🪶 {swap.feathers}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
       {confirm && (
         <Dialog
           title="Déménager ?"

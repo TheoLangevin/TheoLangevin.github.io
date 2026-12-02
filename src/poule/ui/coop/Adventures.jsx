@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { BOSS_TRIES, BOSSES, EXPEDITIONS, MAX_EXPEDITIONS, SPECIAL_HENS } from '../../config/coop.js'
+import { BOSSES, EXPEDITIONS, SPECIAL_HENS } from '../../config/coop.js'
 import { WORLDS, worldById } from '../../config/worlds.js'
 import * as rules from '../../domain/coop.js'
 import { useCoop } from '../../state/useCoop.js'
@@ -37,7 +37,7 @@ function Expeditions({ coop }) {
       <h2>🧭 Expéditions</h2>
       <p className="muted">
         Envoie une poule spéciale en mission : elle rapporte la monnaie du lieu (plus si elle est de haut niveau), des
-        tickets et des fragments, mais son bonus s’arrête tant qu’elle est partie. {MAX_EXPEDITIONS} à la fois.
+        tickets et des fragments, mais son bonus s’arrête tant qu’elle est partie. {rules.maxExpeditions(coop)} à la fois.
       </p>
       {coop.expeditions.length > 0 && (
         <ul className="coop-list">
@@ -67,7 +67,7 @@ function Expeditions({ coop }) {
           })}
         </ul>
       )}
-      {coop.expeditions.length < MAX_EXPEDITIONS && free.length > 0 && (
+      {coop.expeditions.length < rules.maxExpeditions(coop) && free.length > 0 && (
         <div className="expedition-form">
           <select value={chosen} onChange={(e) => setHen(e.target.value)} aria-label="Poule">
             {free.map((id) => (
@@ -108,7 +108,7 @@ function Bosses({ coop }) {
     <section className="card coop-goal">
       <h2>⚔️ Boss du jour</h2>
       <p className="muted">
-        Un boss par lieu. Tape-le pendant 60 s : battu, il paie gros et revient plus fort. {BOSS_TRIES} essais par boss et par
+        Un boss par lieu. Tape-le pendant 60 s : battu, il paie gros et revient plus fort. {rules.bossTries(coop)} essais par boss et par
         jour. Les bonus « par toucher » de tes poules frappent plus fort.
       </p>
       <ul className="coop-list">
@@ -125,7 +125,7 @@ function Bosses({ coop }) {
                   {boss.label} · niv. {today.level}
                 </b>
                 <small className="muted">
-                  {placeLabel(id)} · {eggs(today.hp)} PV · {today.left}/{BOSS_TRIES} essais
+                  {placeLabel(id)} · {eggs(today.hp)} PV · {today.left}/{rules.bossTries(coop)} essais
                 </small>
               </div>
               <button type="button" className="coop-buy" disabled={today.left <= 0} onClick={() => start(id)}>

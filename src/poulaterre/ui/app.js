@@ -2,12 +2,13 @@ import { describeAuthError } from '../../poule/account/firebase/createFirebaseAu
 import { DEFAULT_PLUMAGE, NAME_MAX, NAME_MIN, PLUMAGES, plumageById } from '../config.js'
 import { checkName } from '../domain/name.js'
 import { grainsLabel } from '../domain/profile.js'
+import { createGame } from '../world/game.js'
 import { h } from './dom.js'
 import { createHenView } from './henView.js'
 
 /**
- * The screens of step 1, one at a time in `root`:
- *   loading → signed out → (closed | hen creation | the player's hen ⇄ edit)
+ * The screens, one at a time in `root`:
+ *   loading → signed out → (closed | hen creation | the player's hen ⇄ edit | the Basse-cour)
  * `backend` follows the contract in backend/memoryBackend.js.
  */
 export function createApp(root, backend) {
@@ -127,15 +128,23 @@ export function createApp(root, backend) {
           h(
             'p',
             { class: 'lore' },
-            'La Basse-cour t’attend. Enfin, elle t’attendra : ses portes ouvriront à la prochaine étape.',
+            'La Basse-cour t’attend. Les renards aussi, mais ils ont promis d’attendre la prochaine étape.',
           ),
-          h('button', { class: 'btn btn-main', type: 'button', disabled: true }, 'Entrer dans la Basse-cour (bientôt)'),
+          h('button', { class: 'btn btn-main', type: 'button', onclick: showWorld }, 'Entrer dans la Basse-cour'),
           h('button', { class: 'btn', type: 'button', onclick: () => showForm(hen) }, 'Changer de nom ou de plumage'),
           h('button', { class: 'btn btn-link', type: 'button', onclick: () => backend.signOut() }, 'Se déconnecter'),
           h('p', { class: 'note' }, 'Se déconnecter ici te déconnecte aussi de La Poule Traverse.'),
         ),
       ),
     )
+  }
+
+  /** The Basse-cour, full screen; its "Poulailler" button comes back here. */
+  function showWorld() {
+    const game = createGame({ hen, onLeave: showHen })
+    own(game.dispose)
+    show(game.element)
+    game.start()
   }
 
   /** Hen creation (existing = null) or edit of the player's hen. */

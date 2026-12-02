@@ -136,11 +136,13 @@ config.js        settings: database address, name lengths, plumages, starting va
 domain/          names and hens (pure, tested)
 backend/         firebaseBackend.js (Google sign-in + Realtime Database) and memoryBackend.js (same contract, in memory)
 art/             pixel art as text sprites (hen.js) and the code that paints them
+world/           the zones: maps as text (basseCour.js), tiles, path finding, walking, camera, the game loop (game.js)
 ui/              the screens (app.js), the hen canvas, a tiny DOM helper
 __tests__/       unit tests, and a check that database.rules.json matches config.js
 ```
 
 - **Same accounts as La Poule Traverse.** Same Firebase project and same site, so a player signed in on /poule is signed in here too (signing out signs out of both). The game's data lives in the project's **Realtime Database** (europe-west1), not in Firestore.
 - **Rules.** `database.rules.json` protects the data: a hen is read and written by its owner only, names are unique (case aside, through `/noms/{name in lower case}`), and level, XP and grains keep their starting values until the steps that earn them. `/config/ouvert = false` closes the game (written by the admin account only). Publish the rules from the console (Realtime Database → Rules) or with `firebase deploy --only database`.
+- **Moving.** The player taps (or clicks) where the hen should go; a path is found around obstacles (8 directions, no corner cutting, deterministic so other devices can recompute it from a start and a goal), then smoothed into straight lines. The map is painted once into a canvas and drawn at a whole-number zoom, 30 images a second, paused when the page is hidden.
 - **Offline demo.** On a local server, `/poulaterre/?demo` runs on the in-memory backend: no network, no account.
 

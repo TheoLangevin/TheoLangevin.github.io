@@ -273,3 +273,154 @@ input {
     transform: none;
   }
 }
+
+/* ---- The world (step 2): a full-screen canvas with a few parchment labels on top. ---- */
+
+body.in-world {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.world {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #1d3b22;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.world-canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.world-top {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  right: calc(10px + env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.world-top > * {
+  pointer-events: auto;
+}
+
+.world-chip,
+.world-hint {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--parchment);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.world-chip {
+  /* Level first: when space runs out, the name is cut, never the level. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-small {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 16px;
+  border-width: 3px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.world-banner {
+  position: absolute;
+  /* Below the middle: the hen stands in the middle, or higher near the top of the map. */
+  top: 58%;
+  left: 50%;
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: banner 3.4s ease forwards;
+}
+
+.world-banner strong {
+  display: block;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--gold);
+  text-shadow:
+    3px 0 0 var(--ink),
+    -3px 0 0 var(--ink),
+    0 3px 0 var(--ink),
+    0 -3px 0 var(--ink),
+    3px 3px 0 var(--ink),
+    -3px 3px 0 var(--ink),
+    3px -3px 0 var(--ink),
+    -3px -3px 0 var(--ink);
+}
+
+.world-banner span {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--parchment);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+@keyframes banner {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  12%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+.world-hint {
+  position: absolute;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.world-hint.done {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-banner {
+    animation-name: banner-calm;
+  }
+
+  @keyframes banner-calm {
+    0%,
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

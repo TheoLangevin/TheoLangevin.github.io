@@ -32,6 +32,13 @@ export const HEN = Object.freeze({
   ]),
 })
 
+/** The same hen mid-stride: legs apart. Alternating it with HEN makes her walk. */
+export const HEN_STRIDE = Object.freeze({
+  width: HEN.width,
+  height: HEN.height,
+  rows: Object.freeze([...HEN.rows.slice(0, -2), '....l....l......', '...ll...ll......']),
+})
+
 /** Colours every hen shares. */
 export const HEN_FIXED_COLORS = Object.freeze({
   k: '#3a2420',

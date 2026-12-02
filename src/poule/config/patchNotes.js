@@ -5,6 +5,17 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-02-amenager',
+    date: '2 déc. 2026',
+    title: 'Aménage ta ferme 🛠️',
+    items: [
+      'Le terrain s’agrandit (10 × 10) : tous tes bâtiments ont maintenant leur place.',
+      'Bouton « 🛠️ Aménager » sur la ferme : déplace tes bâtiments case par case (touche un bâtiment puis une case, ou un autre bâtiment pour les échanger).',
+      'Décorations à acheter avec tes œufs : fleurs, arbres, bancs, lanternes, mare aux canards, fontaine… et 3 décorations rares débloquées par les trophées. Elles restent quand tu déménages.',
+      'Dessine tes chemins. Tes amis voient ta ferme telle que tu l’as aménagée quand ils la visitent.',
+    ],
+  },
+  {
     id: '2026-12-02-duos',
     date: '2 déc. 2026',
     title: 'Meilleur achat, paliers, duos de poules et visites 🏡',

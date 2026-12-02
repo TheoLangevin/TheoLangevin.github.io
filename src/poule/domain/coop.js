@@ -77,6 +77,7 @@ import {
   TROPHY_BONUS,
   UNLOCKS,
 } from '../config/coop.js'
+import { validFarm } from './farm.js'
 import { addWorld, advanceWorlds, isOpen, validWorlds, worldPps, worldsFarmBonus } from './worlds.js'
 
 /** Pure rules of the coop. State is plain data; every function returns a new state. */
@@ -163,6 +164,7 @@ const LATER_FIELDS = () => ({
   talents: {},
   sets: [],
   duos: [],
+  farm: null,
   featherSpent: 0,
   featherSwaps: { day: '', ticket: 0, fragment: 0 },
   platinum: [],
@@ -235,6 +237,7 @@ export function validCoop(value) {
   const sw = value.featherSwaps
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
   if (freeFeathers(value) < 0) return false
+  if (!validFarm(value.farm)) return false
   if (!Array.isArray(value.duos) || !value.duos.every((id) => HEN_DUOS.some((d) => d.id === id)) || new Set(value.duos).size !== value.duos.length) return false
   if (!Array.isArray(value.sets) || value.sets.length > MAX_SETS) return false
   for (const set of value.sets) {

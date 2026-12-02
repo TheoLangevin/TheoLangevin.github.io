@@ -668,6 +668,16 @@ export const useCoop = create((set, get) => {
       apply(next, { sync: true })
     },
 
+    /* ---------- Farm layout (domain/farm.js) ---------- */
+
+    /** Applies a layout change (move, path, decoration); `change(coop)` returns the next coop or null. */
+    editFarm(change) {
+      const next = change(get().coop)
+      if (!next || next === get().coop) return false
+      apply(next, { sync: true })
+      return true
+    },
+
     /* ---------- Sets of hens ---------- */
 
     /** Puts a saved set on the perch. */

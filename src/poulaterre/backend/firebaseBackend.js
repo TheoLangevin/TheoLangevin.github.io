@@ -1,0 +1,95 @@
+import { FIREBASE_CONFIG, FIREBASE_SDK_VERSION } from '../../poule/account/firebase/config.js'
+import { createFirebaseAuth } from '../../poule/account/firebase/createFirebaseAuth.js'
+import { DATABASE_URL } from '../config.js'
+import { nameKey } from '../domain/name.js'
+import { NameTakenError, newHen, readChoice } from '../domain/profile.js'
+
+/**
+ * Poulaterre on Firebase: Google sign-in shared with La Poule Traverse (same
+ * project, same site, so a player signed in there is signed in here too) and
+ * a Realtime Database for the game. The SDK comes from Google's CDN, pinned
+ * to the version La Poule Traverse uses. The contract is described in
+ * memoryBackend.js; database.rules.json is what really protects the data.
+ */
+const BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/`
+const load = (name) => import(/* @vite-ignore */ `${BASE}firebase-${name}.js`)
+
+/** True for "permission denied": the rules refused, or are not published yet. */
+const isDenied = (error) => /permission[_ -]denied/i.test(`${error?.code ?? ''} ${error?.message ?? ''}`)
+
+export function createFirebaseBackend() {
+  let auth = null
+  let db = null
+  let rtdb = null
+
+  const read = async (path) => (await rtdb.get(rtdb.ref(db, path))).val()
+
+  const isNameFree = async (nom, uid) => {
+    const owner = await read(`noms/${nameKey(nom)}`)
+    return owner === null || owner === uid
+  }
+
+  /** Writes several paths at once (all or nothing); a refusal caused by a name taken meanwhile becomes NameTakenError. */
+  const writeAll = async (changes, nom, uid) => {
+    try {
+      await rtdb.update(rtdb.ref(db), changes)
+    } catch (error) {
+      if (isDenied(error) && !(await isNameFree(nom, uid))) throw new NameTakenError()
+      throw error
+    }
+  }
+
+  return {
+    async init() {
+      if (db) return
+      if (!FIREBASE_CONFIG || !DATABASE_URL) throw new Error('Poulaterre n’est relié à aucun projet Firebase.')
+      const [app, authSdk, database] = await Promise.all([load('app'), load('auth'), load('database')])
+      const firebaseApp = app.initializeApp({ ...FIREBASE_CONFIG, databaseURL: DATABASE_URL })
+      auth = createFirebaseAuth({ auth: authSdk.getAuth(firebaseApp), authSdk })
+      db = database.getDatabase(firebaseApp)
+      rtdb = database
+    },
+
+    onUserChanged: (listener) => auth.onUserChanged(listener),
+    signIn: () => auth.signIn(),
+    signOut: () => auth.signOut(),
+
+    /** The game's switch (/config): closed when `ouvert` is false. Not ready when the rules are not published. */
+    async getConfig() {
+      try {
+        const config = (await read('config')) ?? {}
+        return { pret: true, ouvert: config.ouvert !== false, message: config.message ?? null }
+      } catch (error) {
+        if (isDenied(error)) return { pret: false, ouvert: false, message: null }
+        throw error
+      }
+    },
+
+    loadHen: (uid) => read(`joueurs/${uid}`),
+
+    isNameFree,
+
+    async createHen(uid, choice) {
+      const { nom, couleur } = readChoice(choice)
+      if (!(await isNameFree(nom, uid))) throw new NameTakenError()
+      const stamp = rtdb.serverTimestamp()
+      await writeAll({ [`joueurs/${uid}`]: newHen({ nom, couleur }, stamp), [`noms/${nameKey(nom)}`]: uid }, nom, uid)
+      return read(`joueurs/${uid}`)
+    },
+
+    async updateHen(uid, previous, choice) {
+      const { nom, couleur } = readChoice(choice)
+      if (!(await isNameFree(nom, uid))) throw new NameTakenError()
+      const changes = {
+        [`joueurs/${uid}/nom`]: nom,
+        [`joueurs/${uid}/couleur`]: couleur,
+        [`joueurs/${uid}/majLe`]: rtdb.serverTimestamp(),
+        [`noms/${nameKey(nom)}`]: uid,
+      }
+      // The old name is released in the same write (unless only its case changed: same key).
+      if (nameKey(previous.nom) !== nameKey(nom)) changes[`noms/${nameKey(previous.nom)}`] = null
+      await writeAll(changes, nom, uid)
+      return read(`joueurs/${uid}`)
+    },
+  }
+}

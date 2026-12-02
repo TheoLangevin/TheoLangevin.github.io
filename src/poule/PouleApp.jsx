@@ -40,7 +40,15 @@ export default function PouleApp() {
   const initAccount = useAccount((state) => state.init)
   const [route, go] = useRoute()
   const [inbox, setInbox] = useState(false)
-  const live = usePoule((state) => Boolean(state.round)) && route === 'jouer'
+  const playing = usePoule((state) => Boolean(state.round))
+  // Once a round started, the play screen stays full screen between rounds
+  // (no bar jumping over the buttons) until the player leaves it.
+  const [session, setSession] = useState(false)
+  useEffect(() => {
+    if (route !== 'jouer') setSession(false)
+    else if (playing) setSession(true)
+  }, [route, playing])
+  const live = route === 'jouer' && (playing || session)
 
   useEffect(() => {
     init().then(initAccount)
@@ -55,7 +63,7 @@ export default function PouleApp() {
       <div className="app__screens">
         <StorageNotice />
         {route === 'accueil' && <HomeScreen go={go} />}
-        <PlayScreen hidden={route !== 'jouer'} go={go} />
+        <PlayScreen hidden={route !== 'jouer'} go={go} session={live} endSession={() => setSession(false)} />
         {route === 'poulailler' && <CoopScreen />}
         {route === 'boutique' && <ShopScreen />}
         {route === 'classement' && <RankingScreen go={go} />}

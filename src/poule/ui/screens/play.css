@@ -516,3 +516,27 @@
     display: none;
   }
 }
+
+/* Between rounds in full screen: a way out and the balance. */
+.hud--session {
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hud--session .hud__back {
+  width: 44px;
+}
+
+.hud__balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--lip);
+  font-weight: 900;
+  font-size: 18px;
+}

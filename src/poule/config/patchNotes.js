@@ -5,6 +5,17 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-02-sets',
+    date: '2 déc. 2026',
+    title: 'Sets de poules : ton deck pour chaque situation 🃏',
+    items: [
+      'Ferme → Poules : enregistre les poules du perchoir en set (jusqu’à 6), avec un nom et une icône.',
+      'Un toucher sur un set installe ses poules. Les poules en expédition restent dehors et on te le dit.',
+      'Suggestions : Production, Nuit / absence, Chasse dorée, Toucher et boss, Mondes, Couveuse. Le jeu installe tes meilleures poules pour ça.',
+      'Le « ⋯ » d’un set permet de le renommer, de le remplacer par le perchoir actuel ou de le supprimer.',
+    ],
+  },
+  {
     id: '2026-12-02-plumes',
     date: '2 déc. 2026',
     title: 'Enfin de quoi dépenser vos plumes d’or 🪶',

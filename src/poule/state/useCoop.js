@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { BOSS_SECONDS, GOLDEN_EVERY, TROPHIES, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
+import { BOSS_SECONDS, GOLDEN_EVERY, SET_SITUATIONS, SPECIAL_HENS, TROPHIES, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST } from '../config/legend.js'
@@ -663,6 +663,43 @@ export const useCoop = create((set, get) => {
       if (next === coop) return
       fxBuy()
       apply(next, { sync: true })
+    },
+
+    /* ---------- Sets of hens ---------- */
+
+    /** Puts a saved set on the perch. */
+    wearSet(index) {
+      const set = get().coop?.sets?.[index]
+      if (!set) return
+      const { coop, missing } = rules.wearHens(get().coop, set.hens)
+      apply(coop, { sync: true })
+      const names = missing.map((id) => SPECIAL_HENS.find((h) => h.id === id)?.label).filter(Boolean)
+      pushNotice({
+        kind: 'achievement',
+        title: `${set.icon} ${set.name}`,
+        detail: names.length ? `Pas là : ${names.join(', ')} (en expédition ou plus de place)` : 'Tes poules sont installées',
+      })
+    },
+
+    /** The best hens for a situation, on the perch. */
+    wearBest(situationId) {
+      const hens = rules.bestHens(get().coop, situationId)
+      if (!hens.length) return pushNotice({ kind: 'break', title: 'Aucune poule pour ça', detail: 'Fais éclore des poules spéciales' })
+      // Free places keep the hens already on the perch.
+      apply(rules.wearHens(get().coop, [...hens, ...get().coop.equipped]).coop, { sync: true })
+      const situation = SET_SITUATIONS.find((t) => t.id === situationId)
+      pushNotice({ kind: 'achievement', title: `${situation.icon} ${situation.label}`, detail: 'Les meilleures poules pour ça sont installées' })
+    },
+
+    saveSet(input) {
+      const next = rules.saveSet(get().coop, input)
+      if (!next) return false
+      apply(next, { sync: true })
+      return true
+    },
+
+    deleteSet(index) {
+      apply(rules.deleteSet(get().coop, index), { sync: true })
     },
 
     /** A talent's next level, for feathers (config/feathers.js). */

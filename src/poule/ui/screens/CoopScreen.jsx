@@ -39,6 +39,7 @@ import Trades from '../coop/Trades.jsx'
 import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
 import './coop.css'
 import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
+import HenSets from '../coop/HenSets.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -410,6 +411,7 @@ function Hens({ coop }) {
           {eggs(coop.lastRun * SETTLE_SHARE)} œufs.
         </p>
       )}
+      <HenSets coop={coop} />
       <p className="note">
         Places au perchoir : {coop.equipped.length}/{slots}. Touche une poule pour l’installer ou la retirer. Les poules
         n’agissent que sur le poulailler.

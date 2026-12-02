@@ -4,6 +4,12 @@
  * Decorations are only for the eye: they stay when moving house.
  */
 export const FARM_SIZE = 10
+/** Bigger land, bought with feathers once enough trophies are won. */
+export const FARM_SIZES = Object.freeze([
+  { size: 10 },
+  { size: 12, trophies: 40, feathers: 15 },
+  { size: 14, trophies: 80, feathers: 40 },
+])
 /** The henhouse stands in the back corner, on these tiles (x < 3 and y < 3). */
 export const HENHOUSE = 3
 export const MAX_DECOS = 40
@@ -24,16 +30,51 @@ export const DECOS = Object.freeze([
   { id: 'flowers', icon: '🌷', label: 'Massif de fleurs', cost: 300 },
   { id: 'bush', icon: '🌿', label: 'Buisson', cost: 800 },
   { id: 'tree', icon: '🌳', label: 'Arbre', cost: 3000 },
-  { id: 'fence', icon: '🪵', label: 'Bout de clôture', cost: 1500 },
+  { id: 'fence', icon: '🪵', label: 'Bout de clôture', cost: 1500, fox: 1 },
   { id: 'hay', icon: '🌾', label: 'Botte de foin', cost: 6000 },
   { id: 'bench', icon: '🪑', label: 'Banc', cost: 20000 },
-  { id: 'lamp', icon: '🏮', label: 'Lanterne', cost: 60000 },
+  { id: 'lamp', icon: '🏮', label: 'Lanterne', cost: 60000, fox: 2 },
   { id: 'pumpkins', icon: '🎃', label: 'Carré de citrouilles', cost: 200000 },
   { id: 'well', icon: '🪣', label: 'Puits', cost: 1e6 },
   { id: 'pond', icon: '💧', label: 'Mare aux canards', cost: 5e6 },
-  { id: 'scarecrow', icon: '🧑‍🌾', label: 'Épouvantail', cost: 3e7 },
+  { id: 'scarecrow', icon: '🧑‍🌾', label: 'Épouvantail', cost: 3e7, fox: 4 },
   { id: 'fountain', icon: '⛲', label: 'Fontaine', cost: 2e8 },
+  // Seasonal: for sale only in their months, kept for ever.
+  { id: 'xmas-tree', icon: '🎄', label: 'Sapin de Noël', cost: 5000, season: 'xmas' },
+  { id: 'snowman', icon: '⛄', label: 'Bonhomme de neige', cost: 20000, season: 'xmas' },
+  { id: 'xmas-lights', icon: '✨', label: 'Guirlande lumineuse', cost: 50000, season: 'xmas', fox: 2 },
+  { id: 'big-gift', icon: '🎁', label: 'Cadeau géant', cost: 1e6, season: 'xmas' },
+  { id: 'jack', icon: '🎃', label: 'Citrouille-lanterne', cost: 40000, season: 'halloween', fox: 2 },
+  { id: 'cauldron', icon: '🧪', label: 'Chaudron de sorcière', cost: 5e5, season: 'halloween' },
+  { id: 'ghost', icon: '👻', label: 'Fantôme du verger', cost: 5e6, season: 'halloween', fox: 3 },
+  { id: 'easter-egg', icon: '🥚', label: 'Œuf de Pâques géant', cost: 30000, season: 'easter' },
+  { id: 'bunny', icon: '🐰', label: 'Lapin en chocolat', cost: 3e5, season: 'easter' },
+  { id: 'parasol', icon: '⛱️', label: 'Parasol', cost: 20000, season: 'summer' },
+  { id: 'pool', icon: '🏊', label: 'Piscine gonflable', cost: 2e6, season: 'summer' },
+  // Won at the weekly contest of the most beautiful farm (top 3), never sold.
+  { id: 'contest-1', icon: '🥇', label: 'Coupe d’or du concours', cost: 0, contest: 1 },
+  { id: 'contest-2', icon: '🥈', label: 'Coupe d’argent du concours', cost: 0, contest: 2 },
+  { id: 'contest-3', icon: '🥉', label: 'Coupe de bronze du concours', cost: 0, contest: 3 },
   { id: 'carousel', icon: '🎠', label: 'Manège', cost: 5e9, need: 30 },
   { id: 'statue', icon: '🗿', label: 'Statue du Fermier', cost: 1e11, need: 50 },
   { id: 'golden-hen', icon: '🏆', label: 'Poule d’or géante', cost: 1e13, need: 80 },
 ])
+
+/** When seasonal decorations are for sale (months, 1-12). */
+export const SEASONS = Object.freeze({
+  xmas: { label: 'Noël', months: [12, 1] },
+  halloween: { label: 'Halloween', months: [10] },
+  easter: { label: 'Pâques', months: [4] },
+  summer: { label: 'L’été', months: [7, 8] },
+})
+
+/**
+ * The night fox: now and then at night a fox prowls. Each decoration with a
+ * `fox` value scares it a little; FOX.guard points scare it for sure. A tap
+ * on it chases it away too. If it gets in, it takes `steal` of the eggs (at
+ * most `maxMinutes` of production).
+ */
+export const FOX = Object.freeze({ every: { min: 15 * 60, max: 35 * 60 }, stays: 14, guard: 8, steal: 0.03, maxMinutes: 20 })
+
+/** Hens at work: a special hen posted next to a building boosts it; more when it is her trade. */
+export const JOB = Object.freeze({ near: 0.1, trade: 0.3 })

@@ -8,7 +8,6 @@ import { FARM_SIZE, defaultPath } from '../../config/farm.js'
  * to front. Pure: the component animates it.
  */
 
-export const N = FARM_SIZE
 const TW = 64
 const TH = 32
 export const iso = (x, y) => [((x - y) * TW) / 2, ((x + y) * TH) / 2]
@@ -194,15 +193,15 @@ const PALETTES = {
  * @param {object} scene { width, height, time, palette, buildings: [{ id, icon, level }], hens: [{ x, y, flip, hop, badge }] }
  */
 /** Where the island sits on screen, for drawing and for finding the tile under a finger. */
-export function frame(W, H, edit = false) {
+export function frame(W, H, edit = false, N = FARM_SIZE) {
   const scale = Math.min(W / (N * TW * 1.02), (H * 0.78) / ((N + 2.4) * TH))
   // Editing: the island in the middle, a little lower for the buildings' height.
   return { scale, ox: W / 2, oy: (edit ? H * 0.54 : H * 0.6) - ((N * TH) / 2) * scale }
 }
 
 /** The tile under a point of the SVG (null when off the island). */
-export function pickTile(px, py, W, H, edit = false) {
-  const { scale, ox, oy } = frame(W, H, edit)
+export function pickTile(px, py, W, H, edit = false, N = FARM_SIZE) {
+  const { scale, ox, oy } = frame(W, H, edit, N)
   const X = (px - ox) / scale
   const Y = (py - oy) / scale
   const x = Math.floor(Y / TH + X / TW)
@@ -210,11 +209,11 @@ export function pickTile(px, py, W, H, edit = false) {
   return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null
 }
 
-export function drawFarm({ width: W, height: H, time, palette = 'day', items: placed = [], paths = null, hens, edit = null, icons = {} }) {
+export function drawFarm({ width: W, height: H, time, palette = 'day', items: placed = [], paths = null, hens, edit = null, icons = {}, size: N = FARM_SIZE, henIcons = {} }) {
   const p = PALETTES[palette] ?? PALETTES.day
   const night = palette === 'night' || palette === 'space' || palette === 'village' || palette === 'cosmos'
   const village = palette === 'village'
-  const { scale, oy } = frame(W, H, Boolean(edit))
+  const { scale, oy } = frame(W, H, Boolean(edit), N)
   let s = `<defs><linearGradient id="iso-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#iso-sky)"/>`
   s += night
     ? Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 97) % W}" cy="${(i * 53) % (H * 0.35)}" r="${i % 3 ? 1 : 1.6}" fill="#fff" opacity=".8"/>`).join('') + `<circle cx="${W - 50}" cy="46" r="16" fill="#fff6cc"/>`
@@ -275,6 +274,15 @@ export function drawFarm({ width: W, height: H, time, palette = 'day', items: pl
   }
   for (const it of placed) {
     const { x, y } = it
+    if (it.kind === 'hen') {
+      const [hx, hy] = iso(x + 0.5, y + 0.55)
+      const bob = Math.abs(Math.sin(time / 260 + x)) * 3
+      items.push({
+        depth: x + y + 1,
+        svg: `<ellipse cx="${hx}" cy="${hy}" rx="16" ry="7" fill="#ffd84a55"/><g transform="translate(${hx},${hy - bob}) scale(1.5)">${HEN}</g><text x="${hx}" y="${hy - bob - 42}" font-size="18" text-anchor="middle">${henIcons[it.id] ?? ''}</text><text x="${hx + 16}" y="${hy - bob - 22}" font-size="13" text-anchor="middle">🛠️</text>`,
+      })
+      continue
+    }
     if (it.kind === 'deco') {
       const draw = DECO_DRAW[it.id]
       items.push({ depth: x + y + 1, svg: draw ? draw(x, y) : emojiDeco(x, y, icons[it.id] ?? '❔') })
@@ -302,12 +310,12 @@ export function drawFarm({ width: W, height: H, time, palette = 'day', items: pl
 }
 
 /** Where hens may go: the paths and the open grass, not the henhouse, the things placed nor right behind the big hen. */
-export function walkable(taken = new Set()) {
+export function walkable(taken = new Set(), N = FARM_SIZE) {
   const walk = []
   for (let x = 0; x < N; x++) {
     for (let y = 0; y < N; y++) {
       if (x < 3 && y < 3) continue
-      if (x >= 6 && y >= 6 && Math.abs(x - y) < 2) continue
+      if (x >= N - 4 && y >= N - 4 && Math.abs(x - y) < 2) continue
       if (taken.has(`${x},${y}`)) continue
       walk.push([x, y])
     }

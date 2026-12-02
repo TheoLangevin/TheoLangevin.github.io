@@ -1570,3 +1570,194 @@
 .farm-editor__decos li {
   flex: 0 0 auto;
 }
+
+/* The night fox */
+.coop-fox {
+  position: absolute;
+  z-index: 5;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ff8a3d55 0 40%, transparent 70%);
+  font-size: 42px;
+  animation: coop-fox 3s ease-in-out infinite alternate;
+}
+
+@keyframes coop-fox {
+  0% {
+    transform: translateX(-18px) scaleX(-1);
+  }
+  49% {
+    transform: translateX(18px) scaleX(-1);
+  }
+  51% {
+    transform: translateX(18px) scaleX(1);
+  }
+  100% {
+    transform: translateX(-18px) scaleX(1);
+  }
+}
+
+/* Editor: zoom, guard, seasons */
+.farm-editor__view {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+}
+
+.farm-editor__view .farm-editor__stage {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.farm-editor__canvas {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.farm-editor__zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 6px;
+  z-index: 3;
+}
+
+.farm-editor__zoom button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  background: #ffffffe0;
+  color: var(--navy);
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #0003;
+}
+
+.farm-editor__zoom button:disabled {
+  opacity: 0.4;
+}
+
+.farm-editor__guard {
+  font-size: 13px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--soft);
+}
+
+.farm-editor__season,
+.farm-editor__fox {
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--grape);
+  color: #fff;
+}
+
+.farm-editor__fox {
+  background: #ff8a3d;
+}
+
+.coop-edit-btn--contest {
+  left: auto;
+  right: 10px;
+  width: 40px;
+  padding: 0;
+  font-size: 18px;
+}
+
+.farm-visit__vote {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  margin: 10px 0;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.farm-visit__vote .coop-buy {
+  width: 100%;
+}
+
+.contest {
+  display: grid;
+  gap: 8px;
+}
+
+.contest p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.contest__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contest__list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  text-align: left;
+}
+
+.contest__list b {
+  flex: 1;
+}
+
+.contest__rank {
+  width: 28px;
+  font-size: 20px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.farm-editor__view .farm-editor__stage {
+  height: auto;
+  aspect-ratio: auto;
+  max-height: none;
+}
+
+.farm-editor__head b {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.farm-editor__tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.farm-editor__tools button {
+  min-width: 0;
+  padding: 8px 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.farm-editor__row {
+  flex-wrap: wrap;
+}
+
+.farm-editor__row .coop-buy {
+  font-size: 13px;
+}

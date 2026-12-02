@@ -5,6 +5,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-02-ferme-vivante',
+    date: '2 déc. 2026',
+    title: 'Ferme vivante : concours, renard, poules au travail 🦊',
+    items: [
+      '🏆 Concours de la plus belle ferme : donne un ❤️ aux fermes que tu visites (un par ferme et par semaine). Chaque lundi, le podium gagne une coupe à poser et un badge.',
+      '🎄 Décorations de saison : sapin, bonhomme de neige, guirlande et cadeau géant en décembre. Ensuite, Halloween, Pâques et l’été. Elles sont gardées à vie.',
+      '🦊 La nuit, un renard rôde. Touche-le pour le chasser. Sinon, clôtures, lanternes et épouvantail le font fuir… ou il vole des œufs. Ta protection s’affiche dans l’éditeur.',
+      '🐔 Au travail : pose une poule spéciale à côté d’un bâtiment pour +10 %, +30 % si c’est son métier ⭐.',
+      '⤢ Agrandis ton terrain en 12 × 12 puis 14 × 14 (trophées + plumes), et zoome dans l’éditeur (boutons, pincer ou double toucher).',
+    ],
+  },
+  {
     id: '2026-12-02-amenager',
     date: '2 déc. 2026',
     title: 'Aménage ta ferme 🛠️',

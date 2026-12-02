@@ -3,6 +3,8 @@ import { BOSS_SECONDS, GOLDEN_EVERY, SET_SITUATIONS, SPECIAL_HENS, TROPHIES, isN
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST } from '../config/legend.js'
+import { FOX } from '../config/farm.js'
+import * as farm from '../domain/farm.js'
 import * as worlds from '../domain/worlds.js'
 import { createTapGuard } from '../domain/tapGuard.js'
 import { GameError } from '../services/gameService.js'
@@ -102,6 +104,22 @@ export const useCoop = create((set, get) => {
     const rested = runtime.guard.tiredness(now)
     if (get().tapShare !== rested && (get().tapShare > 0 || now - (runtime.lastRefused ?? 0) > 1500)) patch.tapShare = rested
     if (golden && now > golden.until) patch.golden = null
+    // The night fox: it prowls, then gets in unless the farm's guard scares it.
+    const fox = get().fox
+    if (fox && now > fox.until) {
+      patch.fox = null
+      if (Math.random() < farm.foxGuard(next)) {
+        pushNotice({ kind: 'achievement', title: '🦊 Le renard a fait demi-tour', detail: 'Tes clôtures et lanternes l’ont fait fuir' })
+      } else {
+        const raid = rules.foxRaid(next)
+        next = raid.coop
+        if (raid.stolen > 0) pushNotice({ kind: 'break', title: `🦊 Le renard a volé ${eggLabel(raid.stolen)} œufs`, detail: 'Clôtures, lanternes et épouvantail le font fuir (🛠️ Aménager)' })
+      }
+    }
+    if (!fox && now >= (get().foxAt ?? Infinity) && !runtime.preview) {
+      if (night() && next.lifetime > 1e5) patch.fox = { x: 8 + Math.random() * 70, y: 35 + Math.random() * 35, until: now + FOX.stays * 1000, id: now }
+      patch.foxAt = nextFoxAt(now)
+    }
     if (!golden && rules.unlocked(next, 'golden') && now >= get().goldenAt) {
       patch.golden = { x: 10 + Math.random() * 75, y: 15 + Math.random() * 55, until: now + rules.goldenStays(next) * 1000, id: now }
       patch.goldenAt = nextGoldenAt(next, now + rules.goldenStays(next) * 1000)
@@ -113,6 +131,8 @@ export const useCoop = create((set, get) => {
     if (now - runtime.lastSync > SYNC) keep(true)
     else if (now - runtime.lastKeep > KEEP) keep(false)
   }
+
+  const nextFoxAt = (now) => now + (FOX.every.min + Math.random() * (FOX.every.max - FOX.every.min)) * 1000
 
   const hatchedNotice = (result, from) => {
     const hen = result.hen
@@ -130,6 +150,8 @@ export const useCoop = create((set, get) => {
     away: null,
     golden: null,
     goldenAt: Infinity,
+    fox: null,
+    foxAt: Infinity,
     frenzyFlash: 0,
 
     /** Opens the coop when its tab shows; returns a function closing it. */
@@ -139,11 +161,12 @@ export const useCoop = create((set, get) => {
       get().loadGifts()
       get().loadLegends()
       get().joinPantheon()
+      get().loadContest()
       const now = Date.now()
       runtime.lastTick = now
       runtime.lastKeep = now
       runtime.lastSync = now
-      set({ goldenAt: nextGoldenAt(get().coop, now) })
+      set({ goldenAt: nextGoldenAt(get().coop, now), foxAt: get().foxAt === Infinity ? nextFoxAt(now) : get().foxAt })
       clearInterval(runtime.timer)
       runtime.timer = setInterval(loop, TICK)
       const hide = () => document.visibilityState === 'hidden' && keep(true)
@@ -269,6 +292,71 @@ export const useCoop = create((set, get) => {
 
     wearSkin(id) {
       apply(rules.wearSkin(get().coop, id), { sync: true })
+    },
+
+    /** A tap on the fox chases it away; it drops what it carried. */
+    chaseFox() {
+      if (!get().fox) return
+      const result = rules.foxChased(get().coop)
+      set({ fox: null })
+      apply(result.coop, { sync: true })
+      pushNotice({ kind: 'achievement', title: '🦊 Ouste ! Le renard détale', detail: `Il a laissé tomber ${eggLabel(result.found)} œufs` })
+    },
+
+    /* ---------- The farm contest ---------- */
+
+    contest: null,
+
+    /** This week's best farms, and the cup of last week's contest when the player made the top 3. */
+    async loadContest() {
+      const sync = accountSync()
+      if (!sync?.contestTop || runtime.preview) return
+      const now = Date.now()
+      const week = rules.weekOf(now)
+      const last = rules.weekOf(now - 7 * 86400000)
+      try {
+        const [top, before] = await Promise.all([sync.contestTop(week, 10), sync.contestTop(last, 3)])
+        set({ contest: { week, top, last: before } })
+        const rank = before.findIndex((f) => f.uid === sync.uid) + 1
+        const coop = get().coop
+        if (rank >= 1 && coop) {
+          const next = farm.claimContest(coop, last, rank)
+          if (next) {
+            apply(next, { sync: true })
+            pushNotice({ kind: 'achievement', title: `${['🥇', '🥈', '🥉'][rank - 1]} Ta ferme est n°${rank} du concours !`, detail: 'Ta coupe t’attend dans la remise (🛠️ Aménager → Décorer)' })
+          }
+        }
+      } catch (error) {
+        console.warn('[poule] contest:', error)
+      }
+    },
+
+    /** A heart for a farm visited (once a week per farm). Returns its votes, or null. */
+    async voteFarm(owner, pseudo) {
+      const sync = accountSync()
+      if (!sync?.voteFarm) return null
+      try {
+        const votes = await sync.voteFarm(rules.weekOf(Date.now()), owner, pseudo)
+        get().loadContest()
+        return votes
+      } catch (error) {
+        console.error(error)
+        pushNotice({ kind: 'break', title: 'Vote impossible', detail: 'Connecte-toi avec un pseudo pour voter' })
+        return null
+      }
+    },
+
+    farmVotes(owner) {
+      const sync = accountSync()
+      return sync?.farmVotes ? sync.farmVotes(rules.weekOf(Date.now()), owner) : Promise.resolve({ votes: 0, voted: false })
+    },
+
+    /** Makes the land bigger (feathers). */
+    growFarm() {
+      const next = rules.growFarm(get().coop)
+      if (!next) return false
+      apply(next, { sync: true })
+      return true
     },
 
     catchGolden() {

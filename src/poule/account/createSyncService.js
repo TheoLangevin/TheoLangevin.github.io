@@ -507,6 +507,14 @@ export function createSyncService({
     },
     legends: () => cloud.legends(100),
 
+    /** The weekly farm contest: a ❤️ for a farm visited, its votes, and the week's best farms. */
+    async voteFarm(week, owner, ownerPseudo) {
+      if (!uid) throw new Error('no-account')
+      return cloud.voteFarm(week, owner, uid, ownerPseudo)
+    },
+    farmVotes: (week, owner) => cloud.farmVotes(week, owner, uid),
+    contestTop: (week, size) => cloud.contestTop(week, size),
+
     /** Christmas: send an elf hen to a player by pseudo (after the finale), and the ones received. */
     async sendHenGift(toPseudo, wish = 0) {
       if (!uid || !pseudo) throw new Error('no-pseudo')

@@ -8,19 +8,20 @@ import { drawFarm, newHen, pickTile, stepHens, walkable } from './isoScene.js'
 const HEN = new Map(SPECIAL_HENS.map((h) => [h.id, h]))
 const BUILDING = new Map(BUILDINGS.map((b) => [b.id, b]))
 const ICONS = Object.fromEntries(DECOS.map((d) => [d.id, d.icon]))
+const HEN_ICONS = Object.fromEntries(SPECIAL_HENS.map((h) => [h.id, h.icon]))
 const PALETTE = { 'barn-night': 'night', station: 'space', snow: 'snow', 'golden-farm': 'gold', village: 'village', cosmos: 'cosmos', zen: 'zen', mill: 'mill', ocean: 'ocean' }
 
 /** What the scene shows of a coop: where things stand (with the buildings' level), hens, palette. */
 function sceneOf(coop) {
-  const { items, paths, taken } = layoutOf(coop)
+  const { items, paths, taken, size } = layoutOf(coop)
   const placed = items.map((it) =>
     it.kind === 'building' ? { ...it, icon: BUILDING.get(it.id).icon, level: buildingLevel(owned(coop, it.id)) } : it,
   )
   const plain = 2 + Math.min(4, Math.floor(Math.log10(coop.lifetime + 1) / 2))
   const badges = coop.equipped.map((id) => HEN.get(id)?.icon ?? null)
   const palette = PALETTE[coop.skin.decor] ?? (isNightHour(new Date().getHours()) ? 'night' : 'day')
-  const walkKey = [...taken].sort().join(';')
-  return { items: placed, paths, palette, hens: plain + badges.length, badges, taken, walkKey }
+  const walkKey = `${size}:${[...taken].sort().join(';')}`
+  return { items: placed, paths, palette, hens: plain + badges.length, badges, taken, walkKey, size }
 }
 
 /**
@@ -52,7 +53,7 @@ export default function IsoFarm({ coop, edit = null, onTile = null }) {
       const scene = latest.current
       if (scene.walkKey !== walkKey) {
         walkKey = scene.walkKey
-        walk = walkable(scene.taken)
+        walk = walkable(scene.taken, scene.size)
       }
       while (hens.length < scene.hens) hens.push(newHen(hens.length))
       hens.length = scene.hens
@@ -68,6 +69,8 @@ export default function IsoFarm({ coop, edit = null, onTile = null }) {
         items: scene.items,
         paths: scene.paths,
         icons: ICONS,
+        henIcons: HEN_ICONS,
+        size: scene.size,
         hens: scene.edit ? [] : hens,
         edit: scene.edit,
       })
@@ -92,7 +95,7 @@ export default function IsoFarm({ coop, edit = null, onTile = null }) {
   const click = (event) => {
     if (!tap.current) return
     const box = svg.current.getBoundingClientRect()
-    const tile = pickTile(event.clientX - box.left, event.clientY - box.top, box.width, box.height, true)
+    const tile = pickTile(event.clientX - box.left, event.clientY - box.top, box.width, box.height, true, latest.current.size)
     if (tile) tap.current(...tile)
   }
 

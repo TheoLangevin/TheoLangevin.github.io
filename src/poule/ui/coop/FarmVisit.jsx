@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { BUILDINGS, HEN_DUOS, SPECIAL_HENS } from '../../config/coop.js'
+import { useCoop } from '../../state/useCoop.js'
 import Dialog from '../account/Dialog.jsx'
 import { eggs } from './format.js'
 import IsoFarm from './IsoFarm.jsx'
@@ -14,7 +16,17 @@ const decosOf = (layout) => {
 const HEN = new Map(SPECIAL_HENS.map((h) => [h.id, h]))
 
 /** Another player's farm, as they see it: buildings, hens on the perch and decor. */
-export default function FarmVisit({ pseudo, farm, lifetime = 0, onClose }) {
+export default function FarmVisit({ uid, pseudo, farm, lifetime = 0, onClose }) {
+  const vote = useCoop((s) => s.voteFarm)
+  const votesOf = useCoop((s) => s.farmVotes)
+  const [hearts, setHearts] = useState(null)
+  useEffect(() => {
+    let live = true
+    if (uid) votesOf(uid).then((v) => live && setHearts(v)).catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [uid, votesOf])
   const hens = (farm.hens ?? []).filter((id) => HEN.has(id))
   const layout = farm.layout && validFarm({ ...farm.layout, decos: decosOf(farm.layout) }) ? { ...farm.layout, decos: decosOf(farm.layout) } : null
   const coop = { buildings: farm.b ?? {}, equipped: hens, lifetime, skin: { hen: farm.hen, decor: farm.decor }, farm: layout }
@@ -33,6 +45,24 @@ export default function FarmVisit({ pseudo, farm, lifetime = 0, onClose }) {
             </div>
           )}
         </section>
+        {uid && (
+          <div className="farm-visit__vote">
+            <button
+              type="button"
+              className={`coop-buy${hearts?.voted ? ' coop-buy--ghost' : ''}`}
+              disabled={!hearts || hearts.voted}
+              onClick={async () => {
+                const votes = await vote(uid, pseudo)
+                if (votes != null) setHearts({ votes, voted: true })
+              }}
+            >
+              {hearts?.voted ? '❤️ Tu as voté cette semaine' : '🤍 J’aime cette ferme'}
+            </button>
+            <span>
+              ❤️ {hearts?.votes ?? '…'} cette semaine{farm.wins ? ` · 🏆 ${farm.wins} concours gagné${farm.wins > 1 ? 's' : ''}` : ''}
+            </span>
+          </div>
+        )}
         {hens.length > 0 && (
           <>
             <h3 className="sheet__h">Au perchoir</h3>

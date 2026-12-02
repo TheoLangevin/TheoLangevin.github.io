@@ -5,6 +5,15 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-02-bonus',
+    date: '2 déc. 2026',
+    title: 'Mes bonus et effet de masse 💪',
+    items: [
+      'Nouveau bouton « 📊 Mes bonus » sur la ferme : le multiplicateur total, ce que rapportent poules, trophées, plumes, collections, mondes et talents, le détail par bâtiment, le toucher, les œufs dorés et le hors ligne.',
+      'Effet de masse : au-delà de 25, chaque Nid douillet ajoute +2 % à tous les nids, chaque Botte de paille +1,5 %, et chaque Perchoir, Abreuvoir et Mangeoire +1 %. Avoir beaucoup de petits bâtiments rapporte un peu plus.',
+    ],
+  },
+  {
     id: '2026-12-02-sets',
     date: '2 déc. 2026',
     title: 'Sets de poules : ton deck pour chaque situation 🃏',

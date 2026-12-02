@@ -6,6 +6,7 @@ import {
   COOP_SKINS,
   HEN_MAX_LEVEL,
   HEN_RARITIES,
+  MASS_FROM,
   MILESTONES,
   PERKS,
   SPECIAL_HENS,
@@ -40,6 +41,7 @@ import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/L
 import './coop.css'
 import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
 import HenSets from '../coop/HenSets.jsx'
+import BonusSheet from '../coop/BonusSheet.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -188,6 +190,7 @@ function Stage({ coop }) {
   const equipped = usePoule((s) => s.equipped)
   const [floaters, setFloaters] = useState([])
   const [squash, setSquash] = useState(0)
+  const [bonus, setBonus] = useState(false)
   const stage = useRef(null)
   const now = Date.now()
   const frenzy = now < coop.frenzyUntil
@@ -225,7 +228,13 @@ function Stage({ coop }) {
           <span className="coop-settle">🚚 Les poules s’installent : {Math.floor(rules.settling(coop) * 100)} %</span>
         )}
         {frenzy && <span className="coop-frenzy">Frénésie ×3 · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
+        {pps > 0 && (
+          <button type="button" className="coop-bonus-btn" onClick={() => setBonus(true)}>
+            📊 Mes bonus · {rules.bonusSummary(coop, now).total}
+          </button>
+        )}
       </div>
+      {bonus && <BonusSheet coop={coop} onClose={() => setBonus(false)} />}
       <button
         type="button"
         className={`coop-hen coop-hen--${skin.id}`}
@@ -305,6 +314,8 @@ function Buildings({ coop }) {
               </b>
               <small>
                 {n ? `${eggs(pps)}/s · ${pps / total < 0.01 ? '< 1' : Math.round((pps / total) * 100)} %` : `+${eggs(b.pps * rules.globalMultiplier(coop))}/s chacun`}
+                {b.mass && n > MASS_FROM && <span className="coop-mass"> · 💪 masse +{Math.round(rules.massBonus(coop, b.id) * 100)} %</span>}
+                {b.mass && n > 0 && n <= MASS_FROM && <span className="coop-mass"> · 💪 masse dès {MASS_FROM + 1}</span>}
               </small>
               {n > 0 && milestone && (
                 <span

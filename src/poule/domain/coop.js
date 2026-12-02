@@ -1,5 +1,6 @@
 import { FINALE as XMAS_FINALE } from '../config/christmas.js'
 import { COSMIC, LEGEND_DECOR, LEGEND_HEN, PLATINUM, PLATINUM_BONUS } from '../config/legend.js'
+import { OFFLINE_MAX_HOURS, SWAPS, TALENT_MAX_LEVEL, TALENTS, talentCost } from '../config/feathers.js'
 import {
   BOSS_BASE_HP,
   BOSS_WIN_POINTS,
@@ -39,6 +40,7 @@ import {
   FEATHER_BASE,
   FED_CAP_HOURS,
   FED_MINUTES,
+  GOLDEN_STAYS,
   FED_MULTIPLIER,
   FEED_COST,
   OMELETTE_FLOOR,
@@ -80,17 +82,26 @@ const UPGRADE = byId(COOP_UPGRADES)
 const HEN = byId(SPECIAL_HENS)
 const SKIN = byId(COOP_SKINS)
 const PERK = byId(PERKS)
+const TALENT = byId(TALENTS)
 const TROPHY = byId(TROPHIES)
 
 export const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10)
 
 /** The part of a move that a move resets. */
-function freshRun(perks = []) {
+function freshRun(perks = [], before = {}) {
   const memory = perks.includes('nest-memory')
+  const buildings = memory ? { nest: 10, perch: 5 } : {}
+  // « Mémoire du domaine »: a tenth of every building stays.
+  if (perks.includes('nest-memory-2')) {
+    for (const [id, n] of Object.entries(before)) {
+      const kept = Math.floor(n * 0.1)
+      if (kept > (buildings[id] ?? 0)) buildings[id] = kept
+    }
+  }
   return {
     eggs: 0,
     total: 0,
-    buildings: memory ? { nest: 10, perch: 5 } : {},
+    buildings,
     upgrades: [],
     frenzyUntil: 0,
     rainUntil: 0,
@@ -144,6 +155,9 @@ const LATER_FIELDS = () => ({
   trades: {},
   legendAt: 0,
   legendSeen: false,
+  talents: {},
+  featherSpent: 0,
+  featherSwaps: { day: '', ticket: 0, fragment: 0 },
   platinum: [],
   cosmic: 0,
 })
@@ -155,7 +169,14 @@ export function upgradeCoop(raw) {
 }
 
 const has = (coop, perk) => coop.perks.includes(perk)
-export const henSlots = (coop) => HEN_SLOTS + (has(coop, 'fourth-slot') ? 1 : 0)
+export const henSlots = (coop) => HEN_SLOTS + (has(coop, 'fourth-slot') ? 1 : 0) + (has(coop, 'fifth-slot') ? 1 : 0)
+/** A talent's level (config/feathers.js). */
+export const talent = (coop, id) => coop.talents?.[id] ?? 0
+export const maxExpeditions = (coop) => MAX_EXPEDITIONS + (has(coop, 'traveler') ? 1 : 0)
+export const bossTries = (coop) => BOSS_TRIES + (has(coop, 'warrior-heart') ? 1 : 0)
+export const starDupes = (coop) => (has(coop, 'soft-fusion') ? 2 : STAR_DUPES)
+export const fedMinutes = (coop) => FED_MINUTES * (has(coop, 'eternal-feeder') ? 2 : 1)
+export const goldenStays = (coop) => GOLDEN_STAYS * (has(coop, 'rolling-egg') ? 2 : 1)
 
 export function validCoop(value) {
   if (!value || typeof value !== 'object') return false
@@ -194,7 +215,7 @@ export function validCoop(value) {
   if (!Object.entries(value.dupes).every(([id, n]) => HEN.has(id) && int(n, 1e6))) return false
   const places = (id) => id === 'farm' || Boolean(value.worlds[id])
   for (const [id, b] of Object.entries(value.bosses)) {
-    if (!BOSSES[id] || !places(id) || !isMap(b) || !int(b.level, 1e4) || b.level < 1 || !day(b.day) || !int(b.tries, BOSS_TRIES)) return false
+    if (!BOSSES[id] || !places(id) || !isMap(b) || !int(b.level, 1e4) || b.level < 1 || !day(b.day) || !int(b.tries, BOSS_TRIES + 1)) return false
     if (b.best !== undefined && !(num(b.best) && b.best <= 1)) return false
     if (b.won !== undefined && typeof b.won !== 'boolean') return false
   }
@@ -203,13 +224,17 @@ export function validCoop(value) {
     if (!isMap(m) || typeof m.id !== 'string' || m.id.length > 10 || !num(m.start) || m.start > value.lifetime) return false
   }
   if (!num(value.legendAt) || !int(value.cosmic, COSMIC.max) || typeof value.legendSeen !== 'boolean') return false
+  if (!isMap(value.talents) || !Object.entries(value.talents).every(([id, n]) => TALENT.has(id) && int(n, TALENT.get(id).max ?? TALENT_MAX_LEVEL))) return false
+  const sw = value.featherSwaps
+  if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
+  if (freeFeathers(value) < 0) return false
   if (!Array.isArray(value.platinum) || value.platinum.length > PLATINUM.length || !value.platinum.every((id) => PLATINUM.some((t) => t.id === id))) return false
   if (new Set(value.platinum).size !== value.platinum.length) return false
   if (!Array.isArray(value.claims) || value.claims.length > 100 || !value.claims.every((c) => typeof c === 'string' && c.length <= 40)) return false
   if (!isMap(value.trades) || Object.keys(value.trades).length > 200) return false
   if (!Object.entries(value.trades).every(([id, state]) => id.length <= 60 && (state === 'sent' || state === 'done'))) return false
   const ex = value.expeditions
-  if (!Array.isArray(ex) || ex.length > MAX_EXPEDITIONS || new Set(ex.map((e) => e?.hen)).size !== ex.length) return false
+  if (!Array.isArray(ex) || ex.length > MAX_EXPEDITIONS + 1 || new Set(ex.map((e) => e?.hen)).size !== ex.length) return false
   for (const e of ex) {
     if (!isMap(e) || !value.hens[e.hen] || value.equipped.includes(e.hen) || !places(e.place)) return false
     if (![e.start, e.end, e.amount].every(num) || e.end < e.start || !int(e.tickets, 10) || !int(e.fragments, 10)) return false
@@ -306,6 +331,7 @@ export function globalMultiplier(coop) {
     (1 + collectionBonus(coop)) *
     (1 + worldsFarmBonus(coop)) *
     (1 + PLATINUM_BONUS * (coop.platinum?.length ?? 0)) *
+    (1 + 0.05 * talent(coop, 'prod')) *
     (1 + COSMIC.bonus * (coop.cosmic ?? 0))
   )
 }
@@ -338,7 +364,7 @@ const fedFactor = (coop, seconds, now) => (seconds > 0 ? 1 + (overlap(coop.fedUn
 export function feed(coop, now) {
   const cap = now + FED_CAP_HOURS * 3_600_000
   if (coop.grain < FEED_COST || coop.fedUntil >= cap - 60_000) return null
-  return { ...coop, grain: coop.grain - FEED_COST, fedUntil: Math.min(cap, Math.max(coop.fedUntil, now) + FED_MINUTES * 60_000) }
+  return { ...coop, grain: coop.grain - FEED_COST, fedUntil: Math.min(cap, Math.max(coop.fedUntil, now) + fedMinutes(coop) * 60_000) }
 }
 
 /** XP bonus the coop's trophies give on the road. */
@@ -348,7 +374,7 @@ export const coopXpBonus = (coop) => (coop ? Math.min(TROPHY_XP_CAP, coop.trophi
 export const omeletteCost = (coop) => Math.ceil(Math.max(OMELETTE_FLOOR, production(coop) * OMELETTE_SECONDS))
 
 export function tapValue(coop, now = 0, { lucky = false } = {}) {
-  let mult = has(coop, 'gold-fingers') ? 3 : 1
+  let mult = (has(coop, 'gold-fingers-3') ? 8 : has(coop, 'gold-fingers-2') ? 5 : has(coop, 'gold-fingers') ? 3 : 1) * (1 + 0.1 * talent(coop, 'tap'))
   let share = 0
   for (const id of coop.upgrades) {
     const upgrade = UPGRADE.get(id)
@@ -361,10 +387,14 @@ export function tapValue(coop, now = 0, { lucky = false } = {}) {
 }
 
 export const goldenTapChance = (coop) => sum(henBonuses(coop), 'goldenTap')
-export const goldenSpeed = (coop) => (1 + sum(henBonuses(coop), 'golden')) * (has(coop, 'golden-eye') ? 1.5 : 1)
-export const frenzySeconds = (coop) => FRENZY_SECONDS + sum(henBonuses(coop), 'frenzy') + (has(coop, 'long-frenzy') ? 15 : 0)
-export const offlineCap = (coop) => (has(coop, 'light-sleep') ? 12 * 3600 : OFFLINE_CAP)
-export const offlineShare = (coop) => OFFLINE_SHARE + sum(henBonuses(coop), 'offline') + (has(coop, 'light-sleep') ? 0.1 : 0)
+export const goldenSpeed = (coop) =>
+  (1 + sum(henBonuses(coop), 'golden')) * (has(coop, 'golden-eye-2') ? 2 : has(coop, 'golden-eye') ? 1.5 : 1) * (1 + 0.05 * talent(coop, 'golden'))
+export const frenzySeconds = (coop) =>
+  FRENZY_SECONDS + sum(henBonuses(coop), 'frenzy') + (has(coop, 'long-frenzy-2') ? 30 : has(coop, 'long-frenzy') ? 15 : 0)
+export const offlineCap = (coop) =>
+  Math.min(OFFLINE_MAX_HOURS * 3600, (has(coop, 'light-sleep-2') ? 16 * 3600 : has(coop, 'light-sleep') ? 12 * 3600 : OFFLINE_CAP) + talent(coop, 'offline') * 3600)
+export const offlineShare = (coop) =>
+  OFFLINE_SHARE + sum(henBonuses(coop), 'offline') + (has(coop, 'light-sleep-2') ? 0.2 : has(coop, 'light-sleep') ? 0.1 : 0)
 
 /* ---------- Earning ---------- */
 
@@ -450,7 +480,9 @@ export function buyUpgrade(coop, id) {
 
 export function buySkin(coop, id, now = Date.now()) {
   const skin = SKIN.get(id)
-  if (!skin || skin.season || coop.skins.includes(id) || coop.eggs < skin.cost) return coop
+  if (!skin || skin.season || coop.skins.includes(id)) return coop
+  if (skin.feathers) return freeFeathers(coop) >= skin.feathers ? { ...coop, skins: [...coop.skins, id] } : coop
+  if (coop.eggs < skin.cost) return coop
   if (skin.event && activeEvent(now)?.id !== skin.event) return coop
   return { ...coop, eggs: coop.eggs - skin.cost, skins: [...coop.skins, id] }
 }
@@ -501,8 +533,9 @@ export function receiveHen(coop, hen) {
 
 /** Fuses a hen at the top level with STAR_DUPES duplicates: it becomes starred. */
 export function fuseHen(coop, id) {
-  if (coop.hens[id] !== HEN_MAX_LEVEL || (coop.dupes[id] ?? 0) < STAR_DUPES) return null
-  return { ...coop, hens: { ...coop.hens, [id]: STAR_LEVEL }, dupes: { ...coop.dupes, [id]: coop.dupes[id] - STAR_DUPES } }
+  const need = starDupes(coop)
+  if (coop.hens[id] !== HEN_MAX_LEVEL || (coop.dupes[id] ?? 0) < need) return null
+  return { ...coop, hens: { ...coop.hens, [id]: STAR_LEVEL }, dupes: { ...coop.dupes, [id]: coop.dupes[id] - need } }
 }
 
 /** A night hen, at random (or null if there is none). */
@@ -518,7 +551,8 @@ export const hatchCost = (coop) =>
   Math.ceil(
     Math.max(HATCH_FLOOR, production(coop) * HATCH_SECONDS) *
       (1 + HATCH_GROWTH * henLevels(coop)) *
-      (has(coop, 'cheap-hatch') ? 0.7 : 1) *
+      (has(coop, 'cheap-hatch-2') ? 0.5 : has(coop, 'cheap-hatch') ? 0.7 : 1) *
+      (1 - 0.03 * talent(coop, 'hatch')) *
       (1 - Math.min(0.5, henSum(coop, 'hatch'))),
   )
 
@@ -529,7 +563,14 @@ export function hatch(coop, rollRarity, rollHen, { night = false, rollNight = 1 
   if (!ticket && coop.eggs < cost) return null
   const hen = night && rollNight < NIGHT_HEN_CHANCE ? nightHen(rollHen) : drawHen(rollRarity, rollHen)
   const paid = ticket ? { ...coop, tickets: coop.tickets - 1 } : { ...coop, eggs: coop.eggs - cost }
-  return { ...receiveHen({ ...paid, hatched: coop.hatched + 1 }, hen), hen, ticket }
+  const result = { ...receiveHen({ ...paid, hatched: coop.hatched + 1 }, hen), hen, ticket }
+  // « Couvée jumelle »: sometimes a second hen comes out of the same egg.
+  const frac = (x) => x - Math.floor(x)
+  if (has(coop, 'twin-hatch') && frac(rollHen * 977 + rollRarity * 13) < 0.1) {
+    const twin = drawHen(frac(rollRarity * 311), frac(rollHen * 131))
+    return { ...receiveHen(result.coop, twin), hen, ticket, twin }
+  }
+  return result
 }
 
 export function caughtGolden(coop, now, roll, rollRarity, rollHen, { night = false } = {}) {
@@ -608,7 +649,45 @@ export function buyCosmic(coop) {
 
 export const feathersFor = (lifetime) => Math.floor(Math.cbrt(lifetime / FEATHER_BASE))
 export const featherGain = (coop) => Math.max(0, feathersFor(coop.lifetime) - coop.feathers)
-export const freeFeathers = (coop) => coop.feathers - coop.perks.reduce((acc, id) => acc + PERK.get(id).cost, 0)
+/** Feathers spent on talents: every level bought so far. */
+export const talentsSpent = (coop) =>
+  Object.values(coop.talents ?? {}).reduce((acc, level) => {
+    let spent = 0
+    for (let k = 0; k < level; k++) spent += talentCost(k)
+    return acc + spent
+  }, 0)
+
+export const freeFeathers = (coop) =>
+  coop.feathers -
+  coop.perks.reduce((acc, id) => acc + PERK.get(id).cost, 0) -
+  talentsSpent(coop) -
+  coop.skins.reduce((acc, id) => acc + (SKIN.get(id)?.feathers ?? 0), 0) -
+  (coop.featherSpent ?? 0)
+
+/** Buys the next level of a talent. */
+export function buyTalent(coop, id) {
+  const t = TALENT.get(id)
+  const level = talent(coop, id)
+  if (!t || level >= (t.max ?? TALENT_MAX_LEVEL) || freeFeathers(coop) < talentCost(level)) return null
+  return { ...coop, talents: { ...coop.talents, [id]: level + 1 } }
+}
+
+/** Today's swaps left for a kind ('ticket' or 'fragment'). */
+export function swapsLeft(coop, kind, now) {
+  const sw = coop.featherSwaps
+  const used = sw?.day === dayOf(now) ? sw[kind] : 0
+  return SWAPS[kind].perDay - used
+}
+
+/** Swaps feathers for an incubator ticket or an adventure fragment, a few a day. */
+export function swapFeathers(coop, kind, now) {
+  const swap = SWAPS[kind]
+  if (!swap || swapsLeft(coop, kind, now) <= 0 || freeFeathers(coop) < swap.feathers) return null
+  const today = dayOf(now)
+  const sw = coop.featherSwaps?.day === today ? coop.featherSwaps : { day: today, ticket: 0, fragment: 0 }
+  const got = kind === 'ticket' ? { tickets: coop.tickets + 1 } : { fragments: coop.fragments + 1 }
+  return { ...coop, ...got, featherSpent: (coop.featherSpent ?? 0) + swap.feathers, featherSwaps: { ...sw, [kind]: sw[kind] + 1 } }
+}
 
 /** Eggs laid in all moves needed for the next feather. */
 export const nextFeatherAt = (coop) => (feathersFor(coop.lifetime) + 1) ** 3 * FEATHER_BASE
@@ -617,13 +696,14 @@ export function moveHouse(coop) {
   const gained = featherGain(coop)
   if (gained < 1) return null
   const feathers = coop.feathers + gained
-  const moved = { ...coop, ...freshRun(coop.perks), feathers, moves: coop.moves + 1, lastRun: coop.total }
+  const moved = { ...coop, ...freshRun(coop.perks, coop.buildings), feathers, moves: coop.moves + 1, lastRun: coop.total }
   return { coop: refresh(moved).coop, gained }
 }
 
 export function buyPerk(coop, id) {
   const perk = PERK.get(id)
   if (!perk || has(coop, id) || freeFeathers(coop) < perk.cost) return coop
+  if (perk.requires && !has(coop, perk.requires)) return coop
   const next = { ...coop, perks: [...coop.perks, id] }
   if (id === 'nest-memory') {
     next.buildings = { ...coop.buildings, nest: Math.max(10, owned(coop, 'nest')), perch: Math.max(5, owned(coop, 'perch')) }
@@ -870,9 +950,9 @@ const placeOk = (coop, place) => place === 'farm' || isOpen(coop, place)
 /** Sends a special hen on an expedition: it leaves the perch until it comes back. */
 export function sendExpedition(coop, hen, place, kind, now) {
   const trip = EXPEDITIONS.find((e) => e.id === kind)
-  if (!trip || !coop.hens[hen] || !placeOk(coop, place) || coop.expeditions.length >= MAX_EXPEDITIONS) return null
+  if (!trip || !coop.hens[hen] || !placeOk(coop, place) || coop.expeditions.length >= maxExpeditions(coop)) return null
   if (coop.expeditions.some((e) => e.hen === hen)) return null
-  const seconds = trip.hours * 3600
+  const seconds = trip.hours * 3600 * (has(coop, 'traveler') ? 0.75 : 1)
   const amount = Math.max(100, placePps(coop, place) * seconds * EXPEDITION_SHARE * levelScale(coop.hens[hen]))
   const expedition = { hen, place, kind, start: now, end: now + seconds * 1000, amount, tickets: trip.tickets, fragments: trip.fragments }
   return { ...unequipHen(coop, hen), expeditions: [...coop.expeditions, expedition] }
@@ -903,7 +983,7 @@ export function bossToday(coop, place, now) {
   const b = coop.bosses[place]
   const level = b?.level ?? 1
   const tries = b && b.day === dayOf(now) ? b.tries : 0
-  return { level, hp: bossHp(level), left: BOSS_TRIES - tries }
+  return { level, hp: bossHp(level), left: Math.max(0, bossTries(coop) - tries) }
 }
 
 /** Damage of one tap on a boss (before the tap guard's share): the hens' tap bonus helps. */
@@ -920,7 +1000,7 @@ export function finishBoss(coop, place, damage, now) {
   const level = won ? today.level + 1 : today.level
   const before = coop.bosses[place]?.day === dayOf(now) ? coop.bosses[place] : null
   const best = Math.max(before?.best ?? 0, Math.min(1, dealt / today.hp))
-  const record = { level, day: dayOf(now), tries: BOSS_TRIES - today.left + 1, best, won: Boolean(before?.won) || won }
+  const record = { level, day: dayOf(now), tries: bossTries(coop) - today.left + 1, best, won: Boolean(before?.won) || won }
   let next = { ...coop, bosses: { ...coop.bosses, [place]: record } }
   let amount = 0
   let tickets = 0

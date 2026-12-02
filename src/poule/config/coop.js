@@ -234,6 +234,22 @@ export const PERKS = Object.freeze(
     { id: 'fourth-slot', icon: '🏠', label: 'Grand perchoir', detail: 'Une 4ᵉ place pour une poule spéciale', cost: 20 },
     { id: 'haggler', icon: '🤝', label: 'Marchandeur', detail: 'Marché : 25 % d’œufs en moins par jeton', cost: 30 },
     { id: 'long-frenzy', icon: '🔥', label: 'Frénésie durable', detail: 'Frénésie +15 s', cost: 50 },
+    // Second and third ranks: each needs the one before.
+    { id: 'golden-eye-2', icon: '👁️', label: 'Œil de lynx II', detail: 'Œuf doré 2 fois plus fréquent (au lieu de +50 %)', cost: 60, requires: 'golden-eye' },
+    { id: 'gold-fingers-2', icon: '🫳', label: 'Doigts d’or II', detail: 'Chaque toucher pond 5 fois plus', cost: 80, requires: 'gold-fingers' },
+    { id: 'light-sleep-2', icon: '😴', label: 'Sommeil léger II', detail: 'Hors ligne : jusqu’à 16 h et +20 % de production', cost: 100, requires: 'light-sleep' },
+    { id: 'cheap-hatch-2', icon: '🐣', label: 'Couveuse bénie II', detail: 'Éclosions 50 % moins chères', cost: 120, requires: 'cheap-hatch' },
+    { id: 'long-frenzy-2', icon: '🔥', label: 'Frénésie durable II', detail: 'Frénésie +30 s', cost: 150, requires: 'long-frenzy' },
+    { id: 'nest-memory-2', icon: '🧠', label: 'Mémoire du domaine', detail: 'Chaque déménagement garde 10 % de chaque bâtiment', cost: 200, requires: 'nest-memory' },
+    { id: 'gold-fingers-3', icon: '🫳', label: 'Doigts d’or III', detail: 'Chaque toucher pond 8 fois plus', cost: 250, requires: 'gold-fingers-2' },
+    { id: 'fifth-slot', icon: '🏡', label: 'Perchoir royal', detail: 'Une 5ᵉ place pour une poule spéciale', cost: 300, requires: 'fourth-slot' },
+    // New perks.
+    { id: 'twin-hatch', icon: '🐥', label: 'Couvée jumelle', detail: '10 % de chances qu’une éclosion donne deux poules', cost: 75 },
+    { id: 'rolling-egg', icon: '🥚', label: 'Œuf qui roule', detail: 'L’œuf doré reste 2 fois plus longtemps', cost: 90 },
+    { id: 'traveler', icon: '🧭', label: 'Grand voyageur', detail: 'Une 4ᵉ expédition, et des expéditions 25 % plus courtes', cost: 120 },
+    { id: 'warrior-heart', icon: '⚔️', label: 'Cœur de guerrière', detail: '+1 essai par boss et par jour', cost: 150 },
+    { id: 'soft-fusion', icon: '🔗', label: 'Fusion douce', detail: 'Fusionner demande 2 doublons au lieu de 3', cost: 200 },
+    { id: 'eternal-feeder', icon: '🌾', label: 'Mangeoire éternelle', detail: 'Nourries 2 fois plus longtemps', cost: 250 },
   ].map((perk) => Object.freeze(perk)),
 )
 
@@ -252,6 +268,13 @@ export const COOP_SKINS = Object.freeze(
     { id: 'golden-farm', kind: 'decor', label: 'Ferme dorée', cost: null, season: true },
     { id: 'village', kind: 'decor', label: 'Village de Noël', cost: null, season: true },
     { id: 'cosmos', kind: 'decor', label: 'Ferme céleste', cost: null, season: true },
+    // Bought with golden feathers only (config/feathers.js).
+    { id: 'peacock', kind: 'hen', label: 'Poule paon', cost: null, feathers: 60, accessory: '🦚' },
+    { id: 'viking', kind: 'hen', label: 'Poule viking', cost: null, feathers: 120, accessory: '🪓' },
+    { id: 'witch', kind: 'hen', label: 'Poule sorcière', cost: null, feathers: 200, accessory: '🧙' },
+    { id: 'zen', kind: 'decor', label: 'Ferme japonaise', cost: null, feathers: 100 },
+    { id: 'mill', kind: 'decor', label: 'Moulin hollandais', cost: null, feathers: 150 },
+    { id: 'ocean', kind: 'decor', label: 'Ferme sous la mer', cost: null, feathers: 300 },
   ].map((skin) => Object.freeze(skin)),
 )
 

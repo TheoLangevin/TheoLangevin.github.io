@@ -5,6 +5,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-02-plumes',
+    date: '2 déc. 2026',
+    title: 'Enfin de quoi dépenser vos plumes d’or 🪶',
+    items: [
+      'Nouvel onglet « Plumes » (Ferme → Plus) : Atouts, Talents, Looks et Échanges.',
+      'Atouts de rang II et III (Œil de lynx II, Doigts d’or III, Perchoir royal pour une 5ᵉ poule…) et 6 nouveaux : Couvée jumelle, Œuf qui roule, Grand voyageur, Cœur de guerrière, Fusion douce, Mangeoire éternelle.',
+      'Talents sans fin : production, toucher, hors ligne, chance dorée et couveuse, niveau après niveau.',
+      'Looks seulement en plumes : Poule paon, viking, sorcière, Ferme japonaise, Moulin hollandais, Ferme sous la mer.',
+      'Échanges du jour : des plumes contre des tickets de couveuse ou des fragments d’aventure.',
+    ],
+  },
+  {
     id: '2026-12-01-refonte',
     date: '1ᵉʳ déc. 2026',
     title: 'La Basse-Cour : le jeu fait peau neuve',

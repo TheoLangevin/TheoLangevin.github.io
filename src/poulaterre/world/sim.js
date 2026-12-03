@@ -15,9 +15,9 @@ import {
   skillById,
   writeAdventure,
 } from '../game/progress.js'
-import { ALMANAC, NOTES, PAGES } from '../game/quests.js'
+import { ALMANAC, LETTERS, NOTES, PAGES } from '../game/quests.js'
 import { CREATURES } from './creatures.js'
-import { findPath, routeTo, smoothPath } from './path.js'
+import { clearLine, findPath, routeTo, smoothPath } from './path.js'
 import { tilesOf } from './tileMap.js'
 import { createWalker } from './walker.js'
 
@@ -59,8 +59,14 @@ const FINDS = {
   page: { liste: 'pages', total: () => PAGES.length, textes: PAGES },
   note: { liste: 'notes', total: () => NOTES.length, textes: NOTES },
   almanach: { liste: 'almanach', total: () => ALMANAC.length, textes: ALMANAC },
+  lettre: { liste: 'lettres', total: () => LETTERS.length, textes: LETTERS },
 }
-const FIND_NAMES = { page: 'Page du grimoire', note: 'Note du Fermier', almanach: 'Page de l’Almanach' }
+const FIND_NAMES = {
+  page: 'Page du grimoire',
+  note: 'Note du Fermier',
+  almanach: 'Page de l’Almanach',
+  lettre: 'Lettre du Fermier',
+}
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const centre = (tile) => ({ x: tile.x + 0.5, y: tile.y + 0.5 })
@@ -101,6 +107,7 @@ export function createSim({
       buffUntil: 0,
       safe: { x: Math.floor(start.x), y: Math.floor(start.y) }, // last tile that is not an exit
       leaving: false,
+      hidden: false, // in a basket, where the Fermier cannot see her
       bouncedAt: -99,
     },
     piles: Object.entries(zone.piles ?? {}).flatMap(([char, spec]) =>
@@ -131,8 +138,20 @@ export function createSim({
     }),
     grilles: tilesOf(zone, '|').map((tile) => ({ ...centre(tile), tile })),
     grillesOpen: true,
+    // The Fermier on his rounds (zone.fermier): he puts back at the door any hen he sees outside a basket.
+    fermier: zone.fermier
+      ? {
+          ...zone.fermier,
+          walker: createWalker({ ...centre({ x: zone.fermier.chemin[0][0], y: zone.fermier.chemin[0][1] }), speed: zone.fermier.vitesse }),
+          next: 1,
+          waitUntil: 0,
+          dir: { x: 0, y: 1 },
+          last: centre({ x: zone.fermier.chemin[0][0], y: zone.fermier.chemin[0][1] }),
+          caughtAt: -99,
+        }
+      : null,
     eggs: [],
-    blasts: [], // { x, y, at, kind: 'oeuf' | 'tornade' }
+    blasts: [], // { x, y, at, kind: 'oeuf' | 'tornade' | 'plongeon' }
     cooldowns: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])),
   }
   state.piles.forEach((pile, i) => (pile.id = i))
@@ -321,7 +340,7 @@ export function createSim({
       state.blasts.push({ x, y, at: state.time, kind: 'plongeon' })
       const hit = !fainted() && distance(henPos(), { x, y }) <= plongeon.rayon
       if (hit) hurtHen(plongeon.degats, creature)
-      emit({ type: 'atterrissage', touche: hit })
+      emit({ type: 'atterrissage', kind: creature.kind, touche: hit })
       return true
     }
     if (!creature.diveAt) creature.diveAt = state.time + plongeon.tous
@@ -331,6 +350,52 @@ export function createSim({
     creature.dive = { x: her.x, y: her.y, from: { x: creature.walker.state.x, y: creature.walker.state.y }, start: state.time, at: state.time + plongeon.delai }
     emit({ type: 'plongeon', kind: creature.kind })
     return true
+  }
+
+  // ---- The Fermier ------------------------------------------------------------
+
+  /** Whether the Fermier sees a point: close by, or in front of him, in his lantern's reach, nothing in between. */
+  function fermierSees(f, point) {
+    const w = f.walker.state
+    const dx = point.x - w.x
+    const dy = point.y - w.y
+    const gap = Math.hypot(dx, dy)
+    if (gap < 0.9) return true
+    if (gap > f.vue) return false
+    if ((dx * f.dir.x + dy * f.dir.y) / gap < Math.cos(((f.angle / 2) * Math.PI) / 180)) return false
+    return clearLine(map, w, point, 0)
+  }
+
+  function updateFermier(dt) {
+    const f = state.fermier
+    f.walker.update(dt)
+    const w = f.walker.state
+    const moved = Math.hypot(w.x - f.last.x, w.y - f.last.y)
+    if (moved > 1e-4) f.dir = { x: (w.x - f.last.x) / moved, y: (w.y - f.last.y) / moved }
+    f.last = { x: w.x, y: w.y }
+    if (!w.moving) {
+      const [tx, ty] = f.chemin[f.next]
+      if (!f.waitUntil) f.waitUntil = state.time + f.pause
+      else if (state.time >= f.waitUntil) {
+        f.waitUntil = 0
+        f.next = (f.next + 1) % f.chemin.length
+        walkTo(f.walker, centre({ x: tx, y: ty }), 0)
+      } else if (state.time >= f.waitUntil - f.pause / 2) {
+        // Halfway through his pause he turns toward where he goes next.
+        const gap = Math.hypot(tx + 0.5 - w.x, ty + 0.5 - w.y)
+        if (gap > 0.01) f.dir = { x: (tx + 0.5 - w.x) / gap, y: (ty + 0.5 - w.y) / gap }
+      }
+    }
+    if (fainted() || hen.leaving || hen.hidden || state.time - f.caughtAt < 2.5) return
+    if (!fermierSees(f, henPos())) return
+    // Caught: back at the front door, nothing lost but some pride.
+    f.caughtAt = state.time
+    hen.target = null
+    hen.peck = null
+    hen.walker.place(spawn.x, spawn.y)
+    hen.safe = tileOf(spawn)
+    float(spawn, 'Attrapée !', 'blessure')
+    emit({ type: 'attrapee' })
   }
 
   // ---- Updates ---------------------------------------------------------------
@@ -445,6 +510,7 @@ export function createSim({
     } else {
       hen.safe = here
     }
+    hen.hidden = Boolean(zone.cachettes) && map.at(here.x, here.y) === zone.cachettes
 
     for (const find of state.finds) {
       if (find.taken || distance(me, find) > 0.6) continue
@@ -673,6 +739,7 @@ export function createSim({
     update(dt) {
       state.time += dt
       updateHen(dt)
+      if (state.fermier) updateFermier(dt)
       for (const creature of state.creatures) updateCreature(creature, dt)
       updateEggs()
     },

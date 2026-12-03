@@ -307,7 +307,7 @@ describe('the Grand-Duc', () => {
     const [pv, his] = [sim.state.hen.pv, duc.pv]
     const landing = run(sim, 3, () => !duc.dive)
     expect(duc.pv).toBe(his)
-    expect(landing).toContainEqual({ type: 'atterrissage', touche: true })
+    expect(landing).toContainEqual({ type: 'atterrissage', kind: 'grandduc', touche: true })
     expect(sim.state.hen.pv).toBe(pv - duc.spec.plongeon.degats)
     expect(duc.walker.state).toMatchObject(target)
   })
@@ -319,7 +319,7 @@ describe('the Grand-Duc', () => {
     const me = sim.state.hen.walker.state
     sim.tap({ x: me.x < 6 ? me.x + 3.5 : me.x - 3.5, y: me.y })
     const landing = run(sim, 3, () => !duc.dive)
-    expect(landing).toContainEqual({ type: 'atterrissage', touche: false })
+    expect(landing).toContainEqual({ type: 'atterrissage', kind: 'grandduc', touche: false })
   })
 })
 
@@ -357,5 +357,46 @@ describe('play time, in a zone', () => {
     sim.countTime(2)
     expect(readAdventure(sim.snapshot().aventure).temps).toBe(660)
     expect(sim.playtime()).toBe(661)
+  })
+})
+
+/** A small hall: spawn s, a basket 3, and the Fermier walking from the west to the east and back. */
+const hall = () =>
+  createTileMap({
+    id: 'hall-de-test',
+    sol: 'plancher',
+    decor: 'maison',
+    cachettes: '3',
+    fermier: { chemin: [[2, 3], [10, 3]], vitesse: 1.7, vue: 3.2, angle: 80, pause: 1 },
+    rows: ['WWWWWWWWWWWWW', 'W.s.........W', 'W...........W', 'W...........W', 'W......3....W', 'WWWWWWWWWWWWW'],
+  })
+
+describe('the Fermier on his rounds', () => {
+  it('puts a hen he sees back at the front door', () => {
+    const sim = start({ map: hall() })
+    sim.state.hen.walker.place(9.5, 3.5) // right on his way east
+    const events = run(sim, 12, () => sim.state.fermier.caughtAt > 0)
+    expect(events.map((e) => e.type)).toContain('attrapee')
+    expect(sim.state.hen.walker.state).toMatchObject({ x: 2.5, y: 1.5 })
+  })
+
+  it('walks past a hen hidden in a basket', () => {
+    const sim = start({ map: hall() })
+    sim.state.hen.walker.place(7.5, 4.5)
+    const events = run(sim, 20)
+    expect(sim.state.hen.hidden).toBe(true)
+    expect(events.map((e) => e.type)).not.toContain('attrapee')
+  })
+
+  it('does not see behind him', () => {
+    const sim = start({ map: hall() })
+    const f = sim.state.fermier
+    f.dir = { x: 1, y: 0 }
+    f.walker.place(6.5, 3.5)
+    f.waitUntil = 1e9 // he stays put, looking east
+    sim.state.hen.walker.place(3.5, 3.5)
+    expect(run(sim, 3).map((e) => e.type)).not.toContain('attrapee')
+    sim.state.hen.walker.place(8.5, 3.5)
+    expect(run(sim, 1).map((e) => e.type)).toContain('attrapee')
   })
 })

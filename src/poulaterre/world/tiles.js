@@ -378,17 +378,232 @@ function silo(ctx, { x0, y0, x1, y1 }, door) {
 
 // ---- Inside the Silo ------------------------------------------------------------
 
-/** Floorboards running across, their joints staggered row by row. */
+/** The floor under everything inside: set per zone by paintInside (boards, or flagstones in a cellar). */
+let insideFloor = null
 function planks(ctx, px, py, x, y) {
-  dot(ctx, C.plank, px, py, TILE, TILE)
+  ;(insideFloor ?? woodPlanks)(ctx, px, py, x, y)
+}
+
+/** Floorboards running across, their joints staggered row by row. */
+function woodPlanks(ctx, px, py, x, y, colors = C) {
+  dot(ctx, colors.plank, px, py, TILE, TILE)
   const rand = tileRandom(x, y, 11)
   for (let j = 0; j < TILE; j += 4) {
-    dot(ctx, C.plankSeam, px, py + j, TILE, 1)
-    dot(ctx, C.plankLight, px, py + j + 1, TILE, 1)
+    dot(ctx, colors.plankSeam, px, py + j, TILE, 1)
+    dot(ctx, colors.plankLight, px, py + j + 1, TILE, 1)
     const joint = px + ((x * 5 + (j / 4) * 7 + y * 3) % TILE)
-    dot(ctx, C.plankSeam, joint, py + j, 1, 4)
-    if (rand() < 0.35) dot(ctx, C.plankDark, px + 2 + Math.floor(rand() * 11), py + j + 2, 2, 1)
+    dot(ctx, colors.plankSeam, joint, py + j, 1, 4)
+    if (rand() < 0.35) dot(ctx, colors.plankDark, px + 2 + Math.floor(rand() * 11), py + j + 2, 2, 1)
   }
+}
+
+// ---- The Fermier's house and cellar -------------------------------------------------
+
+const HOUSE = {
+  plank: '#a87448',
+  plankDark: '#8a5a32',
+  plankLight: '#c08a58',
+  plankSeam: '#6a4024',
+  paper: '#e2d3a8',
+  paperStripe: '#c8b682',
+  wainscot: '#7a4e2c',
+  trim: '#a87448',
+  stone: '#6e6660',
+  stoneDark: '#4a4440',
+  stoneLight: '#8a827a',
+  flag: '#5e5852',
+  flagDark: '#3e3a36',
+  flagLight: '#77706a',
+}
+
+const housePlanks = (ctx, px, py, x, y) => woodPlanks(ctx, px, py, x, y, HOUSE)
+
+/** Cellar flagstones: big grey stones, dark mortar between them. */
+function flagstones(ctx, px, py, x, y) {
+  dot(ctx, HOUSE.flagDark, px, py, TILE, TILE)
+  const rand = tileRandom(x, y, 31)
+  for (const [sx, sy, w, h] of [
+    [0, 0, 9, 7],
+    [10, 0, 6, 7],
+    [0, 8, 5, 8],
+    [6, 8, 10, 8],
+  ]) {
+    dot(ctx, HOUSE.flag, px + sx, py + sy, w - 1, h - 1)
+    dot(ctx, HOUSE.flagLight, px + sx, py + sy, w - 1, 1)
+    if (rand() < 0.4) dot(ctx, HOUSE.flagDark, px + sx + 2, py + sy + 3, 2, 1)
+  }
+}
+
+/** A wall of the house: flowered wallpaper over a wooden wainscot, where it faces the room. */
+function wallpaper(ctx, px, py, x, y, map) {
+  const solid = (dx, dy) => 'WT'.includes(map.at(x + dx, y + dy))
+  dot(ctx, '#2a2024', px, py, TILE, TILE)
+  if (!solid(0, 1)) {
+    dot(ctx, HOUSE.paper, px, py + 2, TILE, TILE - 2)
+    for (let k = 1; k < TILE; k += 4) dot(ctx, HOUSE.paperStripe, px + k, py + 2, 1, TILE - 8)
+    const rand = tileRandom(x, y, 32)
+    if (rand() < 0.5) dot(ctx, '#c07a6a', px + 5 + Math.floor(rand() * 6), py + 4 + Math.floor(rand() * 4), 2, 2)
+    dot(ctx, HOUSE.trim, px, py + TILE - 6, TILE, 1)
+    dot(ctx, HOUSE.wainscot, px, py + TILE - 5, TILE, 5)
+    for (let k = 3; k < TILE; k += 5) dot(ctx, '#5e3a20', px + k, py + TILE - 5, 1, 5)
+  }
+  if (!solid(-1, 0)) dot(ctx, '#4a3a30', px, py, 1, TILE)
+  if (!solid(1, 0)) dot(ctx, '#4a3a30', px + TILE - 1, py, 1, TILE)
+}
+
+/** A wall of the cellar: rough stones in staggered rows. */
+function stoneWall(ctx, px, py, x, y, map) {
+  const solid = (dx, dy) => 'WT'.includes(map.at(x + dx, y + dy))
+  dot(ctx, '#1c1816', px, py, TILE, TILE)
+  if (!solid(0, 1)) {
+    dot(ctx, HOUSE.stoneDark, px, py + 3, TILE, TILE - 3)
+    for (let j = 0; j < 3; j++) {
+      const offset = j % 2 ? 4 : 0
+      for (let k = -offset; k < TILE; k += 8) {
+        const sx = Math.max(0, k)
+        dot(ctx, HOUSE.stone, px + sx, py + 4 + j * 4, Math.min(7, TILE - sx, k + 7 - sx), 3)
+        dot(ctx, HOUSE.stoneLight, px + sx, py + 4 + j * 4, Math.min(7, TILE - sx, k + 7 - sx), 1)
+      }
+    }
+  }
+  if (!solid(-1, 0)) dot(ctx, '#2c2622', px, py, 1, TILE)
+  if (!solid(1, 0)) dot(ctx, '#2c2622', px + TILE - 1, py, 1, TILE)
+}
+
+/** A wooden table; its top runs on over neighbouring table tiles, legs at its corners. */
+function table(ctx, px, py, x, y, map) {
+  planks(ctx, px, py, x, y)
+  const same = (dx, dy) => map.at(x + dx, y + dy) === map.at(x, y)
+  const l = same(-1, 0) ? 0 : 1
+  const r = same(1, 0) ? 0 : 1
+  const t = same(0, -1) ? 0 : 2
+  const b = same(0, 1) ? 0 : 3
+  dot(ctx, '#5e3a20', px + l, py + t, TILE - l - r, TILE - t - b)
+  dot(ctx, '#a8743f', px + l + (l ? 1 : 0), py + t + (t ? 1 : 0), TILE - l - r - (l ? 1 : 0) - (r ? 1 : 0), TILE - t - b - (t ? 1 : 0) - (b ? 2 : 0))
+  if (!same(0, -1)) dot(ctx, '#c99258', px + l + 1, py + t + 1, TILE - l - r - 2, 1)
+  if (!same(0, 1) && !same(-1, 0)) dot(ctx, '#5e3a20', px + 2, py + TILE - 3, 2, 3)
+  if (!same(0, 1) && !same(1, 0)) dot(ctx, '#5e3a20', px + TILE - 4, py + TILE - 3, 2, 3)
+}
+
+/** A wicker basket with a cloth in it: a hen inside cannot be seen. */
+function basket(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, '#7a5a2a', px + 1, py + 6, 14, 9)
+  for (let j = 0; j < 8; j += 2) {
+    for (let k = 0; k < 13; k += 3) dot(ctx, j % 4 ? '#c8a060' : '#a8803e', px + 2 + k + (j % 4 ? 1 : 0), py + 7 + j, 2, 1)
+  }
+  dot(ctx, '#e8dcc0', px + 3, py + 4, 10, 3)
+  dot(ctx, '#c0392b', px + 5, py + 4, 2, 3)
+  dot(ctx, '#7a5a2a', px + 2, py + 3, 12, 1)
+}
+
+/** The cast-iron stove, warm. */
+function stove(ctx, px, py, x, y, map, frame) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, '#1e1e24', px + 1, py + 1, 14, 15)
+  dot(ctx, '#3a3a44', px + 2, py + 2, 12, 5)
+  dot(ctx, '#55555e', px + 4, py + 3, 3, 3)
+  dot(ctx, '#55555e', px + 9, py + 3, 3, 3)
+  dot(ctx, '#2a2a30', px + 3, py + 9, 10, 5)
+  dot(ctx, frame ? '#f08a24' : '#d05a1a', px + 5, py + 11, 6, 2)
+}
+
+/** A tall cupboard with plates on show. */
+function cupboard(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, '#4e2e16', px + 1, py, 14, 16)
+  dot(ctx, '#8a5a32', px + 2, py + 1, 12, 14)
+  dot(ctx, '#f4ecd8', px + 3, py + 2, 3, 3)
+  dot(ctx, '#f4ecd8', px + 7, py + 2, 3, 3)
+  dot(ctx, '#6a8ac0', px + 11, py + 2, 2, 3)
+  dot(ctx, '#4e2e16', px + 2, py + 6, 12, 1)
+  dot(ctx, '#4e2e16', px + 7, py + 7, 1, 8)
+  dot(ctx, '#e0b04a', px + 6, py + 10, 1, 2)
+  dot(ctx, '#e0b04a', px + 9, py + 10, 1, 2)
+}
+
+/** The Fermier's bed: a red-and-white quilt, a fat pillow. */
+function bed(ctx, px, py, x, y, map) {
+  planks(ctx, px, py, x, y)
+  const same = (dx, dy) => map.at(x + dx, y + dy) === '6'
+  dot(ctx, '#5e3a20', px, py, TILE, TILE)
+  if (!same(0, -1)) {
+    dot(ctx, '#f4ecd8', px + 1, py + 2, TILE - 2, 5)
+    dot(ctx, '#d8ccb0', px + 1, py + 6, TILE - 2, 1)
+  }
+  const top = same(0, -1) ? 0 : 7
+  for (let j = top; j < TILE - 1; j += 3) {
+    for (let k = (j / 3) % 2 ? 0 : 3; k < TILE; k += 6) dot(ctx, '#c0392b', px + k, py + j, 3, 3)
+  }
+}
+
+/** A green armchair. */
+function armchair(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, '#1f3a24', px + 1, py + 2, 14, 13)
+  dot(ctx, '#3f7a4a', px + 2, py + 3, 12, 6)
+  dot(ctx, '#56985e', px + 3, py + 9, 10, 4)
+  dot(ctx, '#3f7a4a', px + 1, py + 7, 2, 7)
+  dot(ctx, '#3f7a4a', px + 13, py + 7, 2, 7)
+  dot(ctx, '#2a1a10', px + 2, py + 14, 2, 2)
+  dot(ctx, '#2a1a10', px + 12, py + 14, 2, 2)
+}
+
+/** A bookshelf full of almanacs. */
+function bookshelf(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, '#4e2e16', px + 1, py, 14, 16)
+  const colors = ['#c0392b', '#3f7a4a', '#2f5f8a', '#e0b04a', '#8e5cb8', '#a8743f']
+  const rand = tileRandom(x, y, 33)
+  for (const shelf of [1, 8]) {
+    let k = 2
+    while (k < 13) {
+      const w = 1 + Math.floor(rand() * 2)
+      dot(ctx, colors[Math.floor(rand() * colors.length)], px + k, py + shelf + Math.floor(rand() * 2), w, 6)
+      k += w + 1
+    }
+    dot(ctx, '#8a5a32', px + 2, py + shelf + 6, 12, 1)
+  }
+}
+
+/** The stairs down to the cellar: steps into the dark. */
+function cellarStairs(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, '#0c0a0e', px + 1, py + 1, 14, 14)
+  for (let j = 0; j < 4; j++) dot(ctx, ['#7a5030', '#5e3a20', '#42281a', '#2a1a10'][j], px + 2, py + 2 + j * 3, 12, 2)
+}
+
+/** The Fermier's house, from outside: stone walls, a red tiled roof, two lit windows, the door over its tile. */
+function farmhouse(ctx, { x0, y0, x1, y1 }, door) {
+  const px = x0 * TILE
+  const py = y0 * TILE
+  const w = (x1 - x0 + 1) * TILE
+  const h = (y1 - y0 + 1) * TILE
+  const roofH = Math.round(h * 0.46)
+  dot(ctx, '#6e6458', px + 3, py + roofH - 2, w - 6, h - roofH + 2)
+  dot(ctx, '#c8b898', px + 4, py + roofH - 1, w - 8, h - roofH)
+  const rand = tileRandom(x0, y0, 34)
+  for (let k = 0; k < 14; k++) dot(ctx, '#a89878', px + 6 + Math.floor(rand() * (w - 14)), py + roofH + 2 + Math.floor(rand() * (h - roofH - 6)), 3, 2)
+  for (let j = 0; j < roofH; j++) {
+    const inset = Math.round(((roofH - j) * w) / (roofH * 3.6))
+    dot(ctx, '#7a2a1e', px + inset, py + j, w - inset * 2, 1)
+    dot(ctx, j % 3 === 2 ? '#7a2a1e' : '#a8402e', px + inset + 1, py + j, w - inset * 2 - 2, 1)
+  }
+  dot(ctx, '#7a2a1e', px, py + roofH - 1, w, 2)
+  // Chimney.
+  dot(ctx, '#6e6458', px + w - 26, py + 2, 6, 10)
+  // Two windows, lit.
+  for (const wx of [px + 14, px + w - 26]) {
+    dot(ctx, '#4e3a28', wx - 1, py + roofH + 5, 12, 11)
+    dot(ctx, '#ffd34a', wx, py + roofH + 6, 10, 9)
+    dot(ctx, '#4e3a28', wx + 4, py + roofH + 6, 1, 9)
+    dot(ctx, '#4e3a28', wx, py + roofH + 10, 10, 1)
+  }
+  // The door, over its tile.
+  const cx = door ? (door.x + 0.5) * TILE : px + w / 2
+  dot(ctx, '#3a2414', cx - 7, py + h - 18, 14, 18)
+  dot(ctx, '#6a4024', cx - 6, py + h - 17, 12, 17)
+  dot(ctx, '#e0b04a', cx + 3, py + h - 9, 2, 2)
 }
 
 /** The Silo's wall: dark from above, corrugated metal where it faces the room below. */
@@ -662,15 +877,56 @@ function tractor(ctx, { x0, y0 }) {
   }
 }
 
-/** Paints a zone inside the Silo. */
+/** The floor and walls of each kind of inside (zone.decor). */
+const DECOR = {
+  silo: { floor: woodPlanks, wall: siloWall },
+  maison: { floor: housePlanks, wall: wallpaper },
+  cave: { floor: flagstones, wall: stoneWall },
+}
+
+/** Paints a zone inside: the Silo, the Fermier's house, his cellar. */
 function paintInside(ctx, map, frame) {
+  const decor = DECOR[map.zone.decor] ?? DECOR.silo
+  insideFloor = decor.floor
+  try {
+    paintInsideTiles(ctx, map, frame, decor)
+  } finally {
+    insideFloor = null
+  }
+}
+
+function paintInsideTiles(ctx, map, frame, decor) {
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       const px = x * TILE
       const py = y * TILE
       switch (map.at(x, y)) {
         case 'W':
-          siloWall(ctx, px, py, x, y, map)
+          decor.wall(ctx, px, py, x, y, map)
+          break
+        case '2':
+          table(ctx, px, py, x, y, map)
+          break
+        case '3':
+          basket(ctx, px, py, x, y)
+          break
+        case '4':
+          stove(ctx, px, py, x, y, map, frame)
+          break
+        case '5':
+          cupboard(ctx, px, py, x, y)
+          break
+        case '6':
+          bed(ctx, px, py, x, y, map)
+          break
+        case '7':
+          armchair(ctx, px, py, x, y)
+          break
+        case '8':
+          bookshelf(ctx, px, py, x, y)
+          break
+        case '9':
+          cellarStairs(ctx, px, py, x, y)
           break
         case ';':
           spilled(ctx, px, py, x, y)
@@ -697,7 +953,11 @@ function paintInside(ctx, map, frame) {
           groove(ctx, px, py, x, y)
           break
         case 'D':
-          doorway(ctx, px, py)
+          if (map.zone.decor === 'maison') {
+            planks(ctx, px, py, x, y)
+            dot(ctx, '#6a4024', px + 2, py + 6, 12, 10)
+            dot(ctx, '#3a2414', px + 2, py + 6, 12, 1)
+          } else doorway(ctx, px, py)
           break
         case 'U':
           ladderUp(ctx, px, py, x, y)
@@ -772,6 +1032,7 @@ export function paintZone(ctx, map, frame = 0) {
     }
   }
   if (map.buildings.R) barn(ctx, map.buildings.R)
+  if (map.buildings['1']) farmhouse(ctx, map.buildings['1'], tilesOf(map.zone, 'D')[0])
   if (map.buildings.Y) tractor(ctx, map.buildings.Y)
   if (map.buildings.P) henhouse(ctx, map.buildings.P, map.spawn)
   if (map.buildings.S) silo(ctx, map.buildings.S, tilesOf(map.zone, 'D')[0])

@@ -310,8 +310,16 @@ body.in-world {
 }
 
 /* Only the buttons catch taps: the stats let them through to the map. */
-.world-top > button {
+.world-top > button,
+.world-buttons button {
   pointer-events: auto;
+}
+
+.world-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .world-chip,
@@ -640,6 +648,78 @@ body.in-world {
 
 .hud-dialog[hidden] {
   display: none;
+}
+
+/* The journal: taller, with tabs. */
+.hud-dialog.journal {
+  top: calc(10px + env(safe-area-inset-top));
+  max-height: none;
+}
+
+.journal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.journal-tab {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--parchment-shade);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+
+.journal-tab.active {
+  background: var(--gold);
+  font-weight: 700;
+}
+
+.journal-chapter h4 {
+  margin: 12px 0 6px;
+  font-size: 17px;
+}
+
+.journal-list {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.journal-list li::before {
+  content: '▸ ';
+  color: var(--ink);
+}
+
+.journal-list li.done::before {
+  content: '✓ ';
+  color: #3f8a3a;
+}
+
+.journal-list li.unknown {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.journal-list li.unknown::before {
+  content: '? ';
+}
+
+.journal-list small {
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.journal-missing {
+  font-style: italic;
 }
 
 .hud-dialog h3 {

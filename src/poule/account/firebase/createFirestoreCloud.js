@@ -212,6 +212,22 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
     async deleteTrade(id) {
       await deleteDoc(doc(db, 'trades', id))
     },
+    /** The Legends' Council: events for everyone (councilEvents/{day}_{uid}) and blessings (councilBlessings/{day}_{uid}). */
+    async councilEvents(now, size = 10) {
+      const snap = await getDocs(query(collection(db, 'councilEvents'), where('until', '>', now - 3_600_000), orderBy('until', 'desc'), limit(size)))
+      return snap.docs.map((entry) => ({ ...entry.data(), id: entry.id, at: entry.data().at?.toMillis?.() ?? 0 }))
+    },
+    async createCouncilEvent(id, event) {
+      await setDoc(doc(db, 'councilEvents', id), { ...event, at: serverTimestamp() })
+    },
+    async blessings(uid, size = 10) {
+      const snap = await getDocs(query(collection(db, 'councilBlessings'), where('to', '==', uid), limit(size)))
+      return snap.docs.map((entry) => ({ ...entry.data(), id: entry.id }))
+    },
+    async bless(id, blessing) {
+      await setDoc(doc(db, 'councilBlessings', id), { ...blessing, at: serverTimestamp() })
+    },
+
     /** The farm contest (contests/{week}/farms|votes): one ❤️ per voter, farm and week. */
     async voteFarm(week, owner, voter, pseudo) {
       const farmRef = doc(db, 'contests', week, 'farms', owner)

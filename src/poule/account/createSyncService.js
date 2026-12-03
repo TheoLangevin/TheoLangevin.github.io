@@ -513,6 +513,18 @@ export function createSyncService({
       return cloud.voteFarm(week, owner, uid, ownerPseudo)
     },
     farmVotes: (week, owner) => cloud.farmVotes(week, owner, uid),
+
+    /** The Legends' Council: events for everyone, once a day per legend; a blessing for one farm. */
+    councilEvents: (now) => cloud.councilEvents(now),
+    async createCouncilEvent(day, event) {
+      if (!uid) throw new Error('no-account')
+      return cloud.createCouncilEvent(`${day}_${uid}`, { ...event, by: uid })
+    },
+    blessings: () => (uid ? cloud.blessings(uid) : Promise.resolve([])),
+    async bless(day, to, pseudo, by) {
+      if (!uid) throw new Error('no-account')
+      return cloud.bless(`${day}_${uid}`, { to, pseudo, by, from: uid })
+    },
     contestTop: (week, size) => cloud.contestTop(week, size),
 
     /** Christmas: send an elf hen to a player by pseudo (after the finale), and the ones received. */

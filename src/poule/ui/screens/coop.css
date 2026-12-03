@@ -2215,3 +2215,132 @@ button.boost-chip b {
   font-weight: 700;
   color: var(--muted);
 }
+
+/* The Legends' Council */
+.council-banner {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #2a1f5c, #5a2a8a);
+  color: #ffe08a;
+  font-size: 13px;
+  font-weight: 800;
+  animation: boost-pulse 2s ease-in-out infinite;
+}
+
+.council {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.council p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.council__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.council__stats div {
+  display: grid;
+  justify-items: center;
+  padding: 10px 4px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #fff;
+  text-align: center;
+}
+
+.council__stats b {
+  color: var(--gold);
+  font-size: 18px;
+}
+
+.council__stats small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.council__events {
+  display: grid;
+  gap: 6px;
+}
+
+.council__events button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #fff3c4, #f5e6ff);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 3px 0 var(--lip);
+}
+
+.council__events button > span {
+  grid-row: span 2;
+  font-size: 26px;
+}
+
+.council__events small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.council__events button:disabled {
+  opacity: 0.5;
+}
+
+.council__log {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.council__farms {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.council__farms li {
+  display: flex;
+  gap: 6px;
+}
+
+.council__farm {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  text-align: left;
+}
+
+.council__farm b {
+  flex: 1;
+}
+
+.council__bless {
+  width: 48px;
+  border-radius: 12px;
+  background: #f5e6ff;
+  font-size: 20px;
+}

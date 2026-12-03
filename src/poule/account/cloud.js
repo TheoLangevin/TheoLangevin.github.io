@@ -69,6 +69,8 @@ export function createMemoryCloud() {
   const henGifts = new Map()
   const legends = new Map()
   const contests = new Map()
+  const council = new Map()
+  const blessed = new Map()
   const contest = (week) => {
     if (!contests.has(week)) contests.set(week, { farms: new Map(), votes: new Set() })
     return contests.get(week)
@@ -225,6 +227,20 @@ export function createMemoryCloud() {
     },
     async deleteTrade(id) {
       trades.delete(id)
+    },
+    async councilEvents(now, size = 10) {
+      return [...council.values()].filter((e) => e.until > now - 3_600_000).sort((a, b) => b.until - a.until).slice(0, size)
+    },
+    async createCouncilEvent(id, event) {
+      if (council.has(id)) throw new Error('already')
+      council.set(id, { ...event, id, at: Date.now() })
+    },
+    async blessings(uid) {
+      return [...blessed.values()].filter((b) => b.to === uid)
+    },
+    async bless(id, blessing) {
+      if (blessed.has(id)) throw new Error('already')
+      blessed.set(id, { ...blessing, id })
     },
     async voteFarm(week, owner, voter, pseudo) {
       const c = contest(week)

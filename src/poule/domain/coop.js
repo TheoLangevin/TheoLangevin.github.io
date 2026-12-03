@@ -80,6 +80,7 @@ import {
 import { DECOS, MAX_DECOS } from '../config/farm.js'
 import { BOOSTS, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../config/boosts.js'
 import { SECRETS, SECRET_IDS } from '../config/secrets.js'
+import { BLESSING_BOOST, COUNCIL_EVENTS } from '../config/council.js'
 import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
 import { foxTake, freshFarm, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { PITY, drawCoopPrize } from './wheel.js'
@@ -638,6 +639,38 @@ function validLab(value) {
   return Array.isArray(value.challengesDone) && value.challengesDone.every((id) => CHALLENGE.has(id))
 }
 
+/* ---------- The Legends' Council (config/council.js) ---------- */
+
+const COUNCIL = new Map(COUNCIL_EVENTS.map((e) => [e.id, e]))
+export const councilKind = (event) => COUNCIL.get(event.kind)
+
+/** The product of the council's running events for a key ('prod', 'tap', 'golden'). */
+export function councilFactor(events, now, key) {
+  let factor = 1
+  for (const e of events ?? []) if (now < e.until && now >= (e.at || 0)) factor *= COUNCIL.get(e.kind)?.[key] ?? 1
+  return factor
+}
+
+const claimKey = (prefix, id) => `${prefix}:${id.slice(0, 10)}_${id.slice(-8)}`
+
+/** A council event's one-off gift (a frenzy, a boost), taken once per farm. Returns { coop, event } or null. */
+export function takeCouncilGift(coop, event, now) {
+  const kind = COUNCIL.get(event.kind)
+  const key = claimKey('cl', event.id)
+  if (!kind || now >= event.until || (!kind.frenzy && !kind.boost) || coop.claims.includes(key)) return null
+  let next = { ...coop, claims: [...coop.claims.slice(-99), key] }
+  if (kind.frenzy) next = { ...next, frenzyUntil: Math.max(next.frenzyUntil, now) + frenzySeconds(next) * 1000 }
+  if (kind.boost) next = addBoost(next, kind.boost)
+  return { coop: next, event: kind }
+}
+
+/** A legend's blessing for this farm, taken once. */
+export function takeBlessing(coop, blessing) {
+  const key = claimKey('bl', blessing.id)
+  if (coop.claims.includes(key)) return null
+  return addBoost({ ...coop, claims: [...coop.claims.slice(-99), key] }, BLESSING_BOOST)
+}
+
 /* ---------- Secret achievements (config/secrets.js) ---------- */
 
 const SECRET = new Map(SECRETS.map((x) => [x.id, x]))
@@ -777,10 +810,10 @@ export function tap(coop, n, now, rolls = [], share = 1) {
 }
 
 /** Production over the `seconds` before `now`, honouring the frenzy window. */
-export function tick(coop, seconds, now) {
+export function tick(coop, seconds, now, extra = 1) {
   if (seconds <= 0) return coop
   const boosted = overlap(coop.frenzyUntil, seconds, now)
-  const rate = production(coop) * boostFactor(coop, now, 'prod')
+  const rate = production(coop) * boostFactor(coop, now, 'prod') * extra
   const fed = fedFactor(coop, seconds, now)
   const grown = gain(advanceWorlds(coop, seconds * fed), rate * (seconds + boosted * (FRENZY_MULTIPLIER - 1)) * fed)
   return { ...grown, played: coop.played + seconds, bestPps: Math.max(coop.bestPps, rate * eventMultiplier(coop, now)) }

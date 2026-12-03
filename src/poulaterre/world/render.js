@@ -11,6 +11,8 @@ import {
   BUZZARD_FLAP,
   BUZZARD_PALETTE,
   CAT,
+  CHICK,
+  CHICK_STEP,
   CAT_PALETTE,
   CAT_STEP,
   CORBAK,
@@ -81,10 +83,12 @@ import {
   WEASEL,
   WEASEL_PALETTE,
   WEASEL_RUN,
+  chickPalette,
   flashPalette,
 } from '../art/creatures.js'
 import { HEN, HEN_STRIDE, henPalette } from '../art/hen.js'
 import { spriteImage } from '../art/spriteCache.js'
+import { CHICKS } from '../game/nest.js'
 import { currentQuest, dailyOf } from '../game/progress.js'
 import { PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { TILE, tilesOf } from './tileMap.js'
@@ -179,6 +183,9 @@ export function createRenderer({ layers, plumage, map }) {
     lettre: spriteImage(LETTER, LETTER_PALETTE),
   }
   const fermierFrames = [spriteImage(FERMIER, FERMIER_PALETTE), spriteImage(FERMIER_STEP, FERMIER_PALETTE)]
+  const chickFrames = Object.fromEntries(
+    CHICKS.map((kind) => [kind.id, [spriteImage(CHICK, chickPalette(kind.couleurs)), spriteImage(CHICK_STEP, chickPalette(kind.couleurs))]]),
+  )
   const egg = spriteImage(EGG_SPRITE, EGG_PALETTE)
   const lever = [spriteImage(LEVER, LEVER_PALETTE), spriteImage(LEVER, LEVER_DONE_PALETTE)]
   const grille = spriteImage(GRILLE, GRILLE_PALETTE)
@@ -396,6 +403,25 @@ export function createRenderer({ layers, plumage, map }) {
           const striding = w.moving && Math.floor(w.distance * 3) % 2 === 1
           shadow(w.x, w.y + 0.3, 12)
           stand(fermierFrames[striding ? 1 : 0], w.x, w.y + 0.3, { facing: fermier.dir.x < -0.1 ? -1 : 1 })
+        },
+      })
+    }
+
+    const chick = state.poussin
+    if (chick) {
+      things.push({
+        y: chick.walker.state.y,
+        draw: () => {
+          const w = chick.walker.state
+          const stepping = w.moving && Math.floor(w.distance * 6) % 2 === 1
+          const pecking = time - chick.strikeAt < 0.15
+          shadow(w.x, w.y + 0.25, 6)
+          stand(chickFrames[chick.type][stepping ? 1 : 0], w.x, w.y + 0.25, {
+            facing: w.facing,
+            lift: pecking ? -1 : w.moving ? 0 : Math.floor(clock / 0.5) % 2,
+            dx: pecking ? 1 : 0,
+            alpha: fainted ? 0.5 : 1,
+          })
         },
       })
     }

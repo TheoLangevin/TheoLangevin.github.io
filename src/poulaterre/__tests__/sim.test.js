@@ -400,3 +400,41 @@ describe('the Fermier on his rounds', () => {
     expect(run(sim, 1).map((e) => e.type)).toContain('attrapee')
   })
 })
+
+describe('the nest, in a zone', () => {
+  const t0 = Date.UTC(2026, 11, 3, 12)
+
+  it('says what was laid while the player was away, and broods an egg', () => {
+    let clock = t0 + 95 * 60 * 1000
+    const sim = createSim({
+      map: yard,
+      hen: { nom: 'Cocotte', xp: 0, graines: 0 },
+      adventure: { ...newAdventure(), zone: 'cour-de-test', ponte: t0 },
+      rng: () => 0.5,
+      now: () => clock,
+    })
+    expect(sim.drainEvents()).toContainEqual({ type: 'ponte', pondus: 3 })
+    expect(sim.brood()).toEqual({ ok: true })
+    expect(sim.state.adventure.oeufs).toBe(2)
+    clock += 21 * 60 * 1000
+    const events = run(sim, 6)
+    const born = events.find((e) => e.type === 'eclosion')
+    expect(born.poussin).toMatchObject({ id: 'c1' })
+    expect(sim.state.poussin).toMatchObject({ id: 'c1' })
+  })
+
+  it('has the chick follow the hen and peck at her foe', () => {
+    const chick = { id: 'c1', type: 'jaune', nom: 'Pioupiou' }
+    const adventure = { ...newAdventure(), ponte: t0, poussins: [chick], compagnon: 'c1' }
+    const sim = start({ adventure })
+    expect(sim.state.poussin).toMatchObject({ nom: 'Pioupiou' })
+    const fox = cub(sim)
+    sim.tap({ x: fox.walker.state.x, y: fox.walker.state.y - 0.3 })
+    run(sim, 20, () => fox.mode === 'mort')
+    expect(fox.mode).toBe('mort')
+    expect(sim.state.poussin.strikeAt).toBeGreaterThan(0)
+    sim.follow(null)
+    expect(sim.state.poussin).toBeNull()
+    expect(sim.state.adventure.compagnon).toBeNull()
+  })
+})

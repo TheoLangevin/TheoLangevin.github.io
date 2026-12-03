@@ -4,6 +4,7 @@
  * functions, no clock and no drawing: the simulation (world/sim.js) calls
  * them, the tests check them.
  */
+import { readNest } from './nest.js'
 import { DAILY, QUESTS } from './quests.js'
 
 export const MAX_LEVEL = 25
@@ -129,6 +130,12 @@ export const newAdventure = () => ({
   zonesVues: [], // zones already visited (ids): the chapter card shows once
   titre: null,
   temps: 0, // seconds played with the world on screen, in whole minutes (counted since 3 Dec 2026)
+  // The nest (game/nest.js): eggs laid, when they were last counted, the egg being brooded, the chicks, the one following.
+  oeufs: 0,
+  ponte: null,
+  couvee: null,
+  poussins: [],
+  compagnon: null,
   jour: null, // the day's chores: { date: 'YYYY-MM-DD', quetes: { [person]: { etat: 'en-cours' | 'faite', debut } } }
   zone: 'basse-cour', // where the hen stands…
   pos: null, // …and on which tile { x, y }
@@ -160,6 +167,7 @@ export function readAdventure(saved) {
     ...Object.fromEntries(LISTS.map((key) => [key, ids(data[key])])),
     titre: typeof data.titre === 'string' ? data.titre : null,
     temps: Number.isInteger(data.temps) && data.temps >= 0 ? Math.min(data.temps, 1e9) : 0,
+    ...readNest(data),
     jour: readDay(data.jour),
     zone: typeof data.zone === 'string' ? data.zone : 'basse-cour',
     pos: Number.isInteger(data.pos?.x) && Number.isInteger(data.pos?.y) ? { x: data.pos.x, y: data.pos.y } : null,

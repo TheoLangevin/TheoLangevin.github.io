@@ -791,3 +791,14 @@ export const LETTER = sprite([
   'ooooooooo',
 ])
 export const LETTER_PALETTE = Object.freeze({ o: '#6a5a4a', W: '#f4ecd8', R: '#c0392b' })
+
+// ---- The nest ---------------------------------------------------------------------
+
+/** A chick, standing and mid-step (b body, d wing; colours per kind of chick, game/nest.js). */
+const CHICK_BODY = ['....bb..', '...bbeby', '...bbbb.', '.dbbbbb.', 'ddbbbbbd', '.dddddd.']
+export const CHICK = sprite([...CHICK_BODY, '..y..y..'])
+export const CHICK_STEP = sprite([...CHICK_BODY, '.y...y..'])
+export const chickPalette = (couleurs) => Object.freeze({ ...couleurs, e: '#140f0f', y: '#e08a20' })
+
+/** An egg in the nest, for the HUD. */
+export const NEST_EGG = EGG_SPRITE

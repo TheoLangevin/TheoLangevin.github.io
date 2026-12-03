@@ -1,4 +1,5 @@
 import { MAX_LEVEL, SKILLS, currentQuest, henStats, questProgress, xpForLevel } from '../game/progress.js'
+import { journalOf } from '../game/journal.js'
 import { EPILOGUE, PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { h } from '../ui/dom.js'
 
@@ -76,7 +77,12 @@ export function createHud({ getSim, finePointer, onLeave }) {
         h('div', { class: 'hud-bar hud-xp' }, xpFill, xpText),
         grains,
       ),
-      h('button', { class: 'btn btn-small', type: 'button', onclick: () => onLeave() }, 'Poulailler'),
+      h(
+        'div',
+        { class: 'world-buttons' },
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => onLeave() }, 'Poulailler'),
+        h('button', { class: 'btn btn-small', type: 'button', onclick: () => showJournal() }, 'Journal'),
+      ),
     ),
     quest,
     h(
@@ -107,10 +113,12 @@ export function createHud({ getSim, finePointer, onLeave }) {
 
   function closeDialog() {
     dialog.hidden = true
+    dialog.classList.remove('journal')
     dialog.replaceChildren()
   }
 
   function openDialog(title, paragraphs, buttons) {
+    dialog.classList.remove('journal')
     dialog.replaceChildren(
       h('h3', {}, title),
       ...paragraphs.filter(Boolean).map((text) => h('p', {}, text)),
@@ -209,6 +217,94 @@ export function createHud({ getSim, finePointer, onLeave }) {
     openDialog(title, [`« ${texte} »`], [[button, closeDialog, true]])
   }
 
+  const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
+  const QUEST_STATES = { 'a-prendre': 'à accepter', 'a-rendre': 'à rendre' }
+
+  /** The hen's journal (game/journal.js), one tab at a time: quests, grimoire, notebook, finds. */
+  function showJournal(tab = 'quetes') {
+    const { adventure, hen } = sim.state
+    const j = journalOf(adventure, hen.niveau)
+    const tabs = [
+      ['quetes', 'Quêtes'],
+      j.grimoire && ['grimoire', 'Grimoire'],
+      j.carnet && ['carnet', 'Carnet'],
+      ['trouvailles', 'Trouvailles'],
+    ].filter(Boolean)
+
+    const readings = (book, label, word) => [
+      ...book.lues.map((texte, i) => h('p', {}, h('strong', {}, `${label} ${i + 1}`), ` « ${texte} »`)),
+      book.lues.length < book.total
+        ? h('p', { class: 'journal-missing' }, `Encore ${plural(book.total - book.lues.length, word)} à trouver ${book.ou}.`)
+        : h('p', { class: 'journal-missing' }, 'Tout est lu. Ou presque : il y a toujours une suite.'),
+    ]
+
+    let body
+    if (tab === 'grimoire' && j.grimoire) body = readings(j.grimoire, 'Page', 'page')
+    else if (tab === 'carnet' && j.carnet) body = readings(j.carnet, 'Note', 'note')
+    else if (tab === 'trouvailles') {
+      body = [
+        h(
+          'ul',
+          { class: 'journal-list' },
+          j.trouvailles.map((f) =>
+            h('li', { class: f.trouvees >= f.total ? 'done' : null }, `${f.nom} : ${f.trouvees}/${f.total}`, h('small', {}, ` ${f.ou}`)),
+          ),
+          j.lieux.map((l) => h('li', { class: l.atteint ? 'done' : null }, l.nom, h('small', {}, l.atteint ? ' atteint' : ' pas encore atteint'))),
+        ),
+      ]
+    } else {
+      body = [
+        j.titres.length ? h('p', {}, h('strong', {}, 'Titres : '), j.titres.map((t) => `« ${t} »`).join(', ')) : null,
+        ...j.chapitres.map((chapter) =>
+          h(
+            'section',
+            { class: 'journal-chapter' },
+            h('h4', {}, `${chapter.numero} · ${chapter.titre}`),
+            h(
+              'ul',
+              { class: 'journal-list' },
+              chapter.quetes.map((q) =>
+                h(
+                  'li',
+                  { class: q.etat === 'faite' ? 'done' : 'current' },
+                  q.titre,
+                  q.etat === 'faite' ? null : h('small', {}, ` ${q.progres ?? QUEST_STATES[q.etat]}`),
+                ),
+              ),
+              chapter.inconnues > 0 ? h('li', { class: 'unknown' }, `${plural(chapter.inconnues, 'quête')} à découvrir`) : null,
+            ),
+          ),
+        ),
+        currentQuest(adventure) ? null : h('p', { class: 'journal-missing' }, 'Suite au prochain chapitre.'),
+      ]
+    }
+
+    dialog.replaceChildren(
+      h('h3', {}, `Journal de ${hen.nom}`),
+      h(
+        'div',
+        { class: 'journal-tabs', role: 'tablist' },
+        tabs.map(([id, label]) =>
+          h(
+            'button',
+            {
+              class: `journal-tab${id === tab ? ' active' : ''}`,
+              type: 'button',
+              role: 'tab',
+              'aria-selected': String(id === tab),
+              onclick: () => showJournal(id),
+            },
+            label,
+          ),
+        ),
+      ),
+      h('div', { class: 'journal-body' }, body),
+      h('div', { class: 'hud-dialog-buttons' }, h('button', { class: 'btn btn-main', type: 'button', onclick: closeDialog }, 'Refermer le journal')),
+    )
+    dialog.classList.add('journal')
+    dialog.hidden = false
+  }
+
   function update() {
     const { state } = sim
     const hen = state.hen
@@ -257,6 +353,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
     announce,
     showQuestDialog,
     showReading,
+    showJournal,
     closeDialog,
     /** True while a dialogue is open: the world waits for the player to read. */
     isReading: () => !dialog.hidden,

@@ -14,7 +14,7 @@ import {
   writeAdventure,
   xpForLevel,
 } from '../game/progress.js'
-import { QUESTS } from '../game/quests.js'
+import { PEOPLE, QUESTS } from '../game/quests.js'
 
 describe('levels', () => {
   it('need more XP at each level', () => {
@@ -76,20 +76,53 @@ describe('quests', () => {
     expect(adventure.etat).toBe('a-rendre')
   })
 
-  it('give a title for beating Goupil, and end after the last quest', () => {
-    let adventure = { ...newAdventure(), quete: QUESTS.length - 1 }
+  it('give a title for beating Goupil, then send the hen to Mémé Pintade', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'goupil') }
     adventure = recordEvent(acceptQuest(adventure), { type: 'goupil' }, 6)
     const { adventure: done, reward } = completeQuest(adventure)
     expect(reward.titre).toBe('Fléau des Goupils')
     expect(done.titre).toBe('Fléau des Goupils')
+    expect(currentQuest(done)).toMatchObject({ id: 'au-dela-du-portail', donneur: 'archibald', rendu: 'pintade' })
+  })
+
+  it('count a meeting or a place reached, even before the quest', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'au-dela-du-portail') }
+    adventure = acceptQuest(adventure)
+    adventure = recordEvent(adventure, { type: 'rencontre', id: 'pintade' }, 6)
+    expect(adventure.etat).toBe('a-rendre')
+    let maze = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'coeur-du-labyrinthe') }
+    maze = recordEvent(maze, { type: 'lieu', id: 'coeur' }, 8)
+    expect(checkQuest(acceptQuest(maze), 8).etat).toBe('a-rendre')
+  })
+
+  it('end after Corbak, with the second title', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.length - 1 }
+    expect(currentQuest(adventure).id).toBe('corbak')
+    adventure = recordEvent(acceptQuest(adventure), { type: 'corbak' }, 10)
+    const { adventure: done, reward } = completeQuest(adventure)
+    expect(reward.titre).toBe('Briseuse de Corbeaux')
     expect(currentQuest(done)).toBeNull()
     expect(completeQuest(done).reward).toBeNull()
+  })
+
+  it('give every quest a giver who exists and a goal the game counts', () => {
+    const counted = ['tas', 'mais', 'renardeaux', 'rats', 'corbeaux', 'oeufs', 'goupil', 'corbak']
+    const absolute = ['plumes', 'pages', 'niveau', 'rencontre', 'lieu']
+    for (const quest of QUESTS) {
+      expect(PEOPLE[quest.donneur]).toBeTruthy()
+      expect(PEOPLE[quest.rendu ?? quest.donneur]).toBeTruthy()
+      expect([...counted, ...absolute]).toContain(quest.objectif.type)
+      expect(quest.objectif.n).toBeGreaterThan(0)
+    }
+    expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length)
   })
 })
 
 describe('the saved adventure', () => {
   it('survives a round trip through its saved form', () => {
-    const adventure = { ...recordEvent(acceptQuest(newAdventure()), { type: 'tas' }, 1), pos: { x: 4, y: 9 } }
+    let adventure = recordEvent(acceptQuest(newAdventure()), { type: 'tas' }, 1)
+    adventure = recordEvent(recordEvent(adventure, { type: 'page', id: 'g2' }, 1), { type: 'zone', id: 'champs' }, 1)
+    adventure = { ...adventure, zone: 'champs', pos: { x: 4, y: 9 } }
     expect(readAdventure(writeAdventure(adventure))).toEqual(adventure)
   })
 

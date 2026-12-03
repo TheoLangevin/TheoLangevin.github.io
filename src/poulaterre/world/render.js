@@ -1,4 +1,12 @@
 import {
+  CORBAK,
+  CORBAK_FLAP,
+  CORBAK_PALETTE,
+  CORN_PALETTE,
+  CORN_PILE,
+  CROW,
+  CROW_FLAP,
+  CROW_PALETTE,
   EGG_PALETTE,
   EGG_SPRITE,
   FEATHER,
@@ -9,20 +17,30 @@ import {
   GOUPIL_PALETTE,
   GRAIN_PALETTE,
   GRAIN_PILE,
+  PAGE,
+  PAGE_PALETTE,
+  PINTADE,
+  PINTADE_PALETTE,
+  RAT,
+  RAT_PALETTE,
+  RAT_STEP,
   ROOSTER,
   ROOSTER_PALETTE,
+  SCARECROW,
+  SCARECROW_PALETTE,
   flashPalette,
 } from '../art/creatures.js'
 import { HEN, HEN_STRIDE, henPalette } from '../art/hen.js'
-import { currentQuest } from '../game/progress.js'
 import { spriteImage } from '../art/spriteCache.js'
+import { currentQuest } from '../game/progress.js'
+import { PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { TILE } from './tileMap.js'
 
 /**
  * Draws the simulation (world/sim.js) on the canvas, at a whole-number
- * `scale` (device pixels per sprite pixel). Creatures are drawn from back to
- * front so the lower one stands in front; names, health bars and floating
- * numbers come last, on top of everything.
+ * `scale` (device pixels per sprite pixel). Things stand back to front so the
+ * lower one is in front; names, health bars, signs and floating numbers come
+ * last, on top of everything.
  */
 
 const INK = '#3a2420'
@@ -36,21 +54,45 @@ const FLOAT_COLORS = {
 }
 const BEYOND = '#1d3b22'
 
-export function createRenderer({ map, layers, plumage }) {
+/** Two frames (standing, moving) per kind of creature, and its palette. */
+const CREATURE_ART = {
+  renard: [FOX, FOX_STRIDE, FOX_PALETTE],
+  goupil: [FOX, FOX_STRIDE, GOUPIL_PALETTE],
+  rat: [RAT, RAT_STEP, RAT_PALETTE],
+  corbeau: [CROW, CROW_FLAP, CROW_PALETTE],
+  corbak: [CORBAK, CORBAK_FLAP, CORBAK_PALETTE],
+}
+const PEOPLE_ART = {
+  archibald: [ROOSTER, ROOSTER_PALETTE],
+  pintade: [PINTADE, PINTADE_PALETTE],
+  epouvantail: [SCARECROW, SCARECROW_PALETTE],
+}
+const PILE_ART = { graines: [GRAIN_PILE, GRAIN_PALETTE], mais: [CORN_PILE, CORN_PALETTE] }
+
+export function createRenderer({ layers, plumage }) {
   const henFrames = [spriteImage(HEN, henPalette(plumage)), spriteImage(HEN_STRIDE, henPalette(plumage))]
-  const foxFrames = {
-    renardeau: [spriteImage(FOX, FOX_PALETTE), spriteImage(FOX_STRIDE, FOX_PALETTE)],
-    goupil: [spriteImage(FOX, GOUPIL_PALETTE), spriteImage(FOX_STRIDE, GOUPIL_PALETTE)],
-    flash: [spriteImage(FOX, flashPalette(FOX_PALETTE)), spriteImage(FOX_STRIDE, flashPalette(FOX_PALETTE))],
-  }
-  const rooster = spriteImage(ROOSTER, ROOSTER_PALETTE)
-  const pile = spriteImage(GRAIN_PILE, GRAIN_PALETTE)
+  const creatureFrames = Object.fromEntries(
+    Object.entries(CREATURE_ART).map(([key, [a, b, palette]]) => [
+      key,
+      {
+        normal: [spriteImage(a, palette), spriteImage(b, palette)],
+        flash: [spriteImage(a, flashPalette(palette)), spriteImage(b, flashPalette(palette))],
+      },
+    ]),
+  )
+  const peopleImages = Object.fromEntries(
+    Object.entries(PEOPLE_ART).map(([id, [sprite, palette]]) => [id, spriteImage(sprite, palette)]),
+  )
+  const pileImages = Object.fromEntries(
+    Object.entries(PILE_ART).map(([id, [sprite, palette]]) => [id, spriteImage(sprite, palette)]),
+  )
   const feather = spriteImage(FEATHER, FEATHER_PALETTE)
+  const page = spriteImage(PAGE, PAGE_PALETTE)
   const egg = spriteImage(EGG_SPRITE, EGG_PALETTE)
 
   return function draw(ctx, view, scene) {
     const { scale, ratio, offset } = view
-    const { state, clock, floats, marker, fainted } = scene
+    const { state, clock, floats, marker, fainted, exitsOpen } = scene
     const time = state.time
 
     /** World (tile units) → device pixels. */
@@ -121,16 +163,16 @@ export function createRenderer({ map, layers, plumage }) {
     // Things on the ground, back to front.
     const things = []
     for (const p of state.piles) {
-      if (time >= p.readyAt) things.push({ y: p.y, draw: () => stand(pile, p.x, p.y + 0.15) })
+      if (time >= p.readyAt) things.push({ y: p.y, draw: () => stand(pileImages[p.spec.sprite], p.x, p.y + 0.15) })
     }
-    for (const f of state.feathers) {
+    for (const f of state.finds) {
       if (f.taken) continue
       things.push({
         y: f.y,
         draw: () => {
           const lift = 2 + (Math.floor(clock * 2 + f.x) % 2)
           shadow(f.x, f.y + 0.2, 4)
-          const { x, top } = stand(feather, f.x, f.y + 0.2, { lift })
+          const { x, top } = stand(f.type === 'page' ? page : feather, f.x, f.y + 0.2, { lift })
           if (Math.floor(clock * 3 + f.y) % 3 === 0) {
             ctx.fillStyle = '#fffbe0'
             ctx.fillRect(x + 3 * scale, top - scale, scale, scale)
@@ -140,37 +182,51 @@ export function createRenderer({ map, layers, plumage }) {
         },
       })
     }
-    if (state.npc) {
+
+    const quest = currentQuest(state.adventure)
+    const markFor = (id) => {
+      if (!quest) return null
+      if (state.adventure.etat === 'a-prendre' && giverOf(quest) === id) return '!'
+      if (state.adventure.etat === 'a-rendre' && receiverOf(quest) === id) return '?'
+      return null
+    }
+    for (const person of state.people) {
       things.push({
-        y: state.npc.y,
+        y: person.y,
         draw: () => {
-          shadow(state.npc.x, state.npc.y + 0.3, 10)
-          const facing = state.hen.walker.state.x < state.npc.x ? -1 : 1
-          const lift = Math.floor(clock / 0.8) % 2
-          const { x, top } = stand(rooster, state.npc.x, state.npc.y + 0.3, { facing, lift })
-          const mark = { 'a-prendre': '!', 'a-rendre': '?' }[state.adventure.etat]
-          if (mark && currentQuest(state.adventure)) {
-            const bounce = Math.round(Math.sin(clock * 5) * 2) * scale
-            label(mark, x, top - 2 * scale + bounce, '#f4c430', 22)
-          }
+          const still = person.id === 'epouvantail'
+          shadow(person.x, person.y + 0.3, 10)
+          const facing = still ? 1 : state.hen.walker.state.x < person.x ? -1 : 1
+          const lift = still ? 0 : Math.floor(clock / 0.8) % 2
+          const { x, top } = stand(peopleImages[person.id], person.x, person.y + 0.3, { facing, lift })
+          const mark = markFor(person.id)
+          if (mark) label(mark, x, top - 2 * scale + Math.round(Math.sin(clock * 5) * 2) * scale, '#f4c430', 22)
         },
       })
     }
-    for (const fox of state.foxes) {
-      if (fox.mode === 'mort') continue
+
+    for (const creature of state.creatures) {
+      if (creature.mode === 'mort') continue
       things.push({
-        y: fox.walker.state.y,
+        y: creature.walker.state.y,
         draw: () => {
-          const w = fox.walker.state
-          const striding = w.moving && Math.floor(w.distance * 4) % 2 === 1
-          const flash = time - fox.hurtAt < 0.12
-          const frames = flash ? foxFrames.flash : foxFrames[fox.kind]
-          const lunge = time - fox.strikeAt < 0.15 ? 2 : 0
-          shadow(w.x, w.y + 0.3, 12)
-          stand(frames[striding ? 1 : 0], w.x, w.y + 0.3, { facing: w.facing, dx: lunge })
+          const w = creature.walker.state
+          const frames = creatureFrames[creature.spec.sprite]
+          const flying = creature.spec.sprite === 'corbeau' || creature.spec.sprite === 'corbak'
+          const stepping = w.moving && Math.floor(w.distance * 4) % 2 === 1
+          const flapping = flying && (w.moving || creature.mode === 'chasse') && Math.floor(clock * 6) % 2 === 1
+          const set = time - creature.hurtAt < 0.12 ? frames.flash : frames.normal
+          const lunge = time - creature.strikeAt < 0.15 ? 2 : 0
+          shadow(w.x, w.y + 0.3, flying ? 8 : 12)
+          stand(set[stepping || flapping ? 1 : 0], w.x, w.y + 0.3, {
+            facing: w.facing,
+            dx: lunge,
+            lift: flapping ? 2 : 0,
+          })
         },
       })
     }
+
     const hen = state.hen
     things.push({
       y: hen.walker.state.y,
@@ -200,15 +256,15 @@ export function createRenderer({ map, layers, plumage }) {
     }
     for (const b of state.blasts) {
       const t = (time - b.at) / 0.5
-      const centre = at(b.x, b.y)
+      const c = at(b.x, b.y)
       const radius = (4 + t * 22) * scale
       ctx.globalAlpha = 1 - t
       ctx.fillStyle = t < 0.4 ? '#fff3b0' : '#f08a24'
       for (let k = 0; k < 12; k++) {
         const angle = (k / 12) * Math.PI * 2
         ctx.fillRect(
-          Math.round(centre.x + Math.cos(angle) * radius - 1.5 * scale),
-          Math.round(centre.y + Math.sin(angle) * radius * 0.6 - 1.5 * scale),
+          Math.round(c.x + Math.cos(angle) * radius - 1.5 * scale),
+          Math.round(c.y + Math.sin(angle) * radius * 0.6 - 1.5 * scale),
           3 * scale,
           3 * scale,
         )
@@ -216,18 +272,29 @@ export function createRenderer({ map, layers, plumage }) {
       ctx.globalAlpha = 1
     }
 
-    // Names and health bars.
-    for (const fox of state.foxes) {
-      if (fox.mode === 'mort') continue
-      const w = fox.walker.state
+    // Names, health bars and signs.
+    for (const creature of state.creatures) {
+      if (creature.mode === 'mort') continue
+      const w = creature.walker.state
       const head = at(w.x, w.y + 0.3)
-      const top = head.y - FOX.height * scale
-      if (fox.kind === 'goupil') label(fox.spec.nom, head.x, top - 5 * scale, '#ff8a6b')
-      if (fox.pv < fox.spec.pv || fox.mode === 'chasse') bar(head.x, top - 3 * scale, fox.pv / fox.spec.pv, '#e85d3a')
+      const top = head.y - creatureFrames[creature.spec.sprite].normal[0].height * scale
+      if (creature.spec.chef) label(creature.spec.nom, head.x, top - 5 * scale, '#ff8a6b')
+      if (creature.pv < creature.spec.pv || creature.mode === 'chasse') {
+        bar(head.x, top - 3 * scale, creature.pv / creature.spec.pv, '#e85d3a')
+      }
     }
-    if (state.npc) {
-      const feet = at(state.npc.x, state.npc.y + 0.3)
-      label('Archibald', feet.x, feet.y + 14 * ratio, '#f6efe4', 11)
+    for (const person of state.people) {
+      const feet = at(person.x, person.y + 0.3)
+      label(PEOPLE[person.id].nom, feet.x, feet.y + 14 * ratio, '#f6efe4', 11)
+    }
+    // One sign per exit, over its first tile: where it goes, and whether it is open.
+    const signed = new Set()
+    for (const exit of state.exits) {
+      if (signed.has(exit.vers)) continue
+      signed.add(exit.vers)
+      const spot = at(exit.x, exit.y - 0.6)
+      const open = exitsOpen?.[exit.char] ?? true
+      label(open ? exit.panneau : `${exit.panneau} (fermé)`, spot.x, spot.y, open ? '#f6efe4' : '#ffb4a0', 12)
     }
     {
       const w = hen.walker.state
@@ -240,7 +307,7 @@ export function createRenderer({ map, layers, plumage }) {
     if (marker && clock - marker.at < 0.6) {
       const age = clock - marker.at
       const r = (3 + Math.round(age * 8)) * scale
-      const centre = at(marker.x, marker.y)
+      const c = at(marker.x, marker.y)
       const size = 2 * scale
       ctx.globalAlpha = 1 - age / 0.6
       ctx.fillStyle = { ok: '#fff6dc', non: '#d63031', cible: '#ff6b5b' }[marker.genre]
@@ -250,7 +317,7 @@ export function createRenderer({ map, layers, plumage }) {
         [0, -r],
         [0, r],
       ]) {
-        ctx.fillRect(centre.x + dx - size / 2, centre.y + dy - size / 2, size, size)
+        ctx.fillRect(c.x + dx - size / 2, c.y + dy - size / 2, size, size)
       }
       ctx.globalAlpha = 1
     }

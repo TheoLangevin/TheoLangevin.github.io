@@ -309,7 +309,8 @@ body.in-world {
   pointer-events: none;
 }
 
-.world-top > * {
+/* Only the buttons catch taps: the stats let them through to the map. */
+.world-top > button {
   pointer-events: auto;
 }
 
@@ -669,4 +670,19 @@ body.in-world {
 .stats.title {
   font-weight: 700;
   color: var(--ink-soft);
+}
+
+/* ---- Between two zones: a quick fade to black. ---- */
+
+.world-curtain {
+  position: absolute;
+  inset: 0;
+  background: #0d150e;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+
+.world-curtain.closed {
+  opacity: 1;
 }

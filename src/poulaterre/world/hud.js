@@ -1,5 +1,5 @@
 import { MAX_LEVEL, SKILLS, currentQuest, henStats, questProgress, xpForLevel } from '../game/progress.js'
-import { EPILOGUE } from '../game/quests.js'
+import { EPILOGUE, PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { h } from '../ui/dom.js'
 
 /**
@@ -8,8 +8,15 @@ import { h } from '../ui/dom.js'
  * It reads the simulation's state on every update and only touches the page
  * when a value changed.
  */
-export function createHud({ sim, finePointer, onLeave }) {
-  const { state } = sim
+export function createHud({ getSim, finePointer, onLeave }) {
+  const sim = {
+    get state() {
+      return getSim().state
+    },
+    useSkill: (id) => getSim().useSkill(id),
+    acceptQuest: () => getSim().acceptQuest(),
+    turnInQuest: () => getSim().turnInQuest(),
+  }
   const memo = new Map()
   /** Sets a property only when it changed (the HUD updates 30 times a second). */
   const set = (key, apply, value) => {
@@ -24,7 +31,7 @@ export function createHud({ sim, finePointer, onLeave }) {
   const xpFill = h('span')
   const xpText = h('em')
   const grains = h('div', { class: 'hud-grains' })
-  const quest = h('button', { class: 'hud-quest', type: 'button', onclick: () => showQuestDialog(false) })
+  const quest = h('button', { class: 'hud-quest', type: 'button', onclick: () => showQuestDialog(null) })
   const toast = h('p', { class: 'hud-toast', role: 'status' })
   const hint = h(
     'p',
@@ -122,23 +129,36 @@ export function createHud({ sim, finePointer, onLeave }) {
   const rewardText = (q) =>
     `Récompense : ${q.recompense.xp} XP, ${q.recompense.graines} graines${q.recompense.titre ? `, et le titre « ${q.recompense.titre} »` : ''}.`
 
-  /** The rooster's words (near him, he gives and takes quests), or a reminder from the tracker. */
-  function showQuestDialog(atRooster) {
-    const adventure = state.adventure
+  /**
+   * Someone's words (`qui`: a person of the story, met in the world) or, from
+   * the tracker (`qui` = null), a reminder. Only the giver offers a quest and
+   * only the receiver takes it back.
+   */
+  function showQuestDialog(qui) {
+    const { adventure } = sim.state
     const q = currentQuest(adventure)
     const close = ['Fermer', closeDialog]
-    if (!q) return openDialog('Archibald, le Vieux Coq', [EPILOGUE], [close])
-    const { count, need } = questProgress(adventure, state.hen.niveau)
+    const person = qui ? PEOPLE[qui] : null
+
+    if (!q) {
+      if (person && qui !== EPILOGUE.qui) return openDialog(person.titre, [person.repos], [close])
+      return openDialog(PEOPLE[EPILOGUE.qui].titre, [EPILOGUE.texte], [close])
+    }
+    const giver = PEOPLE[giverOf(q)]
+    const receiver = PEOPLE[receiverOf(q)]
+    const { count, need } = questProgress(adventure, sim.state.hen.niveau)
+
     if (adventure.etat === 'a-prendre') {
-      if (!atRooster) {
-        return openDialog(q.titre, ['Archibald, le Vieux Coq, t’attend près du poulailler. Touche-le pour lui parler.'], [close])
+      if (qui !== giverOf(q)) {
+        const words = `${giver.nom} t’attend : touche-${giverOf(q) === 'pintade' ? 'la' : 'le'} pour lui parler.`
+        return openDialog(person ? person.titre : q.titre, [person ? person.repos : null, words], [close])
       }
       return openDialog(
         q.titre,
         [q.intro, `Objectif : ${objective(q)}.`, rewardText(q)],
         [
           [
-            'J’accepte, ô Archibald',
+            `J’accepte, ô ${giver.nom}`,
             () => {
               sim.acceptQuest()
               closeDialog()
@@ -150,10 +170,19 @@ export function createHud({ sim, finePointer, onLeave }) {
       )
     }
     if (adventure.etat === 'en-cours') {
-      return openDialog(q.titre, [q.intro, `Où tu en es : ${count}/${need} ${q.objectif.texte}.`], [['Je m’y remets', closeDialog, true]])
+      if (person && qui !== giverOf(q) && qui !== receiverOf(q)) return openDialog(person.titre, [person.repos], [close])
+      return openDialog(
+        q.titre,
+        [q.intro, `Où tu en es : ${count}/${need} ${q.objectif.texte}.`],
+        [['Je m’y remets', closeDialog, true]],
+      )
     }
-    if (!atRooster) {
-      return openDialog(q.titre, ['Quête accomplie ! Retourne voir Archibald près du poulailler pour ta récompense.'], [close])
+    if (qui !== receiverOf(q)) {
+      return openDialog(
+        person ? person.titre : q.titre,
+        [person ? person.repos : null, `Quête accomplie ! Va voir ${receiver.nom} pour ta récompense.`],
+        [close],
+      )
     }
     return openDialog(
       q.titre,
@@ -171,7 +200,13 @@ export function createHud({ sim, finePointer, onLeave }) {
     )
   }
 
+  /** A page of the grimoire, just found. */
+  function showPage(numero, texte) {
+    openDialog(`Grimoire du Grain Sacré · page ${numero}`, [`« ${texte} »`], [['Refermer le grimoire', closeDialog, true]])
+  }
+
   function update() {
+    const { state } = sim
     const hen = state.hen
     const { pvMax } = henStats(hen.niveau)
     const pv = Math.ceil(hen.pv)
@@ -191,9 +226,9 @@ export function createHud({ sim, finePointer, onLeave }) {
     const adventure = state.adventure
     const q = currentQuest(adventure)
     let questText
-    if (!q) questText = adventure.titre ? `Toutes les quêtes faites · ${adventure.titre}` : 'Toutes les quêtes faites'
-    else if (adventure.etat === 'a-prendre') questText = '! Archibald a une quête pour toi'
-    else if (adventure.etat === 'a-rendre') questText = `? ${q.titre} : va voir Archibald`
+    if (!q) questText = adventure.titre ? `Suite au prochain chapitre · ${adventure.titre}` : 'Suite au prochain chapitre'
+    else if (adventure.etat === 'a-prendre') questText = `! ${PEOPLE[giverOf(q)].nom} a une quête pour toi`
+    else if (adventure.etat === 'a-rendre') questText = `? ${q.titre} : va voir ${PEOPLE[receiverOf(q)].nom}`
     else {
       const { count, need } = questProgress(adventure, hen.niveau)
       questText = `${q.titre} · ${count}/${need} ${q.objectif.texte}`
@@ -217,7 +252,10 @@ export function createHud({ sim, finePointer, onLeave }) {
     say,
     announce,
     showQuestDialog,
+    showPage,
     closeDialog,
+    /** True while a dialogue is open: the world waits for the player to read. */
+    isReading: () => !dialog.hidden,
     hideHint: () => hint.classList.add('done'),
     dispose: () => clearTimeout(toastTimer),
   }

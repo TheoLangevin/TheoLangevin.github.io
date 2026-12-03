@@ -116,7 +116,9 @@ export function createApp(root, backend) {
 
   function showHen() {
     const plumage = plumageById(hen.couleur)
-    const title = readAdventure(hen.aventure).titre
+    const adventure = readAdventure(hen.aventure)
+    const title = adventure.titre
+    const inFields = adventure.zone === 'champs'
     show(
       screen(
         stage(henView(hen.couleur, { scale: 10 })),
@@ -131,9 +133,15 @@ export function createApp(root, backend) {
           h(
             'p',
             { class: 'lore' },
-            'La Basse-cour t’attend. Les renardeaux aussi. Et Goupil le Fourbe, au sud-est, qui ne promet rien.',
+            inFields
+              ? 'Les Champs de Maïs t’attendent. Mémé Pintade aussi, et ses rhumatismes. Et les corbeaux, qui ne t’aiment pas.'
+              : 'La Basse-cour t’attend. Les renardeaux aussi. Et Goupil le Fourbe, au sud-est, qui ne promet rien.',
           ),
-          h('button', { class: 'btn btn-main', type: 'button', onclick: showWorld }, 'Entrer dans la Basse-cour'),
+          h(
+            'button',
+            { class: 'btn btn-main', type: 'button', onclick: showWorld },
+            inFields ? 'Retourner dans les Champs' : 'Entrer dans la Basse-cour',
+          ),
           h('button', { class: 'btn', type: 'button', onclick: () => showForm(hen) }, 'Changer de nom ou de plumage'),
           h('button', { class: 'btn btn-link', type: 'button', onclick: () => backend.signOut() }, 'Se déconnecter'),
           h('p', { class: 'note' }, 'Se déconnecter ici te déconnecte aussi de La Poule Traverse.'),

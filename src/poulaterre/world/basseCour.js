@@ -6,6 +6,7 @@
  *   h  hay bale    m  feeder      P  henhouse (drawn as one building)
  *   g  grain pile  f  fox cub     G  Goupil le Fourbe   V  the old rooster
  *   *  a golden feather (hidden in the forest clearings)
+ *   >  the east gate, toward the Champs de Maïs   e  where hens arrive from the Champs
  * Editing the zone is editing this text; a test checks it stays playable
  * (closed border, every open tile reachable from the spawn).
  */
@@ -13,6 +14,17 @@ export const BASSE_COUR = Object.freeze({
   id: 'basse-cour',
   name: 'La Basse-cour',
   subtitle: 'Zone de départ · Danger : quasi nul (sauf au sud-est)',
+  // What lives on the map, by character (see world/sim.js).
+  creatures: { f: 'renardeau', G: 'goupil' },
+  people: { V: 'archibald' },
+  piles: { g: { compte: 'tas', graines: [1, 2], xp: 3, sprite: 'graines' } },
+  finds: { '*': { type: 'plume', prefix: 'p' } },
+  places: {},
+  buildings: {
+    P: { id: 'poulailler', texte: 'Le poulailler. Ça sent la paille, l’œuf frais et la sieste.' },
+  },
+  exits: { '>': { vers: 'champs', panneau: 'Champs de Maïs →' } },
+  arrivals: { champs: 'e' },
   rows: Object.freeze([
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     'TTTTTTTTTTTT*TTTTTTT*TTTTTTTTTTTTTTTTTTT',
@@ -28,8 +40,8 @@ export const BASSE_COUR = Object.freeze({
     'TT.#....:.............g.......,.....#.TT',
     'TT.#.T..:.............,....g..o..,..#.TT',
     'TTo#....:.....g................,....#.TT',
-    'TT.#..g.:...........................::TT',
-    'TT.#...,::::::::::::::::::::::::::::::TT',
+    'TT.#..g.:...........................::>T',
+    'TT.#...,:::::::::::::::::::::::::::::e>T',
     'TT.#...............::.,.............#.TT',
     'TT.#.......f...,...::....f.......T..#.TT',
     'T*.#.,.............::,..............#.TT',

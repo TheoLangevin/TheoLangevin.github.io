@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest'
+import { QUESTS } from '../game/quests.js'
 import { newAdventure, readAdventure } from '../game/progress.js'
 import { createSim } from '../world/sim.js'
 import { createTileMap } from '../world/tileMap.js'
 
-/** A small yard: spawn s, rooster V, grain pile g, fox cub f, golden feather *, Goupil G. */
+/** A small yard: spawn s, rooster V, grain pile g, fox cub f, golden feather *, Goupil G, an exit >. */
 const yard = createTileMap({
+  id: 'cour-de-test',
+  creatures: { f: 'renardeau', G: 'goupil' },
+  people: { V: 'archibald' },
+  piles: { g: { compte: 'tas', graines: [1, 2], xp: 3, sprite: 'graines' } },
+  finds: { '*': { type: 'plume', prefix: 'p' } },
+  exits: { '>': { vers: 'ailleurs', panneau: 'Ailleurs' } },
   rows: [
     'TTTTTTTTTTTT',
     'T.s..g.....T',
-    'T.V........T',
+    'T.V.......>T',
     'T....f.....T',
     'T*.........T',
     'T..........T',
@@ -17,8 +24,19 @@ const yard = createTileMap({
   ],
 })
 
-const start = ({ xp = 0, graines = 0, adventure = newAdventure() } = {}) =>
-  createSim({ map: yard, hen: { nom: 'Cocotte', xp, graines }, adventure, rng: () => 0.5 })
+/** A small field: spawn s, Mémé Pintade M, a page p, a place X, a rat r. */
+const field = createTileMap({
+  id: 'champ-de-test',
+  creatures: { r: 'rat' },
+  people: { M: 'pintade' },
+  piles: {},
+  finds: { p: { type: 'page', prefix: 'g' } },
+  places: { X: 'coeur' },
+  rows: ['TTTTTTTTTT', 'Ts.M....pT', 'T........T', 'T......X.T', 'T.r......T', 'TTTTTTTTTT'],
+})
+
+const start = ({ xp = 0, graines = 0, adventure = newAdventure(), map = yard, canLeave } = {}) =>
+  createSim({ map, hen: { nom: 'Cocotte', xp, graines }, adventure: { ...adventure, zone: map.zone.id }, rng: () => 0.5, canLeave })
 
 /** Runs the simulation for `seconds`, collecting its events. */
 function run(sim, seconds, until = () => false) {
@@ -31,7 +49,9 @@ function run(sim, seconds, until = () => false) {
   return events
 }
 
-describe('playing the Basse-cour alone', () => {
+const cub = (sim) => sim.state.creatures.find((c) => c.kind === 'renardeau')
+
+describe('playing a zone alone', () => {
   it('pecks a grain pile: grains and XP, then the pile needs time to grow back', () => {
     const sim = start()
     sim.tap({ x: 5.5, y: 1.5 })
@@ -43,22 +63,21 @@ describe('playing the Basse-cour alone', () => {
 
   it('beats a fox cub it attacks, and the cub comes back later', () => {
     const sim = start()
-    const cub = sim.state.foxes.find((f) => f.kind === 'renardeau')
-    sim.tap({ x: cub.walker.state.x, y: cub.walker.state.y - 0.3 })
-    run(sim, 20, () => cub.mode === 'mort')
-    expect(cub.mode).toBe('mort')
+    const fox = cub(sim)
+    sim.tap({ x: fox.walker.state.x, y: fox.walker.state.y - 0.3 })
+    run(sim, 20, () => fox.mode === 'mort')
+    expect(fox.mode).toBe('mort')
     expect(sim.state.hen.xp).toBe(12)
     expect(sim.state.adventure.totaux.renardeaux).toBe(1)
     expect(sim.state.hen.pv).toBeGreaterThan(0)
     run(sim, 25)
-    expect(cub.mode).not.toBe('mort')
+    expect(fox.mode).not.toBe('mort')
   })
 
-  it('gets caught by Goupil when wandering too close, faints, and wakes up at the henhouse', () => {
+  it('gets caught by Goupil when wandering too close, faints, and wakes up at the spawn', () => {
     const sim = start()
     sim.tap({ x: 7.5, y: 5.5 })
-    const events = run(sim, 30)
-    const types = events.map((e) => e.type)
+    const types = run(sim, 30).map((e) => e.type)
     expect(types).toContain('aggro')
     expect(types).toContain('evanouie')
     expect(types).toContain('reveil')
@@ -74,7 +93,7 @@ describe('playing the Basse-cour alone', () => {
     expect(sim.state.hen.pv).toBe(26)
   })
 
-  it('throws an exploding egg at a fox once level 2, for 3 grains', () => {
+  it('throws an exploding egg at a foe once level 2, for 3 grains', () => {
     expect(start().useSkill('oeuf')).toEqual({ ok: false, raison: 'Débloqué au niveau 2.' })
     expect(start({ xp: 30 }).useSkill('oeuf')).toEqual({ ok: false, raison: 'Il faut 3 graines.' })
     const sim = start({ xp: 30, graines: 5 })
@@ -82,7 +101,7 @@ describe('playing the Basse-cour alone', () => {
     expect(sim.state.hen.graines).toBe(2)
     expect(sim.useSkill('oeuf').ok).toBe(false)
     run(sim, 1)
-    expect(sim.state.foxes.find((f) => f.kind === 'renardeau').mode).toBe('mort')
+    expect(cub(sim).mode).toBe('mort')
     expect(sim.state.adventure.totaux.oeufs).toBe(1)
   })
 
@@ -92,16 +111,15 @@ describe('playing the Basse-cour alone', () => {
     const events = run(sim, 3)
     expect(events.map((e) => e.type)).toContain('plume')
     expect(sim.state.adventure.plumes).toEqual(['p1'])
-    expect(sim.state.feathers[0].taken).toBe(true)
+    expect(sim.state.finds[0].taken).toBe(true)
   })
 
   it('talks to the rooster, takes his quest and hands it in', () => {
-    const sim = start({ adventure: { ...newAdventure(), totaux: { ...newAdventure().totaux, tas: 0 } } })
+    const sim = start()
     sim.tap({ x: 2.5, y: 2.2 })
-    expect(sim.drainEvents().map((e) => e.type)).toContain('dialogue')
+    expect(sim.drainEvents()).toContainEqual({ type: 'dialogue', qui: 'archibald' })
     sim.acceptQuest()
     expect(sim.state.adventure.etat).toBe('en-cours')
-    // Five piles: the one pile of this yard, five times over.
     for (let i = 0; i < 5; i++) {
       sim.tap({ x: 5.5, y: 1.5 })
       run(sim, 28)
@@ -113,14 +131,72 @@ describe('playing the Basse-cour alone', () => {
     expect(sim.state.adventure.quete).toBe(1)
   })
 
-  it('saves where the hen stands, and starts there next time', () => {
+  it('saves the zone and the tile where the hen stands, and starts there next time', () => {
     const sim = start()
     sim.tap({ x: 8.5, y: 4.5 })
     run(sim, 4)
     const saved = sim.snapshot()
     expect(saved).toMatchObject({ niveau: 1, xp: 0, graines: 0 })
-    expect(readAdventure(saved.aventure).pos).toEqual({ x: 8, y: 4 })
+    expect(readAdventure(saved.aventure)).toMatchObject({ zone: 'cour-de-test', pos: { x: 8, y: 4 } })
     const again = start({ adventure: readAdventure(saved.aventure) })
     expect(again.state.hen.walker.state).toMatchObject({ x: 8.5, y: 4.5 })
+  })
+})
+
+describe('exits', () => {
+  it('turn the hen back while closed, saying why', () => {
+    const sim = start({ canLeave: () => ({ ok: false, raison: 'Fermé.' }) })
+    sim.tap({ x: 10.5, y: 2.5 })
+    const events = run(sim, 5)
+    expect(events).toContainEqual({ type: 'sortie-fermee', raison: 'Fermé.' })
+    expect(events.map((e) => e.type)).not.toContain('sortie')
+    expect(Math.floor(sim.state.hen.walker.state.x)).toBeLessThan(10)
+  })
+
+  it('let the hen through once open', () => {
+    const sim = start()
+    sim.tap({ x: 10.5, y: 2.5 })
+    const events = run(sim, 5)
+    expect(events).toContainEqual({ type: 'sortie', vers: 'ailleurs' })
+    expect(readAdventure(sim.snapshot().aventure).pos.x).toBeLessThan(10)
+  })
+})
+
+describe('the Champs de Maïs, in small', () => {
+  it('meeting Mémé Pintade completes the quest that sends the hen to her', () => {
+    const quete = QUESTS.findIndex((q) => q.id === 'au-dela-du-portail')
+    const sim = start({ map: field, adventure: { ...newAdventure(), quete, etat: 'en-cours' }, xp: 600 })
+    sim.tap({ x: 3.5, y: 1.2 })
+    const events = [...sim.drainEvents(), ...run(sim, 2)]
+    expect(events).toContainEqual({ type: 'dialogue', qui: 'pintade' })
+    expect(sim.state.adventure.etat).toBe('a-rendre')
+    sim.turnInQuest()
+    expect(sim.state.adventure.quete).toBe(quete + 1)
+  })
+
+  it('finds a page of the grimoire and reads it in story order', () => {
+    const sim = start({ map: field })
+    sim.tap({ x: 8.5, y: 1.5 })
+    const page = run(sim, 4).find((e) => e.type === 'page')
+    expect(page).toMatchObject({ numero: 1 })
+    expect(page.texte).toContain('Au commencement')
+    expect(sim.state.adventure.pages).toEqual(['g1'])
+  })
+
+  it('reaches the heart of the maze', () => {
+    const sim = start({ map: field })
+    sim.tap({ x: 7.5, y: 3.5 })
+    run(sim, 4)
+    expect(sim.state.adventure.lieux).toEqual(['coeur'])
+  })
+
+  it('fights a field rat, which hits harder than a fox cub', () => {
+    const sim = start({ map: field, xp: 520 })
+    const rat = sim.state.creatures[0]
+    sim.tap({ x: rat.walker.state.x, y: rat.walker.state.y - 0.3 })
+    run(sim, 20, () => rat.mode === 'mort')
+    expect(rat.mode).toBe('mort')
+    expect(sim.state.adventure.totaux.rats).toBe(1)
+    expect(sim.state.hen.pv).toBeLessThan(sim.stats().pvMax)
   })
 })

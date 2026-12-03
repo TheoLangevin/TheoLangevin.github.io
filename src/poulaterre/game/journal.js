@@ -1,7 +1,7 @@
 import { tilesOf } from '../world/tileMap.js'
 import { ZONES } from '../world/zones.js'
 import { DAILY_PEOPLE, FEATHER_COUNT, dailyOf, localDay, questProgress } from './progress.js'
-import { ALMANAC, CHAPTERS, NOTES, PAGES, PEOPLE, QUESTS } from './quests.js'
+import { ALMANAC, CHAPTERS, LETTERS, NOTES, PAGES, PEOPLE, QUESTS } from './quests.js'
 
 /**
  * The hen's journal: what she has done and found so far, read from her saved
@@ -16,6 +16,7 @@ const CHAPTER_STARTS = Object.freeze([
   ['champs', 'au-dela-du-portail'],
   ['silo-1', 'porte-du-silo'],
   ['ferme', 'sur-la-piste'],
+  ['maison', 'lumiere-chez-le-fermier'],
 ])
 
 const startOf = (questId) => QUESTS.findIndex((quest) => quest.id === questId)
@@ -28,6 +29,8 @@ const PLACE_NAMES = Object.freeze({
   coeur: 'Le cœur du labyrinthe',
   sommet: 'Le sommet du Silo',
   nid: 'Le vieux chêne du Grand-Duc',
+  cuisine: 'La cuisine du Fermier',
+  livre: 'Le livre de recettes du Fermier',
 })
 
 /** Things to find: which list of the adventure, how many there are, where, and from which zone on they count. */
@@ -37,6 +40,7 @@ const FINDS = Object.freeze([
   { cle: 'notes', nom: 'Notes du Fermier', total: NOTES.length, ou: 'dans le Silo', zone: 'silo-1' },
   { cle: 'leviers', nom: 'Leviers', total: LEVER_COUNT, ou: 'dans le Silo', zone: 'silo-1' },
   { cle: 'almanach', nom: 'Pages de l’Almanach', total: ALMANAC.length, ou: 'dans la Ferme Abandonnée', zone: 'ferme' },
+  { cle: 'lettres', nom: 'Lettres du Fermier', total: LETTERS.length, ou: 'dans sa maison', zone: 'maison' },
 ])
 
 /** Every place of the world a hen can reach (tiles of zone.places). */
@@ -50,7 +54,7 @@ export { LEVER_COUNT }
  * {
  *   titres: [titles earned, in order],
  *   chapitres: [{ numero, titre, quetes: [{ titre, etat, progres? }], inconnues }],
- *   grimoire: { lues: [texts], total, ou }, carnet, almanach: { … } (null before their zone),
+ *   grimoire: { lues: [texts], total, ou }, carnet, almanach, courrier: { … } (null before their zone),
  *   trouvailles: [{ nom, trouvees, total, ou }], lieux: [{ nom, atteint }],
  *   corvees: [{ qui, titre, etat, progres }] (today's chores of the people met),
  * }
@@ -97,6 +101,7 @@ export function journalOf(adventure, level, today = localDay()) {
     grimoire: reading('pages', PAGES, 'dans les Champs de Maïs', 'champs'),
     carnet: reading('notes', NOTES, 'dans le Silo', 'silo-1'),
     almanach: reading('almanach', ALMANAC, 'dans la Ferme Abandonnée', 'ferme'),
+    courrier: reading('lettres', LETTERS, 'dans la maison du Fermier', 'maison'),
     trouvailles: FINDS.filter((f) => seen(f.zone) || adventure[f.cle].length).map((f) => ({
       nom: f.nom,
       trouvees: Math.min(adventure[f.cle].length, f.total),

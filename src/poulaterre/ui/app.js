@@ -25,6 +25,10 @@ const WHERE = {
     lore: 'La Ferme Abandonnée t’attend sous la lune. Barnabé rumine, les chouettes veillent, et le Grand-Duc collectionne tout ce qui brille.',
     bouton: 'Retourner à la Ferme',
   },
+  maison: {
+    lore: 'La maison du Fermier t’attend, à pas de loup. Mistigri somnole près de la porte, la lanterne du Fermier passe et repasse, et Brutus garde la cave.',
+    bouton: 'Retourner chez le Fermier',
+  },
 }
 
 /**
@@ -138,7 +142,7 @@ export function createApp(root, backend) {
     const plumage = plumageById(hen.couleur)
     const adventure = readAdventure(hen.aventure)
     const title = adventure.titre
-    const place = adventure.zone.startsWith('silo') ? 'silo' : adventure.zone
+    const place = adventure.zone.startsWith('silo') ? 'silo' : adventure.zone === 'cave' ? 'maison' : adventure.zone
     const words = WHERE[place] ?? WHERE['basse-cour']
     show(
       screen(

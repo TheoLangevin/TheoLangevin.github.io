@@ -31,6 +31,7 @@ const VICTORIES = {
   corbak: ['Corbak le Noir est vaincu !', 'Il lâche une clé rouillée et s’envole en croassant des injures.'],
   fouine: ['Dame Fouine est vaincue !', 'Elle lâche la moitié d’un grain doré et file dans un nuage de farine.'],
   grandduc: ['Le Grand-Duc est vaincu !', 'Il lâche quelque chose de doré et disparaît dans la nuit en hululant.'],
+  brutus: ['Brutus est vaincu !', 'Il se roule sur le dos et réclame des caresses. Le livre de recettes est à toi.'],
 }
 
 const AGGRO = {
@@ -38,12 +39,15 @@ const AGGRO = {
   corbak: 'Corbak le Noir fond sur toi en croassant !',
   fouine: 'Dame Fouine retrousse ses babines farineuses. En garde !',
   grandduc: 'Le Grand-Duc ouvre ses yeux orange. Il t’a vue.',
+  brutus: 'Brutus se lève. Il est long. Très long. Et il n’a pas l’air content.',
 }
 
 const PLACES = {
   coeur: 'Te voici au cœur du labyrinthe, face au Grand Épouvantail.',
   sommet: 'Le sommet du Silo. La lune passe par la lucarne. Ça sent la farine… et la fouine.',
   nid: 'Le vieux chêne du Grand-Duc. Des plumes partout, des boutons, des cuillères… et une odeur de souris pas fraîche.',
+  cuisine: 'La cuisine du Fermier. Ça sent la soupe, le vieux pain… et le complot.',
+  livre: 'Le livre de recettes du Fermier, posé sur un tonneau. Page 47 : « Poule au pot ». Brr.',
 }
 
 /**
@@ -194,6 +198,7 @@ export function createGame({ hen, onSave, onLeave }) {
       case 'page':
       case 'note':
       case 'almanach':
+      case 'lettre':
         hud.showReading(event.type, event.numero, event.texte)
         saver.save(world.sim.snapshot())
         break
@@ -205,10 +210,17 @@ export function createGame({ hen, onSave, onLeave }) {
         hud.announce('Une grille se lève !', 'Dans un long grincement, le chemin de l’échelle s’ouvre.')
         break
       case 'plongeon':
-        hud.say('Le Grand-Duc prend son envol… Écarte-toi de son ombre !')
+        hud.say(
+          event.kind === 'brutus'
+            ? 'Brutus gronde et baisse la tête… Écarte-toi de la ligne rouge !'
+            : 'Le Grand-Duc prend son envol… Écarte-toi de son ombre !',
+        )
         break
       case 'atterrissage':
-        if (!event.touche) hud.say('Raté ! Frappe pendant qu’il est au sol !')
+        if (!event.touche) hud.say(event.kind === 'brutus' ? 'Il fonce dans le vide ! Frappe-le !' : 'Raté ! Frappe pendant qu’il est au sol !')
+        break
+      case 'attrapee':
+        hud.say('Le Fermier t’a vue ! « Encore une poule ! » Il te repose dehors, devant la porte.')
         break
       case 'rage':
         if (event.kind === 'fouine') hud.say('Dame Fouine entre dans une rage farineuse ! Elle frappe plus vite.')

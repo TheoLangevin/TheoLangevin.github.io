@@ -6,7 +6,7 @@
  */
 import { DAILY, QUESTS } from './quests.js'
 
-export const MAX_LEVEL = 20
+export const MAX_LEVEL = 25
 
 /** Total XP needed to reach `level` (level 1 needs 0). Steps grow: 30, 85, 156, 240… */
 export function xpForLevel(level) {
@@ -84,20 +84,24 @@ export const TOTALS = Object.freeze([
   'buses',
   'chats',
   'chouettes',
+  'egouts',
+  'araignees',
   'oeufs',
   'goupil',
   'corbak',
   'fouine',
   'grandduc',
+  'brutus',
 ])
 
 /** Things found or done once, each kept as a list of ids. */
-const LISTS = ['plumes', 'pages', 'notes', 'almanach', 'leviers', 'rencontres', 'lieux', 'zonesVues']
+const LISTS = ['plumes', 'pages', 'notes', 'almanach', 'lettres', 'leviers', 'rencontres', 'lieux', 'zonesVues']
 const LIST_OF_EVENT = {
   plume: 'plumes',
   page: 'pages',
   note: 'notes',
   almanach: 'almanach',
+  lettre: 'lettres',
   levier: 'leviers',
   rencontre: 'rencontres',
   lieu: 'lieux',
@@ -105,7 +109,7 @@ const LIST_OF_EVENT = {
 }
 
 /** Quest goals counted from what was found, whenever it was found. */
-export const FOUND = Object.freeze(['plumes', 'pages', 'notes', 'almanach'])
+export const FOUND = Object.freeze(['plumes', 'pages', 'notes', 'almanach', 'lettres'])
 
 /** The adventure state of a new hen. */
 export const newAdventure = () => ({
@@ -118,6 +122,7 @@ export const newAdventure = () => ({
   pages: [], // grimoire pages found (ids)
   notes: [], // notes of the Fermier found (ids)
   almanach: [], // pages of the Fermier's almanac found (ids)
+  lettres: [], // letters of the Fermier found (ids)
   leviers: [], // levers pulled in the Silo (ids zone:l1…)
   rencontres: [], // people met (ids)
   lieux: [], // places reached (ids)
@@ -201,7 +206,7 @@ export function acceptQuest(adventure) {
 
 /**
  * Something happened in the world: a counted thing ({ type: one of TOTALS })
- * or a thing found or done once ({ type: 'plume' | 'page' | 'note' | 'almanach' | 'levier' |
+ * or a thing found or done once ({ type: 'plume' | 'page' | 'note' | 'almanach' | 'lettre' | 'levier' |
  * 'rencontre' | 'lieu' | 'zone', id }). Returns the new adventure; the quest
  * turns 'a-rendre' when its goal is met.
  */

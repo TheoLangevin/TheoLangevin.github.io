@@ -5,7 +5,7 @@
  * aggressive ones charge a hen that comes within `vue` tiles. `laisse`: how
  * far from home they chase. `rage`: below that share of its health, a boss
  * strikes at a faster `cadence`. `plongeon`: a boss that dives on the hen
- * (see the Grand-Duc).
+ * (the Grand-Duc) or charges her (`style: 'charge'`, Brutus).
  */
 export const CREATURES = Object.freeze({
   renardeau: {
@@ -228,5 +228,56 @@ export const CREATURES = Object.freeze({
     // Every `tous` seconds he flies up, then falls `delai` seconds later where the hen stood:
     // `degats` to her if she is still within `rayon` tiles. Out of reach while in the air.
     plongeon: { tous: 6, delai: 1.3, rayon: 1.4, degats: 45 },
+  },
+  egout: {
+    nom: 'Rat d’égout',
+    niveau: 19,
+    pv: 190,
+    attaque: 13,
+    cadence: 1.1,
+    vitesse: 3.4,
+    xp: 200,
+    graines: [12, 20],
+    agressif: true,
+    vue: 2.5,
+    laisse: 6,
+    reapparition: 30,
+    compte: 'egouts',
+    sprite: 'egout',
+  },
+  araignee: {
+    nom: 'Araignée',
+    niveau: 21,
+    pv: 210,
+    attaque: 17,
+    cadence: 1.3,
+    vitesse: 2.8,
+    xp: 230,
+    graines: [14, 22],
+    agressif: true,
+    vue: 2.2,
+    laisse: 5,
+    reapparition: 35,
+    compte: 'araignees',
+    sprite: 'araignee',
+  },
+  brutus: {
+    nom: 'Brutus',
+    niveau: 25,
+    pv: 1100,
+    attaque: 14,
+    cadence: 1.1,
+    vitesse: 3.4,
+    xp: 1600,
+    graines: [300, 350],
+    agressif: true,
+    vue: 4,
+    laisse: 9,
+    reapparition: 180,
+    compte: 'brutus',
+    sprite: 'brutus',
+    chef: true,
+    // Like the Grand-Duc's dive, but on the ground: he growls, then charges where the hen stood.
+    plongeon: { style: 'charge', tous: 5, delai: 1.1, rayon: 1.3, degats: 45 },
   },
 })

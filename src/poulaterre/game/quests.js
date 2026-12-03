@@ -6,10 +6,12 @@
  * objectif.type: counted from the moment the quest is accepted —
  *   'tas' (grain piles), 'mais' (corn piles), 'renardeaux', 'rats', 'corbeaux',
  *   'souris', 'chauves-souris', 'belettes', 'buses', 'chats', 'chouettes',
- *   'oeufs' (exploding eggs that hit), 'goupil', 'corbak', 'fouine', 'grandduc';
+ *   'egouts' (sewer rats), 'araignees', 'oeufs' (exploding eggs that hit),
+ *   'goupil', 'corbak', 'fouine', 'grandduc', 'brutus';
  * or true whatever the moment —
  *   'plumes' (golden feathers found), 'pages' (grimoire pages found),
  *   'notes' (notes of the Fermier found), 'almanach' (pages of the almanac found),
+ *   'lettres' (letters of the Fermier found),
  *   'niveau' (level reached),
  *   'rencontre' (someone met: objectif.cible), 'lieu' (somewhere reached: objectif.cible).
  */
@@ -19,6 +21,7 @@ export const CHAPTERS = Object.freeze({
   champs: { numero: 'Chapitre II', titre: 'Les Champs de Maïs' },
   'silo-1': { numero: 'Chapitre III', titre: 'Le Silo' },
   ferme: { numero: 'Chapitre IV', titre: 'La Ferme Abandonnée' },
+  maison: { numero: 'Saison 2 · Chapitre V', titre: 'L’Ombre du Fermier' },
 })
 
 /**
@@ -61,6 +64,12 @@ export const PEOPLE = Object.freeze({
     genre: 'm',
     titre: 'Barnabé, le bouc de la ferme',
     repos: 'Je rumine. Pas des idées noires : de l’herbe. Mais parfois les deux.',
+  },
+  mistigri: {
+    nom: 'Mistigri',
+    genre: 'm',
+    titre: 'Mistigri, chat de la maison (retraité)',
+    repos: 'Je ne chasse plus rien. Sauf les courants d’air, et encore, quand ils passent tout près.',
   },
 })
 
@@ -337,13 +346,76 @@ export const QUESTS = Object.freeze([
     fin: 'Le… le Grain Sacré ? Entier ? Je l’ai cherché toute ma vie, et c’est une poule de la Basse-cour qui me le rapporte. Barnabé te salue ? Ce vieux bouc ! Les bardes chanteront ce jour. Désormais, on t’appellera Reine du Grain Sacré.',
     recompense: { xp: 1000, graines: 250, titre: 'Reine du Grain Sacré' },
   },
+
+  // ---- Saison 2 · Chapitre V : L’Ombre du Fermier --------------------------
+  {
+    id: 'lumiere-chez-le-fermier',
+    titre: 'Une Lumière chez le Fermier',
+    donneur: 'archibald',
+    rendu: 'mistigri',
+    intro:
+      'Le Fermier est revenu. Sa maison, au nord-est de la Ferme Abandonnée, est éclairée toutes les nuits. Va voir ce qu’il mijote. Et ne te fais pas voir : un Fermier qui voit une poule pense tout de suite à la casserole.',
+    objectif: { type: 'rencontre', cible: 'mistigri', n: 1, texte: 'habitant de la maison rencontré' },
+    fin: 'Une poule, chez le Fermier ? Tu as du cran. Je suis Mistigri, le chat de la maison. À la retraite. Je ne chasse plus rien, je surveille. Surtout l’intérieur de mes paupières.',
+    recompense: { xp: 500, graines: 80 },
+  },
+  {
+    id: 'pas-de-loup',
+    titre: 'À Pas de Loup',
+    donneur: 'mistigri',
+    intro:
+      'Le Fermier fait sa ronde avec sa lanterne. S’il te voit, il te pose dehors, devant la porte, en grommelant. Quand sa lumière approche, cache-toi dans un panier. Va jusqu’à la cuisine, à l’ouest, sans te faire prendre. Ou en te faisant prendre, mais moins.',
+    objectif: { type: 'lieu', cible: 'cuisine', n: 1, texte: 'cuisine atteinte' },
+    fin: 'La cuisine ! Elle sent la soupe et le complot. Tu es douée : tu marches comme un chat. Enfin, comme une poule qui aurait pris des cours.',
+    recompense: { xp: 600, graines: 80 },
+  },
+  {
+    id: 'courrier',
+    titre: 'Le Courrier du Fermier',
+    donneur: 'mistigri',
+    intro:
+      'Le Fermier reçoit du courrier qu’il ne range jamais. Moi, je dors dessus. Les lettres traînent dans toute la maison : bureau, chambre, salon, cuisine… Trouves-en quatre. Elles disent pourquoi il est revenu.',
+    objectif: { type: 'lettres', n: 4, texte: 'lettres du Fermier trouvées' },
+    fin: '« Retrouver une poule »… Je n’aime pas cette phrase. Une poule nourrie au Grain Sacré, pour un concours de poule au pot. C’est toi, la poule. Il faut lui prendre sa recette.',
+    recompense: { xp: 700, graines: 80 },
+  },
+  {
+    id: 'rats-de-cave',
+    titre: 'Les Rats de la Cave',
+    donneur: 'mistigri',
+    intro:
+      'La recette est à la cave. L’escalier part de la cuisine. En bas, des rats d’égout mangent le pain du Fermier, et le Fermier accuse le chat. Moi. Fais-en six de moins, que je retrouve ma réputation.',
+    objectif: { type: 'egouts', n: 6, texte: 'rats d’égout vaincus' },
+    fin: 'Six ! Le Fermier va enfin me présenter des excuses. Non, je plaisante. Mais il me donnera peut-être du jambon.',
+    recompense: { xp: 750, graines: 90 },
+  },
+  {
+    id: 'toiles',
+    titre: 'Les Toiles de la Cave',
+    donneur: 'mistigri',
+    intro:
+      'Les araignées de la cave ont tissé partout, même sur Brutus, qui ne bouge pas beaucoup quand il dort. Elles mordent, et elles ont huit yeux pour te voir venir. Cinq.',
+    objectif: { type: 'araignees', n: 5, texte: 'araignées vaincues' },
+    fin: 'Le chemin de Brutus est dégagé. Je ne sais pas si c’est une bonne nouvelle.',
+    recompense: { xp: 800, graines: 90 },
+  },
+  {
+    id: 'brutus',
+    titre: 'Brutus',
+    donneur: 'mistigri',
+    intro:
+      'Au fond de la cave, Brutus, le chien du Fermier, garde le livre de recettes. Il fonce sur tout ce qui bouge. Quand il gronde et baisse la tête, une ligne rouge te montre sa course : écarte-toi, et frappe quand il s’arrête. Niveau 22 conseillé.',
+    objectif: { type: 'brutus', n: 1, texte: 'Brutus vaincu' },
+    fin: 'Tu as la recette ! Page 47 : « Poule au pot du dimanche ». Arrache-la. Voilà. Le Fermier fera une soupe aux cailloux. On t’appellera désormais Ennemie de la Casserole.',
+    recompense: { xp: 1400, graines: 250, titre: 'Ennemie de la Casserole' },
+  },
 ])
 
 /** Who says what once the whole story so far is done. */
 export const EPILOGUE = Object.freeze({
-  qui: 'archibald',
+  qui: 'mistigri',
   texte:
-    'Le Grain Sacré trône au poulailler, et toute la Basse-cour vient le contempler. Mais cette nuit, au loin, une lumière s’est allumée dans la maison du Fermier. Il revient, dit-on. Et il a faim. Ce sera la Saison 2 : l’Ombre du Fermier. Reviens à la prochaine mise à jour.',
+    'Le Fermier a cherché sa recette toute la nuit, puis il a fait une soupe aux cailloux. Mais ce matin, il a parlé de la Foire du Canton, dimanche, au village, où viendront toutes les poules de la région. Toutes. Ce sera le Chapitre VI : La Foire du Canton. Reviens à la prochaine mise à jour.',
 })
 
 /** The Grimoire du Grain Sacré, page by page (ids g1… match the pages of the Champs, in reading order of the map). */
@@ -371,6 +443,15 @@ export const ALMANAC = Object.freeze([
   'Juin. Le Grand-Duc revient nicher dans le vieux chêne. Ne pas le déranger : il a très mauvais caractère et de très grandes serres.',
   'Septembre. Le Grand-Duc aime tout ce qui brille : boutons, cuillères, grains dorés. Ranger le grain de secours au Silo. Bien fermer.',
   'Décembre. Si le Grand-Duc hulule trois fois, il gèlera. S’il hulule quatre fois, il a un rhume.',
+])
+
+/** The Fermier's letters, read in the order they are found (ids m… in his house). */
+export const LETTERS = Object.freeze([
+  'Cher cousin, la ferme te manque ? Reviens donc ! Le grand concours de la Poule au Pot a lieu à la Foire du Canton, dimanche en huit. Gérard.',
+  'Facture. Un sac de grain de secours : impayé. Une lanterne : impayée. Un chien : impayé, mais il n’a pas l’air de s’en soucier.',
+  'Cher Monsieur, nous avons le regret de vous informer que votre poule n’a pas été retenue au concours de l’an dernier. Motif : elle a mordu le jury.',
+  'Note pour moi-même : une poule nourrie au Grain Sacré ferait la meilleure poule au pot du canton. Retrouver ce grain. Retrouver une poule.',
+  'Cher Gérard, j’ai la recette. Page 47. Je la garde à la cave, avec Brutus. Personne ne s’approchera de Brutus. Même pas moi.',
 ])
 
 /**
@@ -486,6 +567,26 @@ export const DAILY = Object.freeze({
       texte: 'chouettes vaincues',
       intro: 'Les chouettes du verger hululent toute la nuit. Moi, je voudrais dormir. Quatre, et je te devrai une sieste.',
       recompense: { xp: 500, graines: 60 },
+    },
+  ],
+  mistigri: [
+    {
+      id: 'egouts',
+      titre: 'La Cave Propre',
+      type: 'egouts',
+      n: 5,
+      texte: 'rats d’égout vaincus',
+      intro: 'Les rats d’égout remontent toujours. Cinq de moins, et le Fermier ne m’accusera pas aujourd’hui.',
+      recompense: { xp: 600, graines: 70 },
+    },
+    {
+      id: 'araignees',
+      titre: 'Le Grand Ménage',
+      type: 'araignees',
+      n: 4,
+      texte: 'araignées vaincues',
+      intro: 'Les araignées retissent leurs toiles chaque nuit. Quatre, que la cave reste praticable.',
+      recompense: { xp: 650, graines: 70 },
     },
   ],
 })

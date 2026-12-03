@@ -120,6 +120,26 @@ describe('the way between the zones', () => {
     expect(map.buildings.Y).toBeTruthy()
   })
 
+  it('keeps the Fermier’s door shut until Archibald sends the hen there', () => {
+    const door = QUESTS.findIndex((q) => q.id === 'lumiere-chez-le-fermier')
+    expect(exitOpen('ferme', 'D', { ...newAdventure(), quete: door - 1, etat: 'en-cours' }).raison).toContain('fermée')
+    expect(exitOpen('ferme', 'D', { ...newAdventure(), quete: door }).raison).toContain('Archibald')
+    expect(exitOpen('ferme', 'D', { ...newAdventure(), quete: door, etat: 'en-cours' }).ok).toBe(true)
+    expect(exitOpen('maison', 'D', newAdventure()).ok).toBe(true)
+  })
+
+  it('sends the Fermier on rounds he can walk, with baskets to hide in and five letters to find', () => {
+    const zone = ZONES.maison
+    const map = createTileMap(zone)
+    for (const [x, y] of zone.fermier.chemin) expect(map.walkable(x, y)).toBe(true)
+    expect(tilesOf(zone, zone.cachettes).length).toBeGreaterThan(6)
+    expect(tilesOf(zone, 'b')).toHaveLength(5)
+    expect(Object.values(zone.people)).toContain('mistigri')
+    expect(Object.values(ZONES.cave.creatures)).toContain('brutus')
+    // The spawn is out of his lantern's reach at every stop of his rounds.
+    for (const [x, y] of zone.fermier.chemin) expect(Math.hypot(x - map.spawn.x, y - map.spawn.y)).toBeGreaterThan(zone.fermier.vue)
+  })
+
   it('puts the Silo door over the Champs tile right under it', () => {
     const [door] = tilesOf(ZONES.champs, 'D')
     const [below] = tilesOf(ZONES.champs, ZONES.champs.arrivals['silo-1'])

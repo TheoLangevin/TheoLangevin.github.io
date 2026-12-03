@@ -6,6 +6,7 @@
  *   A  Barnabé, the goat                  i  a page of the almanac
  *   z  buzzard   k  alley cat   q  owl    I  the Grand-Duc       X  his oak (a place)
  *   <  the way back to the Champs
+ *   1  the Fermier's house (season 2), D its door, e where hens come out of it
  * The night is a veil of moonlight: the hen, the lanterns and the moon light the way.
  */
 export const FERME = Object.freeze({
@@ -22,26 +23,31 @@ export const FERME = Object.freeze({
   buildings: {
     R: { id: 'grange', texte: 'La grange du Fermier. Le toit fuit, les portes pendent, et ça sent encore le foin d’il y a dix ans.' },
     Y: { id: 'tracteur', texte: 'Le vieux tracteur du Fermier. Il ne démarre plus depuis longtemps. Une famille de souris y a fait son nid.' },
+    // Tapping the house says why its door is shut (zones.js), or this once it opens.
+    1: { id: 'maison', porte: 'D', texte: 'La maison du Fermier. Une lanterne passe derrière les volets. Entre sans bruit.' },
   },
-  exits: { '<': { vers: 'champs', panneau: '← Champs de Maïs' } },
-  arrivals: { champs: 's' },
+  exits: {
+    '<': { vers: 'champs', panneau: '← Champs de Maïs' },
+    D: { vers: 'maison', panneau: 'Maison' },
+  },
+  arrivals: { champs: 's', maison: 'e' },
   rows: Object.freeze([
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-    'TT.........................v..........TT',
-    'TT.i..RRRRRRRRR...kv...........q....i.TT',
-    'TT.v..RRRRRRRRRhh....z.......T..T..T..TT',
-    'TT....RRRRRRRRR..........v....q.......TT',
-    'TT...oRRRRRRRRR..v........v......q....TT',
-    'TT..v.RRRRRRRRR.z.......g....T..T..T..TT',
-    'TT....RRRRRRRRR..........k............TT',
-    'TT...k....:.....k.o...YYY.........q...TT',
-    'TT........:..A........YYY....T..T..T..TT',
-    'TT..h..g..:l........::::::::..q.....q.TT',
+    'TT.........................v..1111111.TT',
+    'TT.i..RRRRRRRRR...kv..........1111111.TT',
+    'TT.v..RRRRRRRRRhh....z......q.1111111.TT',
+    'TT....RRRRRRRRR..........v....1111111.TT',
+    'TT...oRRRRRRRRR..v........v...111D111.TT',
+    'TT..v.RRRRRRRRR.z.......g..T.....e.q..TT',
+    'TT....RRRRRRRRR..........k..q....:...iTT',
+    'TT...k....:.....k.o...YYY.....T..:..T.TT',
+    'TT........:..A........YYY........:....TT',
+    'TT..h..g..:l........::::::::::::::...qTT',
     'TT.......v:.....v...:....l............TT',
-    'TT....v...:..o...g..:k............v...TT',
-    'T<:.......:.........:..v..z....i......TT',
-    'T<:s:::::::::::::::::.....hh.........vTT',
+    'TT....v...:..o...g..:k........Tq..q.T.TT',
+    'T<:.......:.........:..v..z...........TT',
+    'T<:s:::::::::::::::::.....hh...i...T.vTT',
     'TT...l.v...........l.:................TT',
     'TT...........zv......:..v.....TTTTTT..TT',
     'TT...............O...:.......T......T.TT',

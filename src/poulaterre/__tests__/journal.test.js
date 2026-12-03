@@ -52,6 +52,13 @@ describe('the journal', () => {
     expect(j.lieux.map((l) => l.nom)).toContain('Le vieux chêne du Grand-Duc')
   })
 
+  it('keeps the Fermier’s letters once his house is seen', () => {
+    const j = journalOf(at('courrier', { lettres: ['m3', 'm1'], zonesVues: ['maison'] }), 20)
+    expect(j.courrier.lues).toHaveLength(2)
+    expect(j.chapitres.at(-1).numero).toBe('Saison 2 · Chapitre V')
+    expect(j.trouvailles.map((f) => f.nom)).toContain('Lettres du Fermier')
+  })
+
   it('lists today’s chores of the people met', () => {
     const j = journalOf({ ...newAdventure(), rencontres: ['archibald', 'pintade'] }, 6, '2026-12-03')
     expect(j.corvees.map((c) => c.qui)).toEqual(['Archibald', 'Mémé Pintade'])

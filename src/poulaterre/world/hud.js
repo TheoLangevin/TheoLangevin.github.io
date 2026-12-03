@@ -283,6 +283,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
     const [title, button] = {
       note: [`Carnet du Fermier · note ${numero}`, 'Refermer le carnet'],
       almanach: [`Almanach du Fermier · page ${numero}`, 'Refermer l’almanach'],
+      lettre: [`Courrier du Fermier · lettre ${numero}`, 'Reposer la lettre'],
     }[kind] ?? [`Grimoire du Grain Sacré · page ${numero}`, 'Refermer le grimoire']
     openDialog(title, [`« ${texte} »`], [[button, closeDialog, true]])
   }
@@ -302,6 +303,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
       j.grimoire && ['grimoire', 'Grimoire'],
       j.carnet && ['carnet', 'Carnet'],
       j.almanach && ['almanach', 'Almanach'],
+      j.courrier && ['courrier', 'Courrier'],
       ['trouvailles', 'Trouvailles'],
     ].filter(Boolean)
 
@@ -316,6 +318,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
     if (tab === 'grimoire' && j.grimoire) body = readings(j.grimoire, 'Page', 'page')
     else if (tab === 'carnet' && j.carnet) body = readings(j.carnet, 'Note', 'note')
     else if (tab === 'almanach' && j.almanach) body = readings(j.almanach, 'Page', 'page')
+    else if (tab === 'courrier' && j.courrier) body = readings(j.courrier, 'Lettre', 'lettre')
     else if (tab === 'trouvailles') {
       body = [
         h(

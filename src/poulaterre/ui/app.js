@@ -2,7 +2,7 @@ import { describeAuthError } from '../../poule/account/firebase/createFirebaseAu
 import { DEFAULT_PLUMAGE, NAME_MAX, NAME_MIN, PLUMAGES, plumageById } from '../config.js'
 import { checkName } from '../domain/name.js'
 import { grainsLabel } from '../domain/profile.js'
-import { readAdventure } from '../game/progress.js'
+import { playtimeLabel, readAdventure } from '../game/progress.js'
 import { createGame } from '../world/game.js'
 import { h } from './dom.js'
 import { createHenView } from './henView.js'
@@ -151,6 +151,7 @@ export function createApp(root, backend) {
             `Poule ${plumage.label.toLowerCase()} de niveau ${hen.niveau} · ${grainsLabel(hen.graines)}`,
           ),
           title ? h('p', { class: 'stats title' }, `« ${title} »`) : null,
+          adventure.temps >= 60 ? h('p', { class: 'stats' }, `Temps de jeu : ${playtimeLabel(adventure.temps)}`) : null,
           h(
             'p',
             { class: 'lore' },

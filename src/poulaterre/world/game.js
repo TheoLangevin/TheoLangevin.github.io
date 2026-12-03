@@ -281,6 +281,7 @@ export function createGame({ hen, onSave, onLeave }) {
     const dt = Math.min(0.5, (now - last) / 1000)
     last = now
     clock += dt
+    world.sim.countTime(dt)
     // The world waits while the player reads a dialogue or a page of the grimoire.
     if (!hud.isReading()) {
       const { sim } = world

@@ -142,6 +142,9 @@ export function createSim({
   const events = []
   const emit = (event) => events.push(event)
   const hen = state.hen
+  /** Seconds played since this zone was entered (the saved total is in the adventure). */
+  let played = 0
+  const playtime = () => (savedAdventure.temps ?? 0) + played
 
   function makeCreature(id, kind, tile) {
     const spec = CREATURES[kind]
@@ -695,6 +698,14 @@ export function createSim({
       return reward
     },
 
+    /** Time passes on screen, even while the player reads (the world itself waits). */
+    countTime(dt) {
+      played += dt
+    },
+
+    /** Seconds played in all. */
+    playtime,
+
     /** Events since the last call (floating texts, level ups, dialogues, exits…). */
     drainEvents: () => events.splice(0),
 
@@ -713,7 +724,13 @@ export function createSim({
         niveau: hen.niveau,
         xp: hen.xp,
         graines: hen.graines,
-        aventure: writeAdventure({ ...state.adventure, zone: zone.id, pos: hen.leaving ? hen.safe : tileOf(at) }),
+        // Play time in whole minutes, so a hen standing still is not saved again every few seconds.
+        aventure: writeAdventure({
+          ...state.adventure,
+          temps: Math.floor(playtime() / 60) * 60,
+          zone: zone.id,
+          pos: hen.leaving ? hen.safe : tileOf(at),
+        }),
       }
     },
   }

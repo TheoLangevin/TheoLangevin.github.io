@@ -616,6 +616,20 @@ body.in-world {
   color: var(--error);
 }
 
+.hud-online {
+  margin: 0;
+  padding: 1px 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink);
+  background: rgba(207, 232, 255, 0.92);
+  border: 3px solid var(--ink);
+}
+
+.hud-online[hidden] {
+  display: none;
+}
+
 .hud-toast {
   position: absolute;
   top: 40%;

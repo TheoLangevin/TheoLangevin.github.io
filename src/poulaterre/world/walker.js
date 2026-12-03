@@ -3,7 +3,7 @@
  * second. Knows nothing about drawing or input, so it is tested on its own.
  */
 export function createWalker({ x, y, speed = 3.5 }) {
-  const state = { x, y, facing: 1, moving: false, distance: 0 }
+  const state = { x, y, facing: 1, moving: false, distance: 0, goal: null } // goal: the end of the route being walked
   let points = []
 
   return {
@@ -13,12 +13,14 @@ export function createWalker({ x, y, speed = 3.5 }) {
     walk(route) {
       points = route.slice()
       state.moving = points.length > 0
+      state.goal = points.length ? { ...points.at(-1) } : null
       if (points.length) turnToward(points[0])
     },
 
     stop() {
       points = []
       state.moving = false
+      state.goal = null
     },
 
     /** Puts the walker somewhere at once (a hen waking up at the henhouse, a fox back in its den). */
@@ -27,6 +29,7 @@ export function createWalker({ x, y, speed = 3.5 }) {
       state.x = x
       state.y = y
       state.moving = false
+      state.goal = null
     },
 
     setSpeed(value) {

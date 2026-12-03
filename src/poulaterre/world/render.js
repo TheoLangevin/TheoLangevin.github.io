@@ -1,7 +1,15 @@
 import {
+  ALMANAC,
+  ALMANAC_PALETTE,
   BAT,
   BAT_FLAP,
   BAT_PALETTE,
+  BUZZARD,
+  BUZZARD_FLAP,
+  BUZZARD_PALETTE,
+  CAT,
+  CAT_PALETTE,
+  CAT_STEP,
   CORBAK,
   CORBAK_FLAP,
   CORBAK_PALETTE,
@@ -22,9 +30,14 @@ import {
   FOUINE_RUN,
   GASTON,
   GASTON_PALETTE,
+  GOAT,
+  GOAT_PALETTE,
   GOUPIL_PALETTE,
   GRAIN_PALETTE,
   GRAIN_PILE,
+  GRANDDUC,
+  GRANDDUC_FLY,
+  GRANDDUC_PALETTE,
   GRILLE,
   GRILLE_PALETTE,
   LEVER,
@@ -35,6 +48,9 @@ import {
   MOUSE_STEP,
   NOTE,
   NOTE_PALETTE,
+  OWL,
+  OWL_FLAP,
+  OWL_PALETTE,
   PAGE,
   PAGE_PALETTE,
   PEPIN,
@@ -89,6 +105,10 @@ const CREATURE_ART = {
   'chauve-souris': [BAT, BAT_FLAP, BAT_PALETTE],
   belette: [WEASEL, WEASEL_RUN, WEASEL_PALETTE],
   fouine: [FOUINE, FOUINE_RUN, FOUINE_PALETTE],
+  buse: [BUZZARD, BUZZARD_FLAP, BUZZARD_PALETTE],
+  chat: [CAT, CAT_STEP, CAT_PALETTE],
+  chouette: [OWL, OWL_FLAP, OWL_PALETTE],
+  grandduc: [GRANDDUC, GRANDDUC_FLY, GRANDDUC_PALETTE],
 }
 const PEOPLE_ART = {
   archibald: [ROOSTER, ROOSTER_PALETTE],
@@ -96,18 +116,24 @@ const PEOPLE_ART = {
   epouvantail: [SCARECROW, SCARECROW_PALETTE],
   pepin: [PEPIN, PEPIN_PALETTE],
   gaston: [GASTON, GASTON_PALETTE],
+  barnabe: [GOAT, GOAT_PALETTE],
 }
 
 /** How far light reaches in a dark zone, in tiles. */
-const LIGHT = { hen: 3.4, lanterne: 2.4, gaston: 2.2, explosion: 2.2 }
-const NIGHT = 'rgba(6, 4, 12, 0.95)'
+const LIGHT = { hen: 3.4, henLune: 4.4, lanterne: 2.4, gaston: 2.2, explosion: 2.2 }
+/** Pitch dark (a floor of the Silo) or moonlight (a night outside): the veil's colour, how far the hen sees, how far labels show. */
+const DARKNESS = {
+  sombre: { couleur: 'rgba(6, 4, 12, 0.95)', poule: LIGHT.hen, portee: 1 },
+  nuit: { couleur: 'rgba(10, 16, 40, 0.72)', poule: LIGHT.henLune, portee: 1.5 },
+}
 const PILE_ART = { graines: [GRAIN_PILE, GRAIN_PALETTE], mais: [CORN_PILE, CORN_PALETTE] }
 
 export function createRenderer({ layers, plumage, map }) {
   const zone = map.zone
   const background = zone.fond ?? BEYOND
   const lanterns = tilesOf(zone, 'l').map((t) => ({ x: t.x + 0.5, y: t.y + 0.5 }))
-  const veil = zone.sombre ? document.createElement('canvas') : null
+  const darkness = zone.sombre ? DARKNESS.sombre : zone.nuit ? DARKNESS.nuit : null
+  const veil = darkness ? document.createElement('canvas') : null
   const henFrames = [spriteImage(HEN, henPalette(plumage)), spriteImage(HEN_STRIDE, henPalette(plumage))]
   const creatureFrames = Object.fromEntries(
     Object.entries(CREATURE_ART).map(([key, [a, b, palette]]) => [
@@ -127,7 +153,7 @@ export function createRenderer({ layers, plumage, map }) {
   const feather = spriteImage(FEATHER, FEATHER_PALETTE)
   const page = spriteImage(PAGE, PAGE_PALETTE)
   const note = spriteImage(NOTE, NOTE_PALETTE)
-  const findImages = { plume: feather, page, note }
+  const findImages = { plume: feather, page, note, almanach: spriteImage(ALMANAC, ALMANAC_PALETTE) }
   const egg = spriteImage(EGG_SPRITE, EGG_PALETTE)
   const lever = [spriteImage(LEVER, LEVER_PALETTE), spriteImage(LEVER, LEVER_DONE_PALETTE)]
   const grille = spriteImage(GRILLE, GRILLE_PALETTE)
@@ -264,6 +290,21 @@ export function createRenderer({ layers, plumage, map }) {
 
     for (const creature of state.creatures) {
       if (creature.mode === 'mort') continue
+      if (creature.dive) {
+        // In the air: from where it took off to where it will fall, high in the middle.
+        const d = creature.dive
+        const t = Math.min(1, (time - d.start) / (d.at - d.start))
+        const x = d.from.x + (d.x - d.from.x) * t
+        const y = d.from.y + (d.y - d.from.y) * t
+        things.push({
+          y: y + 2,
+          draw: () => {
+            const frames = creatureFrames[creature.spec.sprite].normal
+            stand(frames[Math.floor(clock * 8) % 2], x, y + 0.3, { facing: d.x < d.from.x ? -1 : 1, lift: Math.round(Math.sin(Math.PI * t) * 34) })
+          },
+        })
+        continue
+      }
       things.push({
         y: creature.walker.state.y,
         draw: () => {
@@ -314,6 +355,18 @@ export function createRenderer({ layers, plumage, map }) {
     for (const b of state.blasts) {
       const t = (time - b.at) / 0.5
       const c = at(b.x, b.y)
+      if (b.kind === 'plongeon') {
+        // Dust and feathers where the boss lands.
+        ctx.globalAlpha = 1 - t
+        for (let k = 0; k < 16; k++) {
+          const angle = (k / 16) * Math.PI * 2
+          const radius = (5 + t * 24) * scale
+          ctx.fillStyle = k % 2 ? '#c9a26b' : '#e8dcc8'
+          ctx.fillRect(Math.round(c.x + Math.cos(angle) * radius - scale), Math.round(c.y + Math.sin(angle) * radius * 0.5 - scale), 2 * scale, 2 * scale)
+        }
+        ctx.globalAlpha = 1
+        continue
+      }
       if (b.kind === 'tornade') {
         // Feathers whirling out from the hen.
         ctx.globalAlpha = 1 - t
@@ -350,7 +403,7 @@ export function createRenderer({ layers, plumage, map }) {
     const lights = []
     if (veil) {
       const w = hen.walker.state
-      lights.push({ x: w.x, y: w.y - 0.3, r: LIGHT.hen })
+      lights.push({ x: w.x, y: w.y - 0.3, r: darkness.poule })
       for (const l of lanterns) lights.push({ x: l.x, y: l.y - 0.2, r: LIGHT.lanterne + 0.12 * Math.sin(clock * 7 + l.x) })
       for (const p of state.people) {
         if (p.id === 'gaston') lights.push({ x: p.x, y: p.y, r: LIGHT.gaston + 0.25 * Math.sin(clock * 3) })
@@ -363,7 +416,7 @@ export function createRenderer({ layers, plumage, map }) {
       const night = veil.getContext('2d')
       night.globalCompositeOperation = 'source-over'
       night.clearRect(0, 0, veil.width, veil.height)
-      night.fillStyle = NIGHT
+      night.fillStyle = darkness.couleur
       night.fillRect(0, 0, veil.width, veil.height)
       night.globalCompositeOperation = 'destination-out'
       night.fillStyle = '#000'
@@ -386,11 +439,33 @@ export function createRenderer({ layers, plumage, map }) {
       night.globalCompositeOperation = 'source-over'
       ctx.drawImage(veil, 0, 0)
     }
-    const seen = (x, y) => !veil || lights.some((l) => Math.hypot(l.x - x, l.y - y) < l.r)
+    const seen = (x, y) => !veil || lights.some((l) => Math.hypot(l.x - x, l.y - y) < l.r * darkness.portee)
+
+    // Where a diving boss will fall: a shadow that grows, always visible, even at night.
+    for (const creature of state.creatures) {
+      if (!creature.dive) continue
+      const d = creature.dive
+      const t = Math.min(1, (time - d.start) / (d.at - d.start))
+      const c = at(d.x, d.y + 0.2)
+      const rx = Math.round((4 + t * 14) * scale)
+      const ry = Math.round(rx * 0.45)
+      ctx.globalAlpha = 0.35 + 0.35 * t
+      ctx.fillStyle = '#000000'
+      ctx.beginPath()
+      ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = Math.floor(clock * 8) % 2 ? 0.9 : 0.5
+      ctx.strokeStyle = '#ff4a3a'
+      ctx.lineWidth = Math.max(2, scale)
+      ctx.beginPath()
+      ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.globalAlpha = 1
+    }
 
     // Names, health bars and signs.
     for (const creature of state.creatures) {
-      if (creature.mode === 'mort') continue
+      if (creature.mode === 'mort' || creature.dive) continue
       const w = creature.walker.state
       if (!seen(w.x, w.y)) continue
       const head = at(w.x, w.y + 0.3)

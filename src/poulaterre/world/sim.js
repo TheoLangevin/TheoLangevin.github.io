@@ -10,7 +10,7 @@ import {
   skillById,
   writeAdventure,
 } from '../game/progress.js'
-import { NOTES, PAGES } from '../game/quests.js'
+import { ALMANAC, NOTES, PAGES } from '../game/quests.js'
 import { CREATURES } from './creatures.js'
 import { findPath, routeTo, smoothPath } from './path.js'
 import { tilesOf } from './tileMap.js'
@@ -52,7 +52,9 @@ const FINDS = {
   plume: { liste: 'plumes', total: () => FEATHER_COUNT },
   page: { liste: 'pages', total: () => PAGES.length, textes: PAGES },
   note: { liste: 'notes', total: () => NOTES.length, textes: NOTES },
+  almanach: { liste: 'almanach', total: () => ALMANAC.length, textes: ALMANAC },
 }
+const FIND_NAMES = { page: 'Page du grimoire', note: 'Note du Fermier', almanach: 'Page de l’Almanach' }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const centre = (tile) => ({ x: tile.x + 0.5, y: tile.y + 0.5 })
@@ -143,8 +145,13 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
       respawnAt: 0,
       hurtAt: -99,
       strikeAt: -99,
+      dive: null, // { x, y, from, start, at } while a diving boss is in the air
+      diveAt: 0,
     }
   }
+
+  /** Can be pecked, hit by an egg or a tornado (not while in the air). */
+  const reachable = (c) => c.mode !== 'mort' && !c.dive
 
   const henPos = () => hen.walker.state
   const fainted = () => state.time < hen.faintedUntil
@@ -254,6 +261,9 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
   }
 
   function goHome(creature) {
+    if (creature.dive) creature.walker.place(creature.dive.x, creature.dive.y)
+    creature.dive = null
+    creature.diveAt = 0
     creature.mode = 'retour'
     creature.walker.setSpeed(creature.spec.vitesse)
     walkTo(creature.walker, creature.home, 1)
@@ -263,9 +273,40 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     creature.mode = 'flane'
     creature.pv = creature.spec.pv
     creature.enraged = false
+    creature.dive = null
+    creature.diveAt = 0
     creature.walker.place(creature.home.x, creature.home.y)
     creature.walker.setSpeed(creature.spec.vitesse / 2)
     creature.thinkAt = state.time + 1 + rng() * 2
+  }
+
+  /**
+   * A diving boss (spec.plongeon): every `tous` seconds it flies up, then
+   * falls `delai` seconds later where the hen stood — hurting her if she did
+   * not move away. Returns true while the dive takes its turn.
+   */
+  function dive(creature) {
+    const { plongeon, cadence } = creature.spec
+    if (creature.dive) {
+      if (state.time < creature.dive.at) return true
+      const { x, y } = creature.dive
+      creature.dive = null
+      creature.walker.place(x, y)
+      creature.diveAt = state.time + plongeon.tous
+      creature.attackAt = state.time + cadence
+      state.blasts.push({ x, y, at: state.time, kind: 'plongeon' })
+      const hit = !fainted() && distance(henPos(), { x, y }) <= plongeon.rayon
+      if (hit) hurtHen(plongeon.degats, creature)
+      emit({ type: 'atterrissage', touche: hit })
+      return true
+    }
+    if (!creature.diveAt) creature.diveAt = state.time + plongeon.tous
+    if (state.time < creature.diveAt) return false
+    const her = henPos()
+    creature.walker.stop()
+    creature.dive = { x: her.x, y: her.y, from: { x: creature.walker.state.x, y: creature.walker.state.y }, start: state.time, at: state.time + plongeon.delai }
+    emit({ type: 'plongeon', kind: creature.kind })
+    return true
   }
 
   // ---- Updates ---------------------------------------------------------------
@@ -290,6 +331,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
 
     if (creature.mode === 'chasse') {
       if (fainted() || distance(her, creature.home) > spec.laisse) return goHome(creature)
+      if (spec.plongeon && dive(creature)) return
       if (gap <= REACH) {
         creature.walker.stop()
         creature.walker.face(her)
@@ -391,7 +433,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
         emit({ type: 'plume', trouvees: found })
       } else {
         // Pages and notes are read in the order they are found, so the story always reads right.
-        float(find, `${find.type === 'page' ? 'Page du grimoire' : 'Note du Fermier'} ! ${found}/${kind.total()}`, 'or')
+        float(find, `${FIND_NAMES[find.type]} ! ${found}/${kind.total()}`, 'or')
         emit({ type: find.type, numero: found, texte: kind.textes[found - 1] })
       }
     }
@@ -407,7 +449,9 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     if (target?.kind === 'creature') {
       const creature = state.creatures.find((c) => c.id === target.id)
       if (!creature || creature.mode === 'mort') hen.target = null
-      else if (distance(me, creature.walker.state) <= HEN.portee) {
+      else if (creature.dive) {
+        // Out of reach in the air: she waits (and had better step aside).
+      } else if (distance(me, creature.walker.state) <= HEN.portee) {
         hen.walker.stop()
         hen.walker.face(creature.walker.state)
         if (state.time >= hen.attackAt) {
@@ -463,7 +507,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
       state.blasts.push({ x: egg.to.x, y: egg.to.y, at: state.time, kind: 'oeuf' })
       let hits = 0
       for (const creature of state.creatures) {
-        if (creature.mode === 'mort' || distance(creature.walker.state, egg.to) > EGG.rayon) continue
+        if (!reachable(creature) || distance(creature.walker.state, egg.to) > EGG.rayon) continue
         hits++
         strike(creature, egg.damage)
       }
@@ -482,7 +526,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     const raised = { x: point.x, y: point.y + 0.3 } // sprites stand above their feet
 
     const creature = state.creatures
-      .filter((c) => c.mode !== 'mort' && distance(raised, c.walker.state) < 0.8)
+      .filter((c) => reachable(c) && distance(raised, c.walker.state) < 0.8)
       .sort((a, b) => distance(raised, a.walker.state) - distance(raised, b.walker.state))[0]
     if (creature) {
       hen.target = { kind: 'creature', id: creature.id }
@@ -543,7 +587,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
 
     if (id === 'oeuf') {
       const me = henPos()
-      const inRange = (c) => c.mode !== 'mort' && distance(me, c.walker.state) <= EGG.portee
+      const inRange = (c) => reachable(c) && distance(me, c.walker.state) <= EGG.portee
       const targeted = state.creatures.find(
         (c) => hen.target?.kind === 'creature' && c.id === hen.target.id && inRange(c),
       )
@@ -569,7 +613,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
       float(henPos(), 'COCORICO !', 'or')
     } else if (id === 'tornade') {
       const me = henPos()
-      const around = state.creatures.filter((c) => c.mode !== 'mort' && distance(me, c.walker.state) <= TORNADO.rayon)
+      const around = state.creatures.filter((c) => reachable(c) && distance(me, c.walker.state) <= TORNADO.rayon)
       if (!around.length) return { ok: false, raison: 'Aucun ennemi autour de toi.' }
       hen.graines -= skill.cout
       hen.strikeAt = state.time

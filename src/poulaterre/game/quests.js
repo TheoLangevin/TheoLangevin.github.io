@@ -5,11 +5,12 @@
  *
  * objectif.type: counted from the moment the quest is accepted —
  *   'tas' (grain piles), 'mais' (corn piles), 'renardeaux', 'rats', 'corbeaux',
- *   'souris', 'chauves-souris', 'belettes', 'oeufs' (exploding eggs that hit),
- *   'goupil', 'corbak', 'fouine';
+ *   'souris', 'chauves-souris', 'belettes', 'buses', 'chats', 'chouettes',
+ *   'oeufs' (exploding eggs that hit), 'goupil', 'corbak', 'fouine', 'grandduc';
  * or true whatever the moment —
  *   'plumes' (golden feathers found), 'pages' (grimoire pages found),
- *   'notes' (notes of the Fermier found), 'niveau' (level reached),
+ *   'notes' (notes of the Fermier found), 'almanach' (pages of the almanac found),
+ *   'niveau' (level reached),
  *   'rencontre' (someone met: objectif.cible), 'lieu' (somewhere reached: objectif.cible).
  */
 
@@ -17,6 +18,7 @@ export const CHAPTERS = Object.freeze({
   'basse-cour': { numero: 'Chapitre I', titre: 'La Basse-cour' },
   champs: { numero: 'Chapitre II', titre: 'Les Champs de Maïs' },
   'silo-1': { numero: 'Chapitre III', titre: 'Le Silo' },
+  ferme: { numero: 'Chapitre IV', titre: 'La Ferme Abandonnée' },
 })
 
 /**
@@ -53,6 +55,12 @@ export const PEOPLE = Object.freeze({
     genre: 'm',
     titre: 'Gaston, ver luisant',
     repos: 'Je brille, donc je suis. Enfin, surtout la nuit. Ici, c’est tout le temps la nuit, alors je suis beaucoup.',
+  },
+  barnabe: {
+    nom: 'Barnabé',
+    genre: 'm',
+    titre: 'Barnabé, le bouc de la ferme',
+    repos: 'Je rumine. Pas des idées noires : de l’herbe. Mais parfois les deux.',
   },
 })
 
@@ -255,13 +263,87 @@ export const QUESTS = Object.freeze([
     fin: 'Tu as vaincu Dame Fouine ! Et le Grain Sacré ? Comment ça, « la moitié » ? Tu veux dire qu’il est coupé en deux ? Oh, que c’est contrariant. Pour la peine, on t’appellera Gardienne du Demi-Grain.',
     recompense: { xp: 700, graines: 150, titre: 'Gardienne du Demi-Grain' },
   },
+
+  // ---- Chapitre IV : La Ferme Abandonnée ------------------------------------
+  {
+    id: 'sur-la-piste',
+    titre: 'Sur la Piste du Grand-Duc',
+    donneur: 'gaston',
+    rendu: 'barnabe',
+    intro:
+      'Le Grand-Duc est parti vers l’est, au-delà des Champs. Un vieux chemin y mène, au bout des Champs, derrière les ronces. Elles s’écarteront pour toi : elles ont entendu parler de Dame Fouine. Là-bas, dans la Ferme Abandonnée, vit encore quelqu’un, paraît-il. Un barbu.',
+    objectif: { type: 'rencontre', cible: 'barnabe', n: 1, texte: 'habitant de la Ferme rencontré' },
+    fin: 'Une poule ! Ici ! Personne ne vient jamais ici. Je suis Barnabé, le bouc de la ferme. Quand le Fermier est parti, les bêtes sont parties aussi. Moi, je suis resté : je n’avais rien de prévu.',
+    recompense: { xp: 300, graines: 50 },
+  },
+  {
+    id: 'les-buses',
+    titre: 'Les Buses de la Cour',
+    donneur: 'barnabe',
+    intro:
+      'Les buses tournent au-dessus de la cour et piquent sur tout ce qui a des plumes. Ce qui, sans vouloir te vexer, est ton cas. Abats-en six, qu’on puisse brouter tranquille.',
+    objectif: { type: 'buses', n: 6, texte: 'buses vaincues' },
+    fin: 'Six ! Le ciel est plus calme. Enfin, autant qu’un ciel peut l’être quand un Grand-Duc y traîne.',
+    recompense: { xp: 400, graines: 50 },
+  },
+  {
+    id: 'almanach',
+    titre: 'L’Almanach du Fermier',
+    donneur: 'barnabe',
+    intro:
+      'Le Fermier consultait son Almanach pour tout : semer, récolter, se lever, se recoucher. Le vent en a dispersé les pages dans la ferme. Rapporte-m’en quatre : on y parle du Grand-Duc, et de ce qu’il aime.',
+    objectif: { type: 'almanach', n: 4, texte: 'pages de l’Almanach trouvées' },
+    fin: 'Tout ce qui brille, hein ? Boutons, cuillères, grains dorés… Le Grand-Duc collectionne. Et ta moitié de Grain Sacré brille beaucoup. Garde-la bien au chaud sous ton aile.',
+    recompense: { xp: 450, graines: 50 },
+  },
+  {
+    id: 'les-matous',
+    titre: 'Les Matous Mercenaires',
+    donneur: 'barnabe',
+    intro:
+      'Le Grand-Duc a engagé des chats de gouttière pour garder la grange. Des mercenaires : ils travaillent pour des souris. Littéralement, il les paie en souris. Montre-leur que les poules ne sont pas au menu. Cinq.',
+    objectif: { type: 'chats', n: 5, texte: 'chats de gouttière vaincus' },
+    fin: 'Ils ont filé sur les toits en jurant. Les chats jurent beaucoup. Surtout quand ils perdent contre une poule.',
+    recompense: { xp: 500, graines: 60 },
+  },
+  {
+    id: 'les-chouettes',
+    titre: 'Les Guetteuses du Verger',
+    donneur: 'barnabe',
+    intro:
+      'Les chouettes font le guet dans le verger, au nord-est. Elles voient tout la nuit, et ici, c’est toujours la nuit. Tant qu’elles veillent, le Grand-Duc sait où tu es. Six.',
+    objectif: { type: 'chouettes', n: 6, texte: 'chouettes vaincues' },
+    fin: 'Le verger dort enfin. Le Grand-Duc est seul, maintenant. Seul, et très, très grand.',
+    recompense: { xp: 550, graines: 60 },
+  },
+  {
+    id: 'grand-duc',
+    titre: 'Le Grand-Duc',
+    donneur: 'barnabe',
+    intro:
+      'Il perche dans le vieux chêne, au sud-est. Quand il prend son envol, regarde le sol : son ombre te dira où il va tomber. Écarte-toi, et frappe quand il se pose. Niveau 18 conseillé, et des œufs plein les poches.',
+    objectif: { type: 'grandduc', n: 1, texte: 'Grand-Duc vaincu' },
+    fin: 'Il s’enfuit dans la nuit… et il a lâché ceci. L’autre moitié du Grain Sacré ! Les deux moitiés se recollent toutes seules, dans un grand « clic » doré. Le Grain Sacré. Entier. Je ne pensais pas voir ça avant ma retraite. Je suis déjà à la retraite, mais quand même.',
+    recompense: { xp: 900, graines: 200 },
+  },
+  {
+    id: 'retour-du-grain',
+    titre: 'Le Retour du Grain',
+    donneur: 'barnabe',
+    rendu: 'archibald',
+    intro:
+      'Ce grain-là appartient à la Basse-cour. Rapporte-le à ton vieux coq, Archibald. Et dis-lui que Barnabé le salue. Il comprendra. Ou pas : il est un peu sourd.',
+    objectif: { type: 'rencontre', cible: 'archibald', n: 1, texte: 'Grain Sacré rapporté à Archibald' },
+    fin: 'Le… le Grain Sacré ? Entier ? Je l’ai cherché toute ma vie, et c’est une poule de la Basse-cour qui me le rapporte. Barnabé te salue ? Ce vieux bouc ! Les bardes chanteront ce jour. Désormais, on t’appellera Reine du Grain Sacré.',
+    recompense: { xp: 1000, graines: 250, titre: 'Reine du Grain Sacré' },
+  },
 ])
 
 /** Who says what once the whole story so far is done. */
 export const EPILOGUE = Object.freeze({
-  qui: 'gaston',
+  qui: 'archibald',
   texte:
-    'La nuit où Dame Fouine a coupé le grain, j’ai vu passer par la lucarne une ombre immense, avec des yeux comme deux lunes : le Grand-Duc. Il est reparti vers la Ferme Abandonnée, avec quelque chose de doré dans les serres. L’autre moitié, sans doute. Ce sera le Chapitre IV. Reviens à la prochaine mise à jour.',
+    'Le Grain Sacré trône au poulailler, et toute la Basse-cour vient le contempler. Mais cette nuit, au loin, une lumière s’est allumée dans la maison du Fermier. Il revient, dit-on. Et il a faim. Ce sera la Saison 2 : l’Ombre du Fermier. Reviens à la prochaine mise à jour.',
 })
 
 /** The Grimoire du Grain Sacré, page by page (ids g1… match the pages of the Champs, in reading order of the map). */
@@ -280,6 +362,15 @@ export const NOTES = Object.freeze([
   'Mercredi. La fouine a mangé trois souris, deux sacs de farine et mon casse-croûte. Elle dit qu’elle est meunière, maintenant. Les autres souris travaillent pour elle.',
   'Jeudi. La fouine a fermé les grilles et ne veut plus me rendre le grain de secours. Elle dit qu’il est « à moitié à elle ». Je n’ai pas compris quelle moitié.',
   'Vendredi. Tant pis, j’achèterai du grain en ville. Si une poule lit ceci : le grain de secours est un peu sacré. Ne le donne pas à la fouine. Ni à Archibald.',
+])
+
+/** The Fermier's almanac, read in the order its pages are found (ids a… at the Ferme Abandonnée). */
+export const ALMANAC = Object.freeze([
+  'Janvier. Si le coq chante avant l’aube, il fera jour. S’il chante après, il fera jour quand même.',
+  'Mars. Semer quand la lune est pleine. Ou quand on y pense.',
+  'Juin. Le Grand-Duc revient nicher dans le vieux chêne. Ne pas le déranger : il a très mauvais caractère et de très grandes serres.',
+  'Septembre. Le Grand-Duc aime tout ce qui brille : boutons, cuillères, grains dorés. Ranger le grain de secours au Silo. Bien fermer.',
+  'Décembre. Si le Grand-Duc hulule trois fois, il gèlera. S’il hulule quatre fois, il a un rhume.',
 ])
 
 /** Where the quests of a giver happen, so the tracker can say where to go. */

@@ -21,6 +21,10 @@ const WHERE = {
     lore: 'Le Silo t’attend : ses souris grises, ses ténèbres, et Dame Fouine tout en haut. Pépin compte sur toi. Il compte sur tout le monde, c’est son métier.',
     bouton: 'Retourner dans le Silo',
   },
+  ferme: {
+    lore: 'La Ferme Abandonnée t’attend sous la lune. Barnabé rumine, les chouettes veillent, et le Grand-Duc collectionne tout ce qui brille.',
+    bouton: 'Retourner à la Ferme',
+  },
 }
 
 /**

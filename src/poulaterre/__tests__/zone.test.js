@@ -102,6 +102,24 @@ describe('the way between the zones', () => {
     expect(exitOpen('champs', 'D', { ...newAdventure(), quete: door + 3 }).ok).toBe(true)
   })
 
+  it('keeps the old path to the Ferme shut until Gaston sends the hen after the Grand-Duc', () => {
+    const path = QUESTS.findIndex((q) => q.id === 'sur-la-piste')
+    expect(exitOpen('champs', '>', { ...newAdventure(), quete: path - 1, etat: 'a-rendre' }).raison).toContain('ronces')
+    expect(exitOpen('champs', '>', { ...newAdventure(), quete: path }).raison).toContain('Gaston')
+    expect(exitOpen('champs', '>', { ...newAdventure(), quete: path, etat: 'en-cours' }).ok).toBe(true)
+    expect(exitOpen('champs', '>', { ...newAdventure(), quete: path + 2 }).ok).toBe(true)
+    expect(exitOpen('ferme', '<', newAdventure()).ok).toBe(true)
+  })
+
+  it('hides five pages of the almanac at the Ferme, with Barnabé and the Grand-Duc', () => {
+    expect(tilesOf(ZONES.ferme, 'i')).toHaveLength(5)
+    expect(Object.values(ZONES.ferme.people)).toContain('barnabe')
+    expect(Object.values(ZONES.ferme.creatures)).toContain('grandduc')
+    const map = createTileMap(ZONES.ferme)
+    expect(map.buildings.R).toBeTruthy()
+    expect(map.buildings.Y).toBeTruthy()
+  })
+
   it('puts the Silo door over the Champs tile right under it', () => {
     const [door] = tilesOf(ZONES.champs, 'D')
     const [below] = tilesOf(ZONES.champs, ZONES.champs.arrivals['silo-1'])

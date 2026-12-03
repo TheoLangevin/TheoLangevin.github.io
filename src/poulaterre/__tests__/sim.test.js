@@ -279,3 +279,46 @@ describe('the Silo, in small', () => {
     expect(fouine.attackAt - sim.state.hen.hurtAt).toBeCloseTo(fouine.spec.rage.cadence)
   })
 })
+
+/** The Grand-Duc's oak, in small: the Grand-Duc I near the hen. */
+const oak = () =>
+  createTileMap({
+    id: 'chene-de-test',
+    creatures: { I: 'grandduc' },
+    rows: ['TTTTTTTTTTTT', 'T..........T', 'T.s........T', 'T....I.....T', 'T..........T', 'T..........T', 'TTTTTTTTTTTT'],
+  })
+
+describe('the Grand-Duc', () => {
+  const engage = (sim) => {
+    const duc = sim.state.creatures[0]
+    sim.state.hen.pv = 10_000
+    sim.tap({ x: duc.walker.state.x, y: duc.walker.state.y - 0.3 })
+    return duc
+  }
+
+  it('flies up every few seconds, out of reach, and falls where the hen stood', () => {
+    const sim = start({ map: oak(), xp: xpForLevel(18) })
+    const duc = engage(sim)
+    const events = run(sim, 10, () => Boolean(duc.dive))
+    expect(events.map((e) => e.type)).toContain('plongeon')
+    const target = { x: duc.dive.x, y: duc.dive.y }
+    expect(sim.useSkill('tornade').ok).toBe(false)
+    expect(sim.state.hen.target?.id).toBe(duc.id) // still her target, but she cannot peck the air
+    const [pv, his] = [sim.state.hen.pv, duc.pv]
+    const landing = run(sim, 3, () => !duc.dive)
+    expect(duc.pv).toBe(his)
+    expect(landing).toContainEqual({ type: 'atterrissage', touche: true })
+    expect(sim.state.hen.pv).toBe(pv - duc.spec.plongeon.degats)
+    expect(duc.walker.state).toMatchObject(target)
+  })
+
+  it('misses a hen who steps out of his shadow', () => {
+    const sim = start({ map: oak(), xp: xpForLevel(18) })
+    const duc = engage(sim)
+    run(sim, 10, () => Boolean(duc.dive))
+    const me = sim.state.hen.walker.state
+    sim.tap({ x: me.x < 6 ? me.x + 3.5 : me.x - 3.5, y: me.y })
+    const landing = run(sim, 3, () => !duc.dive)
+    expect(landing).toContainEqual({ type: 'atterrissage', touche: false })
+  })
+})

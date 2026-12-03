@@ -41,12 +41,13 @@ describe('levels', () => {
     expect(henStats(1)).toEqual({ pvMax: 20, attaque: 3 })
     expect(henStats(5)).toEqual({ pvMax: 44, attaque: 9 })
     expect(henStats(15)).toEqual({ pvMax: 104, attaque: 24 })
+    expect(henStats(20)).toEqual({ pvMax: 134, attaque: 31 })
   })
 
-  it('go up to 15 since the Silo', () => {
-    expect(MAX_LEVEL).toBe(15)
-    expect(levelForXp(xpForLevel(11))).toBe(11)
-    expect(levelForXp(xpForLevel(15) - 1)).toBe(14)
+  it('go up to 20 since the Ferme Abandonnée', () => {
+    expect(MAX_LEVEL).toBe(20)
+    expect(levelForXp(xpForLevel(16))).toBe(16)
+    expect(levelForXp(xpForLevel(20) - 1)).toBe(19)
   })
 })
 
@@ -127,12 +128,28 @@ describe('quests', () => {
     expect(adventure.leviers).toEqual(['silo-2:l1', 'silo-1:l1'])
   })
 
-  it('end after Dame Fouine, with the third title', () => {
-    let adventure = { ...newAdventure(), quete: QUESTS.length - 1 }
-    expect(currentQuest(adventure).id).toBe('dame-fouine')
+  it('after Dame Fouine, give the third title and send the hen after the Grand-Duc, to Barnabé', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'dame-fouine') }
     adventure = recordEvent(acceptQuest(adventure), { type: 'fouine' }, 14)
     const { adventure: done, reward } = completeQuest(adventure)
     expect(reward.titre).toBe('Gardienne du Demi-Grain')
+    expect(currentQuest(done)).toMatchObject({ id: 'sur-la-piste', donneur: 'gaston', rendu: 'barnabe' })
+  })
+
+  it('count the pages of the almanac found anywhere at the Ferme, even before the quest', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'almanach') }
+    for (const id of ['a1', 'a3', 'a3', 'a5', 'a2']) adventure = recordEvent(adventure, { type: 'almanach', id }, 16)
+    expect(checkQuest(acceptQuest(adventure), 16).etat).toBe('a-rendre')
+  })
+
+  it('end with the Grain Sacré brought back to Archibald, and the last title', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.length - 1, rencontres: ['archibald', 'barnabe'] }
+    expect(currentQuest(adventure)).toMatchObject({ id: 'retour-du-grain', donneur: 'barnabe', rendu: 'archibald' })
+    // Archibald was met long ago: the quest only asks to walk back to him.
+    adventure = checkQuest(acceptQuest(adventure), 18)
+    expect(adventure.etat).toBe('a-rendre')
+    const { adventure: done, reward } = completeQuest(adventure)
+    expect(reward.titre).toBe('Reine du Grain Sacré')
     expect(currentQuest(done)).toBeNull()
     expect(completeQuest(done).reward).toBeNull()
   })

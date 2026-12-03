@@ -45,6 +45,13 @@ describe('the journal', () => {
     expect(j.lieux).toEqual([{ nom: 'Le cœur du labyrinthe', atteint: true }])
   })
 
+  it('opens the almanac once the Ferme is seen', () => {
+    const j = journalOf(at('almanach', { almanach: ['a2'], zonesVues: ['ferme'] }), 16)
+    expect(j.almanach.lues).toHaveLength(1)
+    expect(j.chapitres.at(-1).numero).toBe('Chapitre IV')
+    expect(j.lieux.map((l) => l.nom)).toContain('Le vieux chêne du Grand-Duc')
+  })
+
   it('knows every chapter of the story', () => {
     expect(JOURNAL_CHAPTERS.every((key) => CHAPTERS[key])).toBe(true)
     expect(JOURNAL_CHAPTERS).toHaveLength(Object.keys(CHAPTERS).length)

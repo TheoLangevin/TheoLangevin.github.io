@@ -208,12 +208,12 @@ export function createHud({ getSim, finePointer, onLeave }) {
     )
   }
 
-  /** A page of the grimoire, or a note of the Fermier, just found. */
+  /** A page of the grimoire, a note of the Fermier or a page of his almanac, just found. */
   function showReading(kind, numero, texte) {
-    const [title, button] =
-      kind === 'note'
-        ? [`Carnet du Fermier · note ${numero}`, 'Refermer le carnet']
-        : [`Grimoire du Grain Sacré · page ${numero}`, 'Refermer le grimoire']
+    const [title, button] = {
+      note: [`Carnet du Fermier · note ${numero}`, 'Refermer le carnet'],
+      almanach: [`Almanach du Fermier · page ${numero}`, 'Refermer l’almanach'],
+    }[kind] ?? [`Grimoire du Grain Sacré · page ${numero}`, 'Refermer le grimoire']
     openDialog(title, [`« ${texte} »`], [[button, closeDialog, true]])
   }
 
@@ -228,6 +228,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
       ['quetes', 'Quêtes'],
       j.grimoire && ['grimoire', 'Grimoire'],
       j.carnet && ['carnet', 'Carnet'],
+      j.almanach && ['almanach', 'Almanach'],
       ['trouvailles', 'Trouvailles'],
     ].filter(Boolean)
 
@@ -241,6 +242,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
     let body
     if (tab === 'grimoire' && j.grimoire) body = readings(j.grimoire, 'Page', 'page')
     else if (tab === 'carnet' && j.carnet) body = readings(j.carnet, 'Note', 'note')
+    else if (tab === 'almanach' && j.almanach) body = readings(j.almanach, 'Page', 'page')
     else if (tab === 'trouvailles') {
       body = [
         h(

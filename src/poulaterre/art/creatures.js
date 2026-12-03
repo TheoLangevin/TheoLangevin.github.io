@@ -439,3 +439,208 @@ export const GRILLE = sprite([
   '..o....o....o...',
 ])
 export const GRILLE_PALETTE = Object.freeze({ o: '#1e1e24', M: '#7d8690' })
+
+// ---- Chapter IV: La Ferme Abandonnée ----------------------------------------------
+
+/** A buzzard of the farmyard, wings out and wings up. */
+export const BUZZARD = sprite([
+  '............ooo...',
+  '...........obbbo..',
+  '..........obbeboyy',
+  '.oooooooooobbbbo..',
+  'owwwwwwwwwobbbbbo.',
+  '.owwwwwwwwocccbbo.',
+  '..oowwwwwwoccccbo.',
+  '....ooooooccccbo..',
+  '.........occcbo...',
+  '.........ottto....',
+  '..........y..y....',
+  '.........yy.yy....',
+])
+export const BUZZARD_FLAP = sprite([
+  '..oo........ooo...',
+  '..owo......obbbo..',
+  '...owwo...obbeboyy',
+  '....owwwoobbbbo...',
+  '.....owwwobbbbbo..',
+  '......owwocccbbo..',
+  '.......oooccccbo..',
+  '..........occcbo..',
+  '.........occcbo...',
+  '.........ottto....',
+  '..........y..y....',
+  '.........yy.yy....',
+])
+export const BUZZARD_PALETTE = Object.freeze({
+  o: '#2a1a10',
+  b: '#8a5a2e',
+  w: '#a8743f',
+  c: '#e8d2a0',
+  e: '#140f0f',
+  y: '#e0b020',
+  t: '#6b4423',
+})
+
+/** An owl on watch in the orchard, wings folded and wings open. */
+export const OWL = sprite([
+  '.oo......oo.',
+  '.oboooooobo.',
+  'obbbbbbbbbbo',
+  'obwwwbbwwwbo',
+  'obwEwbbwEwbo',
+  'obwwwyywwwbo',
+  'obbwwwwwwbbo',
+  'obbbccccbbbo',
+  'obbcdccdcbbo',
+  '.obbccccbbo.',
+  '..obbbbbbo..',
+  '...yy..yy...',
+])
+export const OWL_FLAP = sprite([
+  '.oo......oo.',
+  '.oboooooobo.',
+  'obbbbbbbbbbo',
+  'obwwwbbwwwbo',
+  'obwEwbbwEwbo',
+  'obwwwyywwwbo',
+  'vobwwwwwwbov',
+  'vobbccccbbov',
+  '.vbcdccdcbv.',
+  '..obccccbo..',
+  '..obbbbbbo..',
+  '...yy..yy...',
+])
+export const OWL_PALETTE = Object.freeze({
+  o: '#2a1e14',
+  b: '#b08a5a',
+  w: '#f4ead2',
+  E: '#1a1010',
+  y: '#d8a020',
+  c: '#f0e0c0',
+  d: '#8a6a3a',
+  v: '#c8a070',
+})
+
+/** An alley cat, hired by the Grand-Duc to guard the barn. */
+export const CAT = sprite([
+  '..........o...o.',
+  '..........oo.oo.',
+  't.........obbbbo',
+  'ot........obebeo',
+  '.ot......obbbbbn',
+  '..ot.oooooobbbbo',
+  '...obbbbbbbbbbo.',
+  '...obbbbbbbbbbo.',
+  '...obdbbbbbbdbo.',
+  '...obo.....obo..',
+  '...oo......oo...',
+])
+export const CAT_STEP = sprite([
+  '..........o...o.',
+  '..........oo.oo.',
+  't.........obbbbo',
+  'ot........obebeo',
+  '.ot......obbbbbn',
+  '..ot.oooooobbbbo',
+  '...obbbbbbbbbbo.',
+  '...obbbbbbbbbbo.',
+  '...obdbbbbbbdbo.',
+  '....obo...obo...',
+  '....oo....oo....',
+])
+export const CAT_PALETTE = Object.freeze({ o: '#141218', b: '#3e3a46', d: '#2a2730', e: '#f0d020', n: '#e08a9a', t: '#3e3a46' })
+
+/** The Grand-Duc: a great horned owl with orange eyes, perched and in flight. */
+export const GRANDDUC = sprite([
+  '....oo............oo....',
+  '....obo..........obo....',
+  '.....oboooooooooobo.....',
+  '....obbbbbbbbbbbbbbo....',
+  '...obbffffffffffffbbo...',
+  '...obfOOOffffffOOOfbo...',
+  '...obfOEOffffffOEOfbo...',
+  '...obfOOOffyyffOOOfbo...',
+  '...obbfffffyyfffffbbo...',
+  '..obbbbbccccccccbbbbbo..',
+  '..obwbbccdccccdccbbwbo..',
+  '..obwbbcdccccccdcbbwbo..',
+  '..obwbbccdccccdccbbwbo..',
+  '...obwbbccccccccbbwbo...',
+  '....obbbbbbbbbbbbbbo....',
+  '.....oooooooooooooo.....',
+  '.......yy.yyyy.yy.......',
+])
+export const GRANDDUC_FLY = sprite([
+  '....oo............oo....',
+  '....obo..........obo....',
+  '.....oboooooooooobo.....',
+  '....obbbbbbbbbbbbbbo....',
+  '...obbffffffffffffbbo...',
+  '...obfOOOffffffOOOfbo...',
+  '...obfOEOffffffOEOfbo...',
+  '...obfOOOffyyffOOOfbo...',
+  'oo.obbfffffyyfffffbbo.oo',
+  'owwobbbbccccccccbbbbowwo',
+  'owwwobbccdccccdccbbowwwo',
+  '.owwwobcdccccccdcbowwwo.',
+  '..owwwobcdccccdcbowwwo..',
+  '...oowobccccccccbowoo...',
+  '....obbbbbbbbbbbbbbo....',
+  '.....oooooooooooooo.....',
+  '.......yy.yyyy.yy.......',
+])
+export const GRANDDUC_PALETTE = Object.freeze({
+  o: '#1e140c',
+  b: '#7a5030',
+  f: '#c8a070',
+  O: '#f08a20',
+  E: '#140a04',
+  y: '#3a2a1a',
+  c: '#d8b888',
+  d: '#6a4424',
+  w: '#9a6a40',
+})
+
+/** Barnabé, the old goat who stayed at the farm. */
+export const GOAT = sprite([
+  '..........hh....',
+  '.........h..h...',
+  '.........ohhwo..',
+  '........owwwwwo.',
+  '........owwewwwo',
+  '........owwwwwwn',
+  '.........owwwwo.',
+  '..oooooooowbbo..',
+  '.owwwwwwwwwwbo..',
+  'owwwwwwwwwwwo...',
+  'owgwwwwwwwwwo...',
+  'owwwwwwwwwwgo...',
+  '.owwwwwwwwwwo...',
+  '..ogo.....ogo...',
+  '..ogo.....ogo...',
+  '..oko.....oko...',
+])
+export const GOAT_PALETTE = Object.freeze({
+  h: '#c8b48a',
+  o: '#3a3028',
+  w: '#efe9dd',
+  e: '#140f0f',
+  n: '#d89aa0',
+  b: '#a8a094',
+  g: '#c4bcae',
+  k: '#2a2420',
+})
+
+/** A page of the Fermier's almanac: a crescent moon and a line of forecast. */
+export const ALMANAC = sprite([
+  'pppppp..',
+  'pGGGGGp.',
+  'pGyyGGGp',
+  'pGyGGGGp',
+  'pGyyGGGp',
+  'pGGGGGGp',
+  'pGbbbbGp',
+  'pGGGGGGp',
+  'pppppppp',
+])
+export const ALMANAC_PALETTE = Object.freeze({ p: '#4a3a2a', G: '#e8dcb8', y: '#e0b020', b: '#8a6a4a' })

@@ -58,6 +58,16 @@ export const LEGEND = Object.freeze({
   Z: { name: 'sommet du Silo', walk: true },
   Q: { name: 'Pépin', walk: false },
   N: { name: 'Gaston', walk: false },
+  // Chapter IV: the Ferme Abandonnée.
+  R: { name: 'grange', walk: false },
+  Y: { name: 'tracteur', walk: false },
+  v: { name: 'herbes hautes', walk: true },
+  A: { name: 'Barnabé', walk: false },
+  i: { name: 'page de l’Almanach', walk: true },
+  z: { name: 'perchoir de buse', walk: true },
+  k: { name: 'repaire de chat', walk: true },
+  q: { name: 'perchoir de chouette', walk: true },
+  I: { name: 'vieux chêne du Grand-Duc', walk: true },
 })
 
 /** Every tile holding `char`, as [{ x, y }], in reading order. */
@@ -99,7 +109,7 @@ export function createTileMap(zone) {
   const walkable = (x, y) => Boolean(LEGEND[at(x, y)]?.walk) && !closed.has(`${x},${y}`)
   const spawn = tilesOf(zone, 's')[0] ?? null
   const buildings = Object.fromEntries(
-    ['P', 'S'].map((char) => [char, boxOf(rows, char)]).filter(([, box]) => box),
+    ['P', 'S', 'R', 'Y'].map((char) => [char, boxOf(rows, char)]).filter(([, box]) => box),
   )
   return { zone, width, height, at, walkable, closed, spawn, buildings, building: buildings.P ?? null }
 }

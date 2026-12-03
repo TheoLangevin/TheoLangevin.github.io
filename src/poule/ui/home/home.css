@@ -215,6 +215,14 @@
   background: var(--mint);
 }
 
+.day-card--gold .day-card__icon {
+  background: #ffc21a33;
+}
+
+.day-card--gold .day-card__gauge i {
+  background: var(--gold);
+}
+
 .farm-card {
   display: flex;
   align-items: center;

@@ -32,6 +32,9 @@ function DayCard({ tone, icon, title, detail, ratio, onClick }) {
 export default function HomeScreen({ go }) {
   const s = usePoule(
     useShallow((state) => ({
+      openWheel: state.openWheel,
+      wheelInfo: state.wheelInfo,
+      balanceCents: state.balanceCents,
       ready: state.phase === 'ready',
       busy: state.busy,
       round: state.round,
@@ -57,6 +60,7 @@ export default function HomeScreen({ go }) {
     go('jouer')
   }
   const done = s.missions.filter((m) => m.progress >= m.goal).length
+  const wheel = s.wheelInfo()
   const noel = adventOn(Date.now())
   const opened = s.advent?.advent.opened.length ?? 0
   const today = s.advent?.boxes.some((box) => box.state === 'today')
@@ -124,6 +128,14 @@ export default function HomeScreen({ go }) {
             }}
           />
         )}
+        <DayCard
+          tone="gold"
+          icon="🎡"
+          title="Roue du jour"
+          detail={wheel.spun ? 'Reviens demain' : 'Un tour gratuit !'}
+          ratio={wheel.spun ? 1 : 0}
+          onClick={() => s.openWheel(true)}
+        />
         {s.missions.length > 0 && (
           <DayCard
             tone="mint"

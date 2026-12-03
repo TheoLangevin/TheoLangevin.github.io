@@ -23,6 +23,9 @@ export function useInbox(go) {
       loadAdvent: state.loadAdvent,
       setChallenge: state.setChallenge,
       openMissions: state.openMissions,
+      wheelInfo: state.wheelInfo,
+      openWheel: state.openWheel,
+      balance: state.balanceCents,
       inRound: Boolean(state.round),
     })),
   )
@@ -41,6 +44,7 @@ export function useInbox(go) {
   const today = []
   if (noel && p.advent?.boxes.some((box) => box.state === 'today'))
     now.push({ id: 'advent', icon: '🎄', title: 'Calendrier de l’Avent', detail: 'La case du jour t’attend', action: 'Ouvrir', run: () => go('noel') })
+  if (!p.wheelInfo().spun) now.push({ id: 'wheel', icon: '🎡', title: 'Roue du jour', detail: 'Ton tour gratuit t’attend', action: 'Tourner', run: () => p.openWheel(true) })
   if (p.reward) now.push({ id: 'missions', icon: '🎯', title: 'Récompense à prendre', detail: 'Missions et bonus du jour', action: 'Prendre', run: () => p.openMissions(true) })
   if (a.pending) now.push({ id: 'league', icon: '🏆', title: 'Résultats de ligue', detail: 'Ta récompense est arrivée', action: 'Voir', run: () => go('classement') })
   if (a.duels) now.push({ id: 'duels', icon: '⚔️', title: `${a.duels} duel${a.duels > 1 ? 's' : ''} pour toi`, detail: 'Un joueur te défie', action: 'Répondre', run: () => go('classement') })

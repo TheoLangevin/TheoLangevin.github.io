@@ -5,6 +5,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-roue',
+    date: '3 déc. 2026',
+    title: 'La Roue du jour 🎡',
+    items: [
+      'Un tour gratuit par jour (Accueil → Aujourd’hui, ou la boîte de réception).',
+      'Surtout des jetons, des looks surprise et des œufs pour ta ferme… et, plus rarement, une frénésie, des fragments de poule, 1 h de ponte, une plume d’or ou le JACKPOT de 1 000 jetons.',
+      'Les chances de chaque lot sont affichées sous la roue.',
+    ],
+  },
+  {
     id: '2026-12-03-boutons',
     date: '3 déc. 2026',
     title: 'Confort de jeu 👆',

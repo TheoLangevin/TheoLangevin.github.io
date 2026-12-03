@@ -15,6 +15,7 @@ import { bossScore, dayOf as coopDay, eventEggs, familyEventOf, monthEggs, month
 import { validAdvent } from './advent.js'
 import { isSeasonId, seasonId, weeklyStats } from './seasons.js'
 import { contestWins, publicLayout } from './farm.js'
+import { validWheel } from './wheel.js'
 
 /**
  * A save: everything that makes a player's progress, as one plain object that
@@ -146,6 +147,7 @@ export function validateSave(raw) {
     coop: validCoop(upgradeCoop(raw.coop)) ? upgradeCoop(raw.coop) : null,
     omelettes: int(raw.omelettes, 0, 10) ?? 0,
     advent: validAdvent(raw.advent),
+    wheel: validWheel(raw.wheel),
   }
   return save.epoch < CURRENT_SEASON.id ? seasonReset(save) : save
 }

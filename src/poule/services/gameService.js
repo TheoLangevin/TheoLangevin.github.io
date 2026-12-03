@@ -32,6 +32,7 @@ import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, isNightHour
 import { nextTalentCost, talentEffects, validTalents } from '../domain/talents.js'
 import { activeEvents, isEventActive, xpMultiplier } from '../domain/calendar.js'
 import { BOX_PRICE, collectionStatus, drawBox } from '../domain/collection.js'
+import { drawPrize, spunToday, validWheel } from '../domain/wheel.js'
 import { validLedger } from '../domain/duels.js'
 import { settleWeek, validLeague } from '../domain/leagues.js'
 import { missionProgress, missionsFor, roundsOfDay, streakToday, validMissions, validStreak } from '../domain/missions.js'
@@ -935,6 +936,37 @@ export function createGameService({
       })
     },
 
+    /** The wheel of the day: has today's spin been used, and what it gave. */
+    wheel() {
+      const state = validWheel(readJson('wheel'))
+      return { spun: spunToday(state, today()), prize: state?.prize ?? null }
+    },
+
+    /**
+     * Spins the wheel of the day (once a day). Tokens and a look are given
+     * here; farm prizes are returned for the farm to take (`coop`: the
+     * player has one).
+     */
+    spinWheel({ coop = false } = {}) {
+      if (current) throw new GameError('round-in-progress', 'Terminez la partie en cours')
+      if (spunToday(validWheel(readJson('wheel')), today())) throw new GameError('wheel-spun', 'Reviens demain pour un nouveau tour')
+      const looks = Boolean(drawBox(store.upgrades.owned(), () => 0))
+      const prize = drawPrize(rng, { coop, looks })
+      return write(() => {
+        writeJson('wheel', { day: today(), prize: prize.id })
+        let item = null
+        if (prize.tokens) store.wallet.credit(prize.tokens)
+        if (prize.look) {
+          item = drawBox(store.upgrades.owned(), rng)
+          if (item) {
+            store.upgrades.add(item.id)
+            store.upgrades.equip(item.slot, item.id)
+          }
+        }
+        return { prize, item, achievements: unlockAchievements() }
+      })
+    },
+
     /** The player's poulailler (team id), cached here for the leaderboard line. */
     setTeam(id) {
       write(() => store.settings.set('team', id ?? ''))
@@ -977,6 +1009,7 @@ export function createGameService({
         coop: storedCoop(),
         omelettes: omelettes(),
         advent: storedAdvent(),
+        wheel: validWheel(readJson('wheel')),
       }
     },
 
@@ -1018,6 +1051,7 @@ export function createGameService({
         writeJson('coop', save.coop)
         store.settings.set('omelettes', save.omelettes)
         writeJson('advent', save.advent)
+        writeJson('wheel', save.wheel)
         store.settings.set('coop_stamp', coopStamp() + 1)
         store.settings.set('daily_round', 0)
       })

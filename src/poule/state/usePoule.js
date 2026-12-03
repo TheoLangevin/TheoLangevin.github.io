@@ -549,6 +549,24 @@ export const usePoule = create((set, get) => {
 
     closeBox: () => set({ boxResult: null }),
 
+    /** The wheel of the day: { spun, prize }. */
+    wheelInfo: () => runtime.service?.wheel() ?? { spun: true, prize: null },
+    wheelOpen: false,
+    openWheel: (open) => set({ wheelOpen: open }),
+
+    /** Spins the wheel of the day; returns { prize, item } (farm prizes are for the farm to take), or null. */
+    spinWheel(options) {
+      try {
+        const result = runtime.service.spinWheel(options)
+        refresh()
+        setTimeout(() => notify(progressNotices({ achievements: result.achievements, levelUp: null })), 4000)
+        return result
+      } catch (error) {
+        fail(error)
+        return null
+      }
+    },
+
     claimMission(id) {
       try {
         const result = runtime.service.claimMission(id)

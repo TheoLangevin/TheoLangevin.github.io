@@ -43,3 +43,36 @@ describe('roue du jour', () => {
     expect(validCoop(wheelPrize(coop, byId('ticket'), now).coop)).toBe(true)
   })
 })
+
+describe('roue du poulailler', async () => {
+  const { COOP_PRIZES, coopOdds } = await import('../wheel.js')
+  const { spinCoopWheel, coopWheelSpun } = await import('../coop.js')
+  const now = Date.parse('2026-12-03T12:00:00Z')
+  const coop = { ...freshCoop(now), buildings: { nest: 10 } }
+  const seq = (...values) => () => values.shift() ?? 0
+
+  test('once a day, rare prizes rare', () => {
+    const first = spinCoopWheel(coop, now, () => 0)
+    expect(first.prize.id).toBe(COOP_PRIZES[0].id)
+    expect(coopWheelSpun(first.coop, now)).toBe(true)
+    expect(spinCoopWheel(first.coop, now, () => 0)).toBe(null)
+    expect(coopWheelSpun(first.coop, now + 86400000)).toBe(false)
+    expect(validCoop(first.coop)).toBe(true)
+    const rare = coopOdds().filter((p) => p.rare).reduce((a, p) => a + p.chance, 0)
+    expect(rare > 2 && rare < 6).toBe(true)
+  })
+
+  test('every prize gives a valid farm', () => {
+    const total = COOP_PRIZES.reduce((a, p) => a + p.weight, 0)
+    let acc = 0
+    for (const p of COOP_PRIZES) {
+      const r = (acc + p.weight / 2) / total
+      acc += p.weight
+      const got = spinCoopWheel(coop, now, seq(r), [0.5, 0.5, 0.3])
+      expect(got.prize.id).toBe(p.id)
+      expect(validCoop(got.coop)).toBe(true)
+      if (p.hatch) expect(Object.keys(got.coop.hens).length).toBe(1)
+      if (p.deco) expect(Object.values(got.coop.farm.decos).reduce((a, b) => a + b, 0)).toBe(1)
+    }
+  })
+})

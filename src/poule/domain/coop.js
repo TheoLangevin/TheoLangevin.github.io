@@ -77,7 +77,9 @@ import {
   TROPHY_BONUS,
   UNLOCKS,
 } from '../config/coop.js'
-import { foxTake, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
+import { DECOS, MAX_DECOS } from '../config/farm.js'
+import { foxTake, freshFarm, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
+import { drawCoopPrize } from './wheel.js'
 import { addWorld, advanceWorlds, isOpen, validWorlds, worldPps, worldsFarmBonus } from './worlds.js'
 
 /** Pure rules of the coop. State is plain data; every function returns a new state. */
@@ -167,6 +169,7 @@ const LATER_FIELDS = () => ({
   farm: null,
   featherSpent: 0,
   featherSwaps: { day: '', ticket: 0, fragment: 0 },
+  wheelDay: '',
   platinum: [],
   cosmic: 0,
 })
@@ -237,6 +240,7 @@ export function validCoop(value) {
   const sw = value.featherSwaps
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
   if (freeFeathers(value) < 0) return false
+  if (typeof value.wheelDay !== 'string' || (value.wheelDay && !/^\d{4}-\d{2}-\d{2}$/.test(value.wheelDay))) return false
   if (!validFarm(value.farm)) return false
   const jobs = Object.keys(value.farm?.jobs ?? {})
   if (jobs.length > henSlots(value) || !jobs.every((id) => value.hens[id])) return false
@@ -616,6 +620,38 @@ export function wheelPrize(coop, prize, now) {
   if (prize.feathers) next = { ...next, feathers: next.feathers + prize.feathers }
   if (prize.frenzy) next = { ...next, frenzyUntil: Math.max(next.frenzyUntil, now) + frenzySeconds(next) * 1000 }
   return { coop: next, eggs }
+}
+
+/** Has the farm's wheel been spun today? */
+export const coopWheelSpun = (coop, now) => coop.wheelDay === dayOf(now)
+
+/**
+ * Spins the farm's wheel (once a day). `rng` draws the prize, `rolls` are
+ * [rarity, hen, deco] for a free hatch or a decoration.
+ * Returns { coop, prize, eggs, hatched, deco } or null when already spun.
+ */
+export function spinCoopWheel(coop, now, rng, rolls = [Math.random(), Math.random(), Math.random()]) {
+  if (coopWheelSpun(coop, now)) return null
+  const prize = drawCoopPrize(rng)
+  let next = { ...coop, wheelDay: dayOf(now) }
+  let hatched = null
+  let deco = null
+  let eggs = 0
+  if (prize.hatch) {
+    hatched = hatch({ ...next, tickets: next.tickets + 1 }, rolls[0], rolls[1])
+    next = hatched.coop
+  } else if (prize.deco && Object.values(next.farm?.decos ?? {}).reduce((a, b) => a + b, 0) < MAX_DECOS) {
+    const pool = DECOS.filter((d) => !d.season && !d.contest && !d.need && d.cost <= Math.max(3000, production(coop) * 3600))
+    deco = pool[Math.min(pool.length - 1, Math.floor(rolls[2] * pool.length))]
+    const farm = next.farm ?? freshFarm()
+    next = { ...next, farm: { ...farm, decos: { ...farm.decos, [deco.id]: (farm.decos[deco.id] ?? 0) + 1 } } }
+  } else {
+    // A decoration with a full shed becomes 30 minutes of laying.
+    const result = wheelPrize(next, prize.deco ? { eggsMinutes: 30 } : prize, now)
+    next = result.coop
+    eggs = result.eggs
+  }
+  return { coop: next, prize, eggs, hatched, deco }
 }
 
 /** The fox ran off with eggs (domain/farm.js foxTake). */

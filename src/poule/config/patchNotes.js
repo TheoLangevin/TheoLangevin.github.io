@@ -5,6 +5,15 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-roue-poulailler',
+    date: '3 déc. 2026',
+    title: 'La Roue du poulailler 🎡',
+    items: [
+      'Sur la ferme, le bouton 🎡 doré qui bouge t’offre un tour gratuit par jour, en plus de la Roue du jour.',
+      'Que des lots pour la ferme : œufs, grains, tickets de couveuse, une décoration pour ta remise, fragments, frénésie… et parfois 2 h de ponte, une éclosion offerte, 15 fragments ou 2 plumes d’or.',
+    ],
+  },
+  {
     id: '2026-12-03-roue',
     date: '3 déc. 2026',
     title: 'La Roue du jour 🎡',

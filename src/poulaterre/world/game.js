@@ -1,4 +1,5 @@
 import { SKILLS, readAdventure } from '../game/progress.js'
+import { chickKind } from '../game/nest.js'
 import { CHAPTERS, PEOPLE } from '../game/quests.js'
 import { createSaver } from '../game/saver.js'
 import { h } from '../ui/dom.js'
@@ -227,6 +228,20 @@ export function createGame({ hen, onSave, onLeave }) {
         break
       case 'quete-prete':
         hud.say('Quête accomplie ! Va chercher ta récompense.')
+        break
+      case 'ponte':
+        hud.announce(
+          event.pondus > 1 ? `${event.pondus} œufs pondus !` : 'Un œuf pondu !',
+          'Ils t’attendent au nid : journal, onglet Nid.',
+        )
+        saver.save(world.sim.snapshot())
+        break
+      case 'eclosion':
+        hud.announce('Un poussin est né !', `${event.poussin.nom}, ${chickKind(event.poussin.type).nom.toLowerCase()}.`)
+        saver.save(world.sim.snapshot())
+        break
+      case 'couvee':
+        saver.save(world.sim.snapshot())
         break
       case 'corvee-prete':
         hud.say(`Corvée du jour accomplie ! Va voir ${PEOPLE[event.qui].nom}.`)

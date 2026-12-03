@@ -738,6 +738,20 @@ body.in-world {
   font-style: italic;
 }
 
+.journal-chicks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.journal-chicks .journal-tab {
+  flex: 0 0 auto;
+  min-height: 34px;
+  font-size: 14px;
+}
+
 .hud-dialog h3 {
   margin: 0 0 8px;
   font-size: 22px;

@@ -378,7 +378,7 @@
   box-shadow: 0 2px 0 var(--gold-deep);
 }
 
-.controls__panel--live .big {
+.controls__panel .big {
   min-height: 76px;
 }
 
@@ -402,7 +402,7 @@
     font-size: 21px;
   }
 
-  .controls__panel--live .big {
+  .controls__panel .big {
     min-height: 64px;
   }
 
@@ -495,7 +495,7 @@
 }
 
 @media (min-height: 760px) {
-  .app--live .controls__panel--live .big {
+  .app--live .controls__panel .big {
     min-height: 92px;
     font-size: 28px;
   }

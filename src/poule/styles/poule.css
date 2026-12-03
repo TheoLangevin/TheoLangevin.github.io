@@ -432,3 +432,23 @@ summary:focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * A game, not a page: no text selection on taps and long presses (on Android
+ * it opens Google's « Touch to Search » panel), no callout, no grey flash.
+ * Fields stay selectable.
+ */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body input,
+body textarea,
+body [contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

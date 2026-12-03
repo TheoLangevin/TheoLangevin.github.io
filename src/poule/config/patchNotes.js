@@ -5,6 +5,15 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-boutons',
+    date: '3 déc. 2026',
+    title: 'Confort de jeu 👆',
+    items: [
+      'Le bouton Jouer a maintenant la même taille et la même place qu’Avancer : en enchaînant les manches, ton doigt ne tombe plus sur la mise ni sur « Tapis ».',
+      'Android : un appui long ne sélectionne plus le texte (fini la fenêtre Google qui s’ouvrait en bas).',
+    ],
+  },
+  {
     id: '2026-12-02-ferme-vivante',
     date: '2 déc. 2026',
     title: 'Ferme vivante : concours, renard, poules au travail 🦊',

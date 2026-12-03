@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { QUESTS } from '../game/quests.js'
-import { newAdventure, readAdventure, xpForLevel } from '../game/progress.js'
+import { dailyOf, newAdventure, readAdventure, xpForLevel } from '../game/progress.js'
 import { createSim } from '../world/sim.js'
 import { createTileMap } from '../world/tileMap.js'
 
@@ -320,5 +320,31 @@ describe('the Grand-Duc', () => {
     sim.tap({ x: me.x < 6 ? me.x + 3.5 : me.x - 3.5, y: me.y })
     const landing = run(sim, 3, () => !duc.dive)
     expect(landing).toContainEqual({ type: 'atterrissage', touche: false })
+  })
+})
+
+describe('daily chores, in a zone', () => {
+  const adventure = { ...newAdventure(), quete: 1, rencontres: ['archibald'] }
+  // A day when Archibald asks for grain piles (his chore changes with the date).
+  const day = Array.from({ length: 28 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`).find(
+    (d) => dailyOf(adventure, 'archibald', d).chore.type === 'tas',
+  )
+
+  it('are taken, counted in the world, said when done, and handed in for a reward', () => {
+    const sim = createSim({ map: yard, hen: { nom: 'Cocotte', xp: 0, graines: 0 }, adventure, rng: () => 0.5, today: day })
+    expect(sim.state.today).toBe(day)
+    sim.acceptDaily('archibald')
+    expect(sim.state.adventure.jour.quetes.archibald.etat).toBe('en-cours')
+    const events = []
+    for (let i = 0; i < 8; i++) {
+      sim.tap({ x: 5.5, y: 1.5 })
+      events.push(...run(sim, 27))
+    }
+    expect(events).toContainEqual({ type: 'corvee-prete', qui: 'archibald' })
+    const xp = sim.state.hen.xp
+    expect(sim.turnInDaily('archibald')).toEqual({ xp: 70, graines: 20 })
+    expect(sim.drainEvents().map((e) => e.type)).toContain('corvee-finie')
+    expect(sim.state.hen.xp).toBe(xp + 70)
+    expect(sim.turnInDaily('archibald')).toBeNull()
   })
 })

@@ -71,7 +71,7 @@ import {
 } from '../art/creatures.js'
 import { HEN, HEN_STRIDE, henPalette } from '../art/hen.js'
 import { spriteImage } from '../art/spriteCache.js'
-import { currentQuest } from '../game/progress.js'
+import { currentQuest, dailyOf } from '../game/progress.js'
 import { PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { TILE, tilesOf } from './tileMap.js'
 
@@ -252,10 +252,13 @@ export function createRenderer({ layers, plumage, map }) {
     }
 
     const quest = currentQuest(state.adventure)
+    /** [mark, colour] over someone: gold for the story, blue for today's chore. */
     const markFor = (id) => {
-      if (!quest) return null
-      if (state.adventure.etat === 'a-prendre' && giverOf(quest) === id) return '!'
-      if (state.adventure.etat === 'a-rendre' && receiverOf(quest) === id) return '?'
+      if (quest && state.adventure.etat === 'a-prendre' && giverOf(quest) === id) return ['!', '#f4c430']
+      if (quest && state.adventure.etat === 'a-rendre' && receiverOf(quest) === id) return ['?', '#f4c430']
+      const daily = dailyOf(state.adventure, id, state.today)
+      if (daily?.etat === 'a-prendre') return ['!', '#7ec8ff']
+      if (daily?.etat === 'a-rendre') return ['?', '#7ec8ff']
       return null
     }
     for (const l of state.levers) {
@@ -283,7 +286,7 @@ export function createRenderer({ layers, plumage, map }) {
           const lift = still ? 0 : Math.floor(clock / 0.8) % 2
           const { x, top } = stand(peopleImages[person.id], person.x, person.y + 0.3, { facing, lift })
           const mark = markFor(person.id)
-          if (mark) label(mark, x, top - 2 * scale + Math.round(Math.sin(clock * 5) * 2) * scale, '#f4c430', 22)
+          if (mark) label(mark[0], x, top - 2 * scale + Math.round(Math.sin(clock * 5) * 2) * scale, mark[1], 22)
         },
       })
     }

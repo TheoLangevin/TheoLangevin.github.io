@@ -1,11 +1,16 @@
 import {
+  DAILY_PEOPLE,
   FEATHER_COUNT,
   SKILLS,
+  acceptDaily,
   acceptQuest,
   checkQuest,
+  completeDaily,
   completeQuest,
+  dailyOf,
   henStats,
   levelForXp,
+  localDay,
   recordEvent,
   skillById,
   writeAdventure,
@@ -26,7 +31,8 @@ import { createWalker } from './walker.js'
  * state and reads its events (floating numbers, level ups, dialogues, zone
  * changes…). Positions are in tile units, a tile's centre being x + 0.5.
  * `rng` is injectable so tests are repeatable; `canLeave(char, adventure)`
- * says whether an exit is open ({ ok, raison }).
+ * says whether an exit is open ({ ok, raison }); `today` ('YYYY-MM-DD')
+ * picks the daily chores.
  */
 
 export { CREATURES }
@@ -59,7 +65,14 @@ const FIND_NAMES = { page: 'Page du grimoire', note: 'Note du Fermier', almanach
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const centre = (tile) => ({ x: tile.x + 0.5, y: tile.y + 0.5 })
 
-export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Math.random, canLeave = () => ({ ok: true }) }) {
+export function createSim({
+  map,
+  hen: saved,
+  adventure: savedAdventure,
+  rng = Math.random,
+  canLeave = () => ({ ok: true }),
+  today = localDay(),
+}) {
   const zone = map.zone
   const spawn = centre(map.spawn)
   const savedPos = savedAdventure.zone === zone.id ? savedAdventure.pos : null
@@ -68,6 +81,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
 
   const state = {
     time: 0,
+    today,
     zone: zone.id,
     adventure: savedAdventure,
     hen: {
@@ -177,7 +191,14 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     emit({ type: 'quete' })
   }
 
-  const record = (event) => setAdventure(recordEvent(state.adventure, event, hen.niveau))
+  /** The people whose chore of the day is done and waits to be handed in. */
+  const readyChores = () => DAILY_PEOPLE.filter((id) => dailyOf(state.adventure, id, today)?.etat === 'a-rendre')
+
+  function record(event) {
+    const ready = readyChores()
+    setAdventure(recordEvent(state.adventure, event, hen.niveau))
+    for (const qui of readyChores()) if (!ready.includes(qui)) emit({ type: 'corvee-prete', qui })
+  }
 
   function gainXp(amount, at) {
     hen.xp += amount
@@ -657,6 +678,22 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     useSkill,
     acceptQuest: acceptCurrentQuest,
     turnInQuest,
+
+    /** Takes today's chore of someone. */
+    acceptDaily(qui) {
+      setAdventure(acceptDaily(state.adventure, qui, today))
+    },
+
+    /** Hands today's chore of someone in; returns its reward, or null. */
+    turnInDaily(qui) {
+      const { adventure, reward } = completeDaily(state.adventure, qui, today)
+      if (!reward) return null
+      setAdventure(adventure)
+      gainGrains(reward.graines, henPos())
+      gainXp(reward.xp, henPos())
+      emit({ type: 'corvee-finie', qui })
+      return reward
+    },
 
     /** Events since the last call (floating texts, level ups, dialogues, exits…). */
     drainEvents: () => events.splice(0),

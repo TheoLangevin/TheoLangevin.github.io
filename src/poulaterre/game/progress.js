@@ -4,7 +4,7 @@
  * functions, no clock and no drawing: the simulation (world/sim.js) calls
  * them, the tests check them.
  */
-import { QUESTS } from './quests.js'
+import { DAILY, QUESTS } from './quests.js'
 
 export const MAX_LEVEL = 20
 
@@ -123,6 +123,7 @@ export const newAdventure = () => ({
   lieux: [], // places reached (ids)
   zonesVues: [], // zones already visited (ids): the chapter card shows once
   titre: null,
+  jour: null, // the day's chores: { date: 'YYYY-MM-DD', quetes: { [person]: { etat: 'en-cours' | 'faite', debut } } }
   zone: 'basse-cour', // where the hen stands…
   pos: null, // …and on which tile { x, y }
 })
@@ -152,9 +153,21 @@ export function readAdventure(saved) {
     totaux,
     ...Object.fromEntries(LISTS.map((key) => [key, ids(data[key])])),
     titre: typeof data.titre === 'string' ? data.titre : null,
+    jour: readDay(data.jour),
     zone: typeof data.zone === 'string' ? data.zone : 'basse-cour',
     pos: Number.isInteger(data.pos?.x) && Number.isInteger(data.pos?.y) ? { x: data.pos.x, y: data.pos.y } : null,
   }
+}
+
+/** The saved chores of a day, tidied; null when there is nothing sound. */
+function readDay(day) {
+  if (!day || typeof day.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.date)) return null
+  const quetes = {}
+  for (const [person, chore] of Object.entries(day.quetes ?? {})) {
+    if (!DAILY[person] || !['en-cours', 'faite'].includes(chore?.etat)) continue
+    quetes[person] = { etat: chore.etat, debut: Number.isInteger(chore.debut) && chore.debut >= 0 ? chore.debut : 0 }
+  }
+  return { date: day.date, quetes }
 }
 
 /** The adventure as saved on the account (a short JSON string). */
@@ -223,3 +236,59 @@ export function completeQuest(adventure) {
     reward: quest.recompense,
   }
 }
+
+// ---- Daily chores ---------------------------------------------------------------
+
+/** A date as the player's calendar shows it: 'YYYY-MM-DD'. */
+export function localDay(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** A small stable hash: the same person gets the same chore all day long. */
+function hash(text) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0
+  return h
+}
+
+const dayOf = (adventure, today) => (adventure.jour?.date === today ? adventure.jour : { date: today, quetes: {} })
+
+/**
+ * The chore `person` offers `today`, and where the hen is with it:
+ * { chore, etat: 'a-prendre' | 'en-cours' | 'a-rendre' | 'faite', count, need },
+ * or null when that person has no chores or has not been met yet.
+ */
+export function dailyOf(adventure, person, today) {
+  const chores = DAILY[person]
+  if (!chores || !adventure.rencontres.includes(person)) return null
+  const chore = chores[hash(`${today}:${person}`) % chores.length]
+  const taken = dayOf(adventure, today).quetes[person]
+  if (!taken) return { chore, etat: 'a-prendre', count: 0, need: chore.n }
+  if (taken.etat === 'faite') return { chore, etat: 'faite', count: chore.n, need: chore.n }
+  const count = Math.max(0, Math.min(chore.n, (adventure.totaux[chore.type] ?? 0) - taken.debut))
+  return { chore, etat: count >= chore.n ? 'a-rendre' : 'en-cours', count, need: chore.n }
+}
+
+/** Takes today's chore of `person`: it counts from now on. */
+export function acceptDaily(adventure, person, today) {
+  const daily = dailyOf(adventure, person, today)
+  if (daily?.etat !== 'a-prendre') return adventure
+  const day = dayOf(adventure, today)
+  const debut = adventure.totaux[daily.chore.type] ?? 0
+  return { ...adventure, jour: { date: today, quetes: { ...day.quetes, [person]: { etat: 'en-cours', debut } } } }
+}
+
+/** Hands today's chore of `person` in: { adventure, reward }, reward null when it is not done. */
+export function completeDaily(adventure, person, today) {
+  const daily = dailyOf(adventure, person, today)
+  if (daily?.etat !== 'a-rendre') return { adventure, reward: null }
+  const day = dayOf(adventure, today)
+  return {
+    adventure: { ...adventure, jour: { date: today, quetes: { ...day.quetes, [person]: { etat: 'faite', debut: 0 } } } },
+    reward: daily.chore.recompense,
+  }
+}
+
+/** The people with a chore today, met or not, in story order. */
+export const DAILY_PEOPLE = Object.freeze(Object.keys(DAILY))

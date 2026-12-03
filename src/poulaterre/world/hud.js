@@ -1,4 +1,4 @@
-import { MAX_LEVEL, SKILLS, currentQuest, henStats, questProgress, xpForLevel } from '../game/progress.js'
+import { DAILY_PEOPLE, MAX_LEVEL, SKILLS, currentQuest, dailyOf, henStats, questProgress, xpForLevel } from '../game/progress.js'
 import { journalOf } from '../game/journal.js'
 import { EPILOGUE, PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { h } from '../ui/dom.js'
@@ -17,6 +17,8 @@ export function createHud({ getSim, finePointer, onLeave }) {
     useSkill: (id) => getSim().useSkill(id),
     acceptQuest: () => getSim().acceptQuest(),
     turnInQuest: () => getSim().turnInQuest(),
+    acceptDaily: (qui) => getSim().acceptDaily(qui),
+    turnInDaily: (qui) => getSim().turnInDaily(qui),
   }
   const memo = new Map()
   /** Sets a property only when it changed (the HUD updates 30 times a second). */
@@ -32,7 +34,9 @@ export function createHud({ getSim, finePointer, onLeave }) {
   const xpFill = h('span')
   const xpText = h('em')
   const grains = h('div', { class: 'hud-grains' })
-  const quest = h('button', { class: 'hud-quest', type: 'button', onclick: () => showQuestDialog(null) })
+  const questText = h('span')
+  const choreText = h('small', { class: 'hud-chore' })
+  const quest = h('button', { class: 'hud-quest', type: 'button', onclick: () => showQuestDialog(null) }, questText, choreText)
   const toast = h('p', { class: 'hud-toast', role: 'status' })
   const hint = h(
     'p',
@@ -142,11 +146,64 @@ export function createHud({ getSim, finePointer, onLeave }) {
    * the tracker (`qui` = null), a reminder. Only the giver offers a quest and
    * only the receiver takes it back.
    */
+  /** Today's chore of someone: offer it, say how it goes, or take it back. */
+  function showDaily(qui, daily) {
+    const person = PEOPLE[qui]
+    const { chore, etat, count, need } = daily
+    const title = `Corvée du jour · ${chore.titre}`
+    const reward = `Récompense : ${chore.recompense.xp} XP, ${chore.recompense.graines} graines.`
+    if (etat === 'a-prendre') {
+      return openDialog(
+        title,
+        [chore.intro, `Objectif : ${need} ${chore.texte}, aujourd’hui.`, reward],
+        [
+          [
+            `J’accepte, ô ${person.nom}`,
+            () => {
+              sim.acceptDaily(qui)
+              closeDialog()
+            },
+            true,
+          ],
+          ['Plus tard', closeDialog],
+        ],
+      )
+    }
+    if (etat === 'en-cours') {
+      return openDialog(title, [chore.intro, `Où tu en es : ${count}/${need} ${chore.texte}.`], [['Je m’y remets', closeDialog, true]])
+    }
+    return openDialog(
+      title,
+      ['Du travail bien fait. Reviens demain : il y aura sûrement autre chose. Il y a toujours autre chose.', reward],
+      [
+        [
+          'Recevoir la récompense',
+          () => {
+            sim.turnInDaily(qui)
+            closeDialog()
+          },
+          true,
+        ],
+      ],
+    )
+  }
+
   function showQuestDialog(qui) {
     const { adventure } = sim.state
     const q = currentQuest(adventure)
     const close = ['Fermer', closeDialog]
     const person = qui ? PEOPLE[qui] : null
+
+    // The story first when this person has something for it; else today's chore, if any is left.
+    const storyHere =
+      q && ((adventure.etat === 'a-prendre' && qui === giverOf(q)) || (adventure.etat === 'a-rendre' && qui === receiverOf(q)))
+    const daily = qui ? dailyOf(adventure, qui, sim.state.today) : null
+    if (!storyHere && daily && daily.etat !== 'faite') return showDaily(qui, daily)
+    // When the story comes first, the chore stays one tap away.
+    const choreButton =
+      storyHere && (daily?.etat === 'a-prendre' || daily?.etat === 'a-rendre')
+        ? [['Corvée du jour', () => showDaily(qui, daily)]]
+        : []
 
     if (!q) {
       if (person && qui !== EPILOGUE.qui) return openDialog(person.titre, [person.repos], [close])
@@ -174,6 +231,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
             true,
           ],
           ['Plus tard', closeDialog],
+          ...choreButton,
         ],
       )
     }
@@ -204,6 +262,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
           },
           true,
         ],
+        ...choreButton,
       ],
     )
   }
@@ -218,12 +277,15 @@ export function createHud({ getSim, finePointer, onLeave }) {
   }
 
   const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
+  /** « de Gaston », « d’Archibald ». */
+  const of = (name) => (/^[AEIOUÉÈH]/.test(name) ? `d’${name}` : `de ${name}`)
   const QUEST_STATES = { 'a-prendre': 'à accepter', 'a-rendre': 'à rendre' }
+  const CHORE_STATES = { 'a-prendre': 'à demander', 'a-rendre': 'à rendre' }
 
   /** The hen's journal (game/journal.js), one tab at a time: quests, grimoire, notebook, finds. */
   function showJournal(tab = 'quetes') {
     const { adventure, hen } = sim.state
-    const j = journalOf(adventure, hen.niveau)
+    const j = journalOf(adventure, hen.niveau, sim.state.today)
     const tabs = [
       ['quetes', 'Quêtes'],
       j.grimoire && ['grimoire', 'Grimoire'],
@@ -278,6 +340,25 @@ export function createHud({ getSim, finePointer, onLeave }) {
           ),
         ),
         currentQuest(adventure) ? null : h('p', { class: 'journal-missing' }, 'Suite au prochain chapitre.'),
+        j.corvees.length
+          ? h(
+              'section',
+              { class: 'journal-chapter' },
+              h('h4', {}, 'Corvées du jour'),
+              h(
+                'ul',
+                { class: 'journal-list' },
+                j.corvees.map((c) =>
+                  h(
+                    'li',
+                    { class: c.etat === 'faite' ? 'done' : 'current' },
+                    `${c.qui} · ${c.titre}`,
+                    h('small', {}, ` ${c.etat === 'faite' ? 'faite, à demain' : (c.progres ?? CHORE_STATES[c.etat])}`),
+                  ),
+                ),
+              ),
+            )
+          : null,
       ]
     }
 
@@ -327,15 +408,32 @@ export function createHud({ getSim, finePointer, onLeave }) {
 
     const adventure = state.adventure
     const q = currentQuest(adventure)
-    let questText
-    if (!q) questText = adventure.titre ? `Suite au prochain chapitre · ${adventure.titre}` : 'Suite au prochain chapitre'
-    else if (adventure.etat === 'a-prendre') questText = `! ${PEOPLE[giverOf(q)].nom} a une quête pour toi`
-    else if (adventure.etat === 'a-rendre') questText = `? ${q.titre} : va voir ${PEOPLE[receiverOf(q)].nom}`
+    let story
+    if (!q) story = adventure.titre ? `Suite au prochain chapitre · ${adventure.titre}` : 'Suite au prochain chapitre'
+    else if (adventure.etat === 'a-prendre') story = `! ${PEOPLE[giverOf(q)].nom} a une quête pour toi`
+    else if (adventure.etat === 'a-rendre') story = `? ${q.titre} : va voir ${PEOPLE[receiverOf(q)].nom}`
     else {
       const { count, need } = questProgress(adventure, hen.niveau)
-      questText = `${q.titre} · ${count}/${need} ${q.objectif.texte}`
+      story = `${q.titre} · ${count}/${need} ${q.objectif.texte}`
     }
-    set('quest', (v) => (quest.textContent = v), questText)
+    // Chores taken today, under the story: the first one, and how many more.
+    const chores = DAILY_PEOPLE.map((id) => [id, dailyOf(adventure, id, state.today)]).filter(
+      ([, d]) => d && (d.etat === 'en-cours' || d.etat === 'a-rendre'),
+    )
+    let chore = ''
+    if (chores.length) {
+      const [id, d] = chores[0]
+      chore =
+        d.etat === 'a-rendre'
+          ? `? Corvée ${of(PEOPLE[id].nom)} : va ${PEOPLE[id].genre === 'f' ? 'la' : 'le'} voir`
+          : `Corvée ${of(PEOPLE[id].nom)} · ${d.count}/${d.need} ${d.chore.texte}`
+      if (chores.length > 1) chore += ` (+${chores.length - 1})`
+    }
+    set('quest', (v) => (questText.textContent = v), story)
+    set('chore', (v) => {
+      choreText.textContent = v
+      choreText.hidden = !v
+    }, chore)
     set('questState', (v) => (quest.dataset.state = v), q ? adventure.etat : 'fini')
 
     for (const { skill, button, note } of skills) {

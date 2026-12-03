@@ -373,6 +373,123 @@ export const ALMANAC = Object.freeze([
   'Décembre. Si le Grand-Duc hulule trois fois, il gèlera. S’il hulule quatre fois, il a un rhume.',
 ])
 
+/**
+ * Daily chores (« corvées du jour »): each person the hen has met offers one
+ * a day, picked from their list by the date (game/progress.js, dailyOf).
+ * Counted like quests, from the moment accepted; `type` is one of TOTALS.
+ */
+export const DAILY = Object.freeze({
+  archibald: [
+    {
+      id: 'renardeaux',
+      titre: 'Les Renardeaux du Jour',
+      type: 'renardeaux',
+      n: 6,
+      texte: 'renardeaux chassés',
+      intro: 'Les renardeaux sont revenus rôder au sud. Ils reviennent toujours : c’est leur seul talent. Chasses-en six.',
+      recompense: { xp: 80, graines: 15 },
+    },
+    {
+      id: 'tas',
+      titre: 'Le Grand Picorage',
+      type: 'tas',
+      n: 8,
+      texte: 'tas de graines picorés',
+      intro: 'Une poule qui ne picore pas est une poule qui rouille. Huit tas, n’importe où, et ne laisse rien.',
+      recompense: { xp: 70, graines: 20 },
+    },
+  ],
+  pintade: [
+    {
+      id: 'rats',
+      titre: 'Les Rats du Jour',
+      type: 'rats',
+      n: 6,
+      texte: 'rats des champs vaincus',
+      intro: 'Les rats sont revenus dans mes épis. Ils ont dû apprendre que tu étais occupée ailleurs. Six.',
+      recompense: { xp: 160, graines: 30 },
+    },
+    {
+      id: 'corbeaux',
+      titre: 'Les Corbeaux du Jour',
+      type: 'corbeaux',
+      n: 4,
+      texte: 'corbeaux vaincus',
+      intro: 'Mes rhumatismes annoncent des corbeaux. Mes rhumatismes ont toujours raison. Quatre.',
+      recompense: { xp: 180, graines: 30 },
+    },
+    {
+      id: 'mais',
+      titre: 'La Dégustation',
+      type: 'mais',
+      n: 8,
+      texte: 'tas de maïs picorés',
+      intro: 'Picore huit tas de maïs et dis-moi s’il est bon cette année. Moi, je n’ai plus les dents. Je n’en ai jamais eu, remarque.',
+      recompense: { xp: 140, graines: 40 },
+    },
+  ],
+  pepin: [
+    {
+      id: 'souris',
+      titre: 'Le Recensement',
+      type: 'souris',
+      n: 8,
+      texte: 'souris grises vaincues',
+      intro: 'Les souris grises recrutent. J’ai compté huit nouvelles têtes au rez-de-grain. Je compte toujours tout. Huit.',
+      recompense: { xp: 260, graines: 40 },
+    },
+  ],
+  gaston: [
+    {
+      id: 'chauves-souris',
+      titre: 'La Veilleuse',
+      type: 'chauves-souris',
+      n: 6,
+      texte: 'chauves-souris vaincues',
+      intro: 'Les chauves-souris me prennent encore pour une veilleuse. Abats-en six, que je puisse briller en paix.',
+      recompense: { xp: 320, graines: 45 },
+    },
+    {
+      id: 'grain-renverse',
+      titre: 'Le Grain Renversé',
+      type: 'tas',
+      n: 6,
+      texte: 'tas de grain picorés',
+      intro: 'Il traîne du grain partout dans le Silo, et personne ne le picore : les souris ont peur du noir. Six tas.',
+      recompense: { xp: 200, graines: 40 },
+    },
+  ],
+  barnabe: [
+    {
+      id: 'buses',
+      titre: 'Le Ciel Dégagé',
+      type: 'buses',
+      n: 5,
+      texte: 'buses vaincues',
+      intro: 'Les buses sont revenues tourner au-dessus de mon pré. Elles m’empêchent de ruminer. Cinq.',
+      recompense: { xp: 450, graines: 60 },
+    },
+    {
+      id: 'chats',
+      titre: 'Les Matous du Jour',
+      type: 'chats',
+      n: 4,
+      texte: 'chats de gouttière vaincus',
+      intro: 'Des chats de gouttière cherchent du travail depuis que le Grand-Duc est parti. Montre-leur qu’il n’y en a pas. Quatre.',
+      recompense: { xp: 470, graines: 60 },
+    },
+    {
+      id: 'chouettes',
+      titre: 'Les Insomniaques',
+      type: 'chouettes',
+      n: 4,
+      texte: 'chouettes vaincues',
+      intro: 'Les chouettes du verger hululent toute la nuit. Moi, je voudrais dormir. Quatre, et je te devrai une sieste.',
+      recompense: { xp: 500, graines: 60 },
+    },
+  ],
+})
+
 /** Where the quests of a giver happen, so the tracker can say where to go. */
 export const giverOf = (quest) => quest.donneur
 export const receiverOf = (quest) => quest.rendu ?? quest.donneur

@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DAILY_PEOPLE,
   FOUND,
   MAX_LEVEL,
   TOTALS,
+  acceptDaily,
   acceptQuest,
   checkQuest,
+  completeDaily,
   completeQuest,
   currentQuest,
+  dailyOf,
   henStats,
   levelForXp,
+  localDay,
   newAdventure,
   questProgress,
   readAdventure,
@@ -16,7 +21,7 @@ import {
   writeAdventure,
   xpForLevel,
 } from '../game/progress.js'
-import { PEOPLE, QUESTS } from '../game/quests.js'
+import { DAILY, PEOPLE, QUESTS } from '../game/quests.js'
 
 describe('levels', () => {
   it('need more XP at each level', () => {
@@ -182,5 +187,58 @@ describe('the saved adventure', () => {
     expect(readAdventure('{oops')).toEqual(newAdventure())
     const odd = readAdventure(JSON.stringify({ quete: 99, etat: 'hm', plumes: ['p1', 3], pos: { x: 'a' } }))
     expect(odd).toMatchObject({ quete: QUESTS.length, etat: 'a-prendre', plumes: ['p1'], pos: null })
+  })
+})
+
+describe('daily chores', () => {
+  const met = { ...newAdventure(), rencontres: ['archibald', 'pintade', 'gaston'] }
+  const day = '2026-12-03'
+
+  it('come only from people already met, one a day, the same all day long', () => {
+    expect(dailyOf(newAdventure(), 'archibald', day)).toBeNull()
+    expect(dailyOf(met, 'barnabe', day)).toBeNull()
+    const chore = dailyOf(met, 'pintade', day)
+    expect(chore).toMatchObject({ etat: 'a-prendre', count: 0 })
+    expect(DAILY.pintade).toContain(chore.chore)
+    expect(dailyOf(met, 'pintade', day).chore).toBe(chore.chore)
+  })
+
+  it('change from one day to the next, for someone with several', () => {
+    const days = Array.from({ length: 12 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`)
+    const picked = new Set(days.map((d) => dailyOf(met, 'pintade', d).chore.id))
+    expect(picked.size).toBeGreaterThan(1)
+  })
+
+  it('count from the moment accepted, then wait to be handed in, once a day', () => {
+    const { chore } = dailyOf(met, 'gaston', day)
+    let adventure = { ...met, totaux: { ...met.totaux, [chore.type]: 4 } }
+    adventure = acceptDaily(adventure, 'gaston', day)
+    expect(dailyOf(adventure, 'gaston', day)).toMatchObject({ etat: 'en-cours', count: 0 })
+    for (let i = 0; i < chore.n; i++) adventure = recordEvent(adventure, { type: chore.type }, 12)
+    expect(dailyOf(adventure, 'gaston', day).etat).toBe('a-rendre')
+    const { adventure: done, reward } = completeDaily(adventure, 'gaston', day)
+    expect(reward).toEqual(chore.recompense)
+    expect(dailyOf(done, 'gaston', day).etat).toBe('faite')
+    expect(completeDaily(done, 'gaston', day).reward).toBeNull()
+    expect(dailyOf(done, 'gaston', '2026-12-04').etat).toBe('a-prendre')
+  })
+
+  it('survive the save, and garbage reads as no chores', () => {
+    const adventure = acceptDaily(met, 'archibald', day)
+    expect(readAdventure(writeAdventure(adventure)).jour).toEqual(adventure.jour)
+    expect(readAdventure(JSON.stringify({ jour: { date: 'hier', quetes: {} } })).jour).toBeNull()
+    expect(readAdventure(JSON.stringify({ jour: { date: day, quetes: { inconnu: { etat: 'faite' }, pintade: { etat: 'oui' } } } })).jour).toEqual({ date: day, quetes: {} })
+  })
+
+  it('ask for things the game counts, from people of the story', () => {
+    for (const person of DAILY_PEOPLE) {
+      expect(PEOPLE[person]).toBeTruthy()
+      for (const chore of DAILY[person]) {
+        expect(TOTALS).toContain(chore.type)
+        expect(chore.n).toBeGreaterThan(0)
+        expect(chore.recompense.xp).toBeGreaterThan(0)
+      }
+    }
+    expect(localDay(new Date(2026, 0, 5))).toBe('2026-01-05')
   })
 })

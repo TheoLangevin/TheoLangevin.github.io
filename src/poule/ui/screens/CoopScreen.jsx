@@ -47,6 +47,7 @@ import ContestSheet from '../coop/ContestSheet.jsx'
 import CoopWheel from '../coop/CoopWheel.jsx'
 import { BoostBar, Secrets } from '../coop/Boosts.jsx'
 import Lab, { ChallengePicker } from '../coop/Lab.jsx'
+import Garden, { Bourse } from '../coop/Garden.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -60,10 +61,10 @@ const PARTS = [
 ]
 /** The four sections of the farm and the parts each holds. */
 const SECTIONS = [
-  { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades'] },
+  { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades', 'garden'] },
   { id: 'hens', label: 'Poules', parts: ['hens', 'adventures'] },
   { id: 'goals', label: 'Objectifs', parts: ['goals', 'trophies'] },
-  { id: 'more', label: 'Plus', parts: ['lab', 'estate', 'market', 'skins', 'prestige', 'secrets'] },
+  { id: 'more', label: 'Plus', parts: ['lab', 'bourse', 'estate', 'market', 'skins', 'prestige', 'secrets'] },
 ]
 const RARITY = new Map(HEN_RARITIES.map((r) => [r.id, r]))
 
@@ -100,7 +101,7 @@ export default function CoopScreen() {
     ...PARTS.filter((p) => p.tab && rules.unlocked(coop, p.id)).map((p) => ({ id: p.id, label: p.tab })),
     ...(rules.unlocked(coop, 'hens') ? [{ id: 'adventures', label: 'Aventures' }] : []),
     ...(Object.keys(coop.buildings).length > 0 && rules.unlocked(coop, 'upgrades') ? [{ id: 'estate', label: 'Domaine' }] : []),
-    ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'lab', label: '🔬 Labo' }] : []),
+    ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'lab', label: '🔬 Labo' }, { id: 'garden', label: '🌱 Potager' }, { id: 'bourse', label: '📈 Bourse' }] : []),
     { id: 'secrets', label: '🤫 Secrets' },
   ]
   // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
@@ -184,6 +185,8 @@ export default function CoopScreen() {
       {shown === 'estate' && <CoopEstate coop={coop} />}
       {shown === 'secrets' && <Secrets coop={coop} />}
       {shown === 'lab' && <Lab coop={coop} now={now} />}
+      {shown === 'garden' && <Garden coop={coop} now={now} />}
+      {shown === 'bourse' && <Bourse coop={coop} now={now} />}
       <LegendFinale />
       <PortalOverlay />
       <Away />

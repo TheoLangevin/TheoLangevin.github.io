@@ -5,6 +5,15 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-potager',
+    date: '3 déc. 2026',
+    title: 'Potager et Bourse aux œufs 🌱📈',
+    items: [
+      '🌱 Potager (Ferme → Potager) : plante blé, carottes, tournesols et trèfles. Mûres, elles donnent un bonus pendant des heures. Deux plantes mûres côte à côte peuvent faire pousser une graine hybride à côté… 7 hybrides à découvrir, jusqu’au mythique Arbre à œufs.',
+      '📈 Bourse (Plus → Bourse) : Maïs, Lait, Laine et Truffe changent de prix toutes les 10 minutes, pareil pour tout le monde. Achète bas, revends haut ! Pense à vendre avant de déménager.',
+    ],
+  },
+  {
     id: '2026-12-03-labo',
     date: '3 déc. 2026',
     title: 'Le Labo : recherches, reliques et défis 🔬',

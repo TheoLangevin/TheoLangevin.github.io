@@ -1204,7 +1204,8 @@
 }
 
 .hen-set-form .coop-buy--ghost,
-.farm-editor .coop-buy--ghost {
+.farm-editor .coop-buy--ghost,
+.coop-buy.coop-buy--ghost {
   background: var(--soft);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--lip);
@@ -2028,4 +2029,189 @@ button.boost-chip b {
 
 .lab__picker .chips {
   margin: 0;
+}
+
+/* Garden */
+.garden {
+  display: grid;
+  gap: 8px;
+}
+
+.garden p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.garden__bonus {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mint, #2fd37a) 20%, transparent);
+  font-weight: 800;
+}
+
+.garden__plots {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #7a4f2a;
+}
+
+.garden__plot {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: #5a3a1e;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: inset 0 3px 0 #0003;
+}
+
+.garden__plot small {
+  position: absolute;
+  bottom: 2px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.garden__plot i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--mint, #2fd37a);
+}
+
+.garden__plus {
+  font-size: 22px;
+  opacity: 0.4;
+}
+
+.garden__sprout {
+  font-size: 22px;
+}
+
+.garden__ripe {
+  font-size: 30px;
+  animation: twinkle 1.6s ease-in-out infinite alternate;
+}
+
+.garden__plot.is-ripe {
+  background: #4a6b2a;
+}
+
+.garden__dead {
+  font-size: 24px;
+  opacity: 0.6;
+}
+
+.garden__seeds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden__seeds button,
+.garden__seeds .is-unknown {
+  width: 100%;
+  display: grid;
+  gap: 1px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+}
+
+.garden__seeds button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--gold);
+}
+
+.garden__seeds small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.garden__seeds .is-unknown {
+  opacity: 0.6;
+}
+
+/* Bourse */
+.bourse {
+  display: grid;
+  gap: 8px;
+}
+
+.bourse p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.bourse__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bourse__list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.bourse__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bourse__head b {
+  flex: 1;
+}
+
+.bourse__head .is-up {
+  color: var(--mint-deep, #1f9a58);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.bourse__head .is-down {
+  color: var(--red, #ff5a5f);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.bourse__price {
+  font-weight: 900;
+}
+
+.bourse__chart {
+  width: 100%;
+  height: 40px;
+}
+
+.bourse__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bourse__row small {
+  flex: 1 1 100%;
+  font-weight: 700;
+  color: var(--muted);
 }

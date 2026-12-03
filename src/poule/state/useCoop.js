@@ -5,6 +5,7 @@ import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST } from '../config/legend.js'
 import { FOX } from '../config/farm.js'
 import * as farm from '../domain/farm.js'
+import * as garden from '../domain/garden.js'
 import * as worlds from '../domain/worlds.js'
 import { createTapGuard } from '../domain/tapGuard.js'
 import { GameError } from '../services/gameService.js'
@@ -104,6 +105,12 @@ export const useCoop = create((set, get) => {
     runtime.lastTick = now
     let next = rules.tick(coop, seconds, now)
     const patch = {}
+    // The garden: hybrids may sprout (checked every 10 s, minute by minute).
+    if (next.garden && now - (next.garden.step || 0) >= 60_000) {
+      const grown = garden.gardenStep(next, now, Math.random)
+      next = grown.coop
+      for (const p of grown.found) pushNotice({ kind: 'achievement', title: `🌱 Nouvelle graine : ${p.icon} ${p.label}`, detail: `${p.detail} · tu peux la planter (Ferme → Potager)` })
+    }
     // Managers buy once a second.
     if (now - runtime.lastManager > 1000 && coop.managers && Object.keys(coop.managers).length) {
       runtime.lastManager = now
@@ -344,6 +351,31 @@ export const useCoop = create((set, get) => {
     },
     quitChallenge() {
       apply(rules.quitChallenge(get().coop), { sync: true })
+    },
+
+    /* ---------- Garden and exchange (domain/garden.js) ---------- */
+
+    plantSeed(index, id) {
+      const coop = get().coop
+      const next = garden.plant(coop.garden ? coop : { ...coop, garden: { ...garden.freshGarden(), step: Date.now() } }, index, id, Date.now(), rules.production(coop))
+      if (next) apply(next, { sync: true })
+      return Boolean(next)
+    },
+    pickPlot(index) {
+      const coop = get().coop
+      const result = garden.pick(coop, index, Date.now(), rules.production(coop))
+      if (result) apply(result.coop, { sync: true })
+      return result?.eggs ?? 0
+    },
+    buyStock(id, qty) {
+      const coop = get().coop
+      const next = garden.buyStock(coop, id, qty, Date.now(), rules.production(coop))
+      if (next) apply(next, { sync: true })
+    },
+    sellStock(id, qty) {
+      const coop = get().coop
+      const result = garden.sellStock(coop, id, qty, Date.now(), rules.production(coop))
+      if (result) apply(result.coop, { sync: true })
     },
 
     /* ---------- Boosts and managers ---------- */

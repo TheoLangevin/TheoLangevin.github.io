@@ -83,6 +83,7 @@ import { SECRETS, SECRET_IDS } from '../config/secrets.js'
 import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
 import { foxTake, freshFarm, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { PITY, drawCoopPrize } from './wheel.js'
+import { gardenEffect, validGarden, validStocks } from './garden.js'
 import { addWorld, advanceWorlds, isOpen, validWorlds, worldPps, worldsFarmBonus } from './worlds.js'
 
 /** Pure rules of the coop. State is plain data; every function returns a new state. */
@@ -183,6 +184,8 @@ const LATER_FIELDS = () => ({
   relics: { owned: {}, worn: [] },
   challenge: null,
   challengesDone: [],
+  garden: null,
+  stocks: {},
   platinum: [],
   cosmic: 0,
 })
@@ -260,6 +263,7 @@ export function validCoop(value) {
   if (!isMap(value.managers) || !Object.entries(value.managers).every(([id, on]) => BUILDING.has(id) && typeof on === 'boolean')) return false
   if (!Array.isArray(value.secrets) || !value.secrets.every((id) => SECRET_IDS.has(id))) return false
   if (!validLab(value)) return false
+  if (!validGarden(value.garden) || !validStocks(value.stocks)) return false
   if (!isMap(value.counters) || !Object.values(value.counters).every((n) => int(n, 1e9))) return false
   if (typeof value.wheelDay !== 'string' || (value.wheelDay && !/^\d{4}-\d{2}-\d{2}$/.test(value.wheelDay))) return false
   if (!validFarm(value.farm)) return false
@@ -537,6 +541,8 @@ export function lasting(coop, key) {
   for (const id of coop.relics?.worn ?? []) total += (RELIC.get(id)?.[key] ?? 0) * (1 + 0.5 * (relicLevel(coop, id) - 1))
   for (const set of wornSets(coop)) total += RELIC_SETS[set].bonus[key] ?? 0
   if (key === 'prod') for (const id of coop.challengesDone ?? []) total += CHALLENGE.get(id)?.prod ?? 0
+  // Ripe plants of the garden count while they last (domain/garden.js).
+  if (coop.garden) total += gardenEffect(coop, key, Date.now())
   return total
 }
 

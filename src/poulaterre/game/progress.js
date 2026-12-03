@@ -123,6 +123,7 @@ export const newAdventure = () => ({
   lieux: [], // places reached (ids)
   zonesVues: [], // zones already visited (ids): the chapter card shows once
   titre: null,
+  temps: 0, // seconds played with the world on screen, in whole minutes (counted since 3 Dec 2026)
   jour: null, // the day's chores: { date: 'YYYY-MM-DD', quetes: { [person]: { etat: 'en-cours' | 'faite', debut } } }
   zone: 'basse-cour', // where the hen stands…
   pos: null, // …and on which tile { x, y }
@@ -153,6 +154,7 @@ export function readAdventure(saved) {
     totaux,
     ...Object.fromEntries(LISTS.map((key) => [key, ids(data[key])])),
     titre: typeof data.titre === 'string' ? data.titre : null,
+    temps: Number.isInteger(data.temps) && data.temps >= 0 ? Math.min(data.temps, 1e9) : 0,
     jour: readDay(data.jour),
     zone: typeof data.zone === 'string' ? data.zone : 'basse-cour',
     pos: Number.isInteger(data.pos?.x) && Number.isInteger(data.pos?.y) ? { x: data.pos.x, y: data.pos.y } : null,
@@ -292,3 +294,10 @@ export function completeDaily(adventure, person, today) {
 
 /** The people with a chore today, met or not, in story order. */
 export const DAILY_PEOPLE = Object.freeze(Object.keys(DAILY))
+
+/** « 42 min », « 3 h 05 ». */
+export function playtimeLabel(seconds) {
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes} min`
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
+}

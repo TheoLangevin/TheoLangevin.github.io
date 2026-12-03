@@ -1,4 +1,14 @@
-import { DAILY_PEOPLE, MAX_LEVEL, SKILLS, currentQuest, dailyOf, henStats, questProgress, xpForLevel } from '../game/progress.js'
+import {
+  DAILY_PEOPLE,
+  MAX_LEVEL,
+  SKILLS,
+  currentQuest,
+  dailyOf,
+  henStats,
+  playtimeLabel,
+  questProgress,
+  xpForLevel,
+} from '../game/progress.js'
 import { journalOf } from '../game/journal.js'
 import { EPILOGUE, PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { h } from '../ui/dom.js'
@@ -18,6 +28,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
     acceptQuest: () => getSim().acceptQuest(),
     turnInQuest: () => getSim().turnInQuest(),
     acceptDaily: (qui) => getSim().acceptDaily(qui),
+    playtime: () => getSim().playtime(),
     turnInDaily: (qui) => getSim().turnInDaily(qui),
   }
   const memo = new Map()
@@ -318,6 +329,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
       ]
     } else {
       body = [
+        h('p', {}, h('strong', {}, 'Temps de jeu : '), playtimeLabel(sim.playtime())),
         j.titres.length ? h('p', {}, h('strong', {}, 'Titres : '), j.titres.map((t) => `« ${t} »`).join(', ')) : null,
         ...j.chapitres.map((chapter) =>
           h(

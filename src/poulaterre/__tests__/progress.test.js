@@ -15,6 +15,7 @@ import {
   levelForXp,
   localDay,
   newAdventure,
+  playtimeLabel,
   questProgress,
   readAdventure,
   recordEvent,
@@ -240,5 +241,19 @@ describe('daily chores', () => {
       }
     }
     expect(localDay(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+})
+
+describe('play time', () => {
+  it('reads as minutes, then hours and minutes', () => {
+    expect(playtimeLabel(0)).toBe('0 min')
+    expect(playtimeLabel(42 * 60 + 59)).toBe('42 min')
+    expect(playtimeLabel(3 * 3600 + 5 * 60)).toBe('3 h 05')
+  })
+
+  it('is kept in the saved adventure, and garbage reads as nothing played', () => {
+    expect(readAdventure(writeAdventure({ ...newAdventure(), temps: 7200 })).temps).toBe(7200)
+    expect(readAdventure(JSON.stringify({ temps: -3 })).temps).toBe(0)
+    expect(readAdventure(JSON.stringify({ temps: 'beaucoup' })).temps).toBe(0)
   })
 })

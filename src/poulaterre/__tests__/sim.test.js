@@ -348,3 +348,14 @@ describe('daily chores, in a zone', () => {
     expect(sim.turnInDaily('archibald')).toBeNull()
   })
 })
+
+describe('play time, in a zone', () => {
+  it('counts on screen and saves whole minutes on top of what was played before', () => {
+    const sim = start({ adventure: { ...newAdventure(), temps: 600 } })
+    sim.countTime(59)
+    expect(readAdventure(sim.snapshot().aventure).temps).toBe(600)
+    sim.countTime(2)
+    expect(readAdventure(sim.snapshot().aventure).temps).toBe(660)
+    expect(sim.playtime()).toBe(661)
+  })
+})

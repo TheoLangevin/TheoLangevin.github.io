@@ -190,9 +190,18 @@ export function createRenderer({ layers, plumage, map }) {
   const lever = [spriteImage(LEVER, LEVER_PALETTE), spriteImage(LEVER, LEVER_DONE_PALETTE)]
   const grille = spriteImage(GRILLE, GRILLE_PALETTE)
 
+  /** Frames of other hens, by plumage. */
+  const plumageFrames = new Map()
+  const framesOf = (couleur) => {
+    if (!plumageFrames.has(couleur)) {
+      plumageFrames.set(couleur, [spriteImage(HEN, henPalette(couleur)), spriteImage(HEN_STRIDE, henPalette(couleur))])
+    }
+    return plumageFrames.get(couleur)
+  }
+
   return function draw(ctx, view, scene) {
     const { scale, ratio, offset } = view
-    const { state, clock, floats, marker, fainted, exitsOpen } = scene
+    const { state, clock, floats, marker, fainted, exitsOpen, others = [] } = scene
     const time = state.time
 
     /** World (tile units) → device pixels. */
@@ -426,6 +435,18 @@ export function createRenderer({ layers, plumage, map }) {
       })
     }
 
+    // The other hens of the zone (world/presence.js), a little see-through so the player's own stands out.
+    for (const other of others) {
+      things.push({
+        y: other.y,
+        draw: () => {
+          const striding = other.moving && Math.floor(clock * 6) % 2 === 1
+          shadow(other.x, other.y + 0.3, 10)
+          stand(framesOf(other.couleur)[striding ? 1 : 0], other.x, other.y + 0.3, { facing: other.facing, alpha: 0.9 })
+        },
+      })
+    }
+
     const hen = state.hen
     things.push({
       y: hen.walker.state.y,
@@ -618,6 +639,11 @@ export function createRenderer({ layers, plumage, map }) {
       const spot = at(exit.x, exit.y - 0.6)
       const open = exitsOpen?.[exit.char] ?? true
       label(open ? exit.panneau : `${exit.panneau} (fermé)`, spot.x, spot.y, open ? '#f6efe4' : '#ffb4a0', 12)
+    }
+    for (const other of others) {
+      if (!seen(other.x, other.y)) continue
+      const feet = at(other.x, other.y + 0.3)
+      label(`${other.nom} · ${other.niveau}`, feet.x, feet.y - (HEN.height + 3) * scale, '#cfe8ff', 12)
     }
     {
       const w = hen.walker.state

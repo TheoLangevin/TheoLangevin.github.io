@@ -188,6 +188,10 @@ export function createApp(root, backend) {
         hen = { ...hen, ...progress }
         showHen()
       },
+      // The other hens of the zone, live (when the backend offers it).
+      online: backend.joinZone
+        ? { join: (zone, onChange) => backend.joinZone(uid, zone, { onChange }), serverTime: () => backend.serverTime() }
+        : null,
     })
     own(game.dispose)
     show(game.element)

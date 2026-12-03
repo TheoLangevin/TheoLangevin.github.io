@@ -59,4 +59,20 @@ describe('memory backend (the contract both backends follow)', () => {
     backend.setConfig({ ouvert: false, message: 'Le Fermier fait sa ronde.' })
     expect(await backend.getConfig()).toMatchObject({ ouvert: false, message: 'Le Fermier fait sa ronde.' })
   })
+
+  it('lets hens of a zone see one another come, move and go', async () => {
+    const backend = createMemoryBackend({ now: () => 5000 })
+    let heardByAlice = new Map()
+    let heardByBob = new Map()
+    const alice = await backend.joinZone('alice', 'zone-de-test', { onChange: (others) => (heardByAlice = others) })
+    const bob = await backend.joinZone('bob', 'zone-de-test', { onChange: (others) => (heardByBob = others) })
+    await alice.send({ nom: 'Cocotte', couleur: 'rousse', niveau: 2, x: 1, y: 1, gx: 3, gy: 1 })
+    expect(heardByBob.get('alice')).toMatchObject({ nom: 'Cocotte', gx: 3, t: 5000 })
+    expect(heardByAlice.size).toBe(0) // Bob has not said where he is yet
+    await alice.leave()
+    expect(heardByBob.size).toBe(0)
+    await bob.leave()
+    expect(backend.serverTime()).toBe(5000)
+  })
 })
+

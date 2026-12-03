@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { NAME_MAX, NAME_MIN, PLUMAGES, START } from '../config.js'
 import { ADVENTURE_MAX } from '../domain/profile.js'
 import { MAX_LEVEL } from '../game/progress.js'
+import { ZONES } from '../world/zones.js'
 
 /**
  * database.rules.json repeats a few values of config.js (the database cannot
@@ -48,8 +49,25 @@ describe('database rules match the game', () => {
     }
   })
 
+  it('let hens be present only in the zones of the game, as themselves', () => {
+    const zone = rules.zones.$zone
+    const listed = zone['.validate'].match(/\^\((.+)\)\$/)[1].split('|')
+    expect(listed.sort()).toEqual(Object.keys(ZONES).sort())
+    const present = zone.presents.$uid
+    expect(present['.write']).toContain('auth.uid === $uid')
+    expect(present.nom['.validate']).toContain("root.child('joueurs').child(auth.uid).child('nom')")
+    expect(present.couleur['.validate']).toContain("root.child('joueurs').child(auth.uid).child('couleur')")
+    expect(present.niveau['.validate']).toContain(`newData.val() <= ${MAX_LEVEL}`)
+    expect(present.t['.validate']).toBe('newData.val() === now')
+    expect(present['.validate']).toContain("now - data.child('t').val() >= 250")
+    expect(present.$autre['.validate']).toBe(false)
+    expect(zone.presents['.read']).toBe('auth != null')
+    // Every map fits the coordinates the rules accept.
+    for (const z of Object.values(ZONES)) expect(Math.max(z.rows.length, z.rows[0].length)).toBeLessThanOrEqual(64)
+  })
+
   it('keep everything else closed', () => {
-    expect(Object.keys(rules).sort()).toEqual(['config', 'joueurs', 'noms'])
+    expect(Object.keys(rules).sort()).toEqual(['config', 'joueurs', 'noms', 'zones'])
     expect(rules['.read']).toBeUndefined()
     expect(rules['.write']).toBeUndefined()
   })

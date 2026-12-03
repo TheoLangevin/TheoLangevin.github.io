@@ -17,7 +17,32 @@ import { NameTakenError, checkProgress, newHen, readChoice } from '../domain/pro
  *   createHen(uid, { nom, couleur })    the saved hen; NameTakenError, InvalidHenError
  *   updateHen(uid, hen, { nom, couleur })
  *   saveProgress(uid, { niveau, xp, graines, aventure })   InvalidHenError when the rules would refuse it
+ *   joinZone(uid, zone, { onChange })   live presence in a zone: onChange(Map uid → present) for the
+ *                                       others; returns { send(present), leave() }
+ *   serverTime()                        the server's clock (ms), for presences
  */
+
+/** Zones shared by every memory backend of the page (tests, the demo): zone → Map uid → { present, onChange }. */
+const HUB = new Map()
+
+function notify(zone) {
+  const members = HUB.get(zone)
+  if (!members) return
+  for (const [uid, member] of members) {
+    if (!member.onChange) continue
+    const others = new Map()
+    for (const [other, { present }] of members) if (other !== uid && present) others.set(other, present)
+    member.onChange(others)
+  }
+}
+
+/** Tests and the local demo: another player's hen, stood or moved in a zone (null takes her away). */
+export function fakePresence(zone, uid, present) {
+  if (!HUB.has(zone)) HUB.set(zone, new Map())
+  if (present) HUB.get(zone).set(uid, { present: { t: Date.now(), ...present }, onChange: null })
+  else HUB.get(zone).delete(uid)
+  notify(zone)
+}
 export function createMemoryBackend({ user = null, config = {}, now = () => Date.now() } = {}) {
   let current = user
   let settings = { ouvert: true, message: null, ...config }
@@ -89,6 +114,25 @@ export function createMemoryBackend({ user = null, config = {}, now = () => Date
       hens.set(uid, { ...hen, niveau, xp, graines, aventure, majLe: now() })
       return copy(hens.get(uid))
     },
+
+    async joinZone(uid, zone, { onChange }) {
+      if (!HUB.has(zone)) HUB.set(zone, new Map())
+      const members = HUB.get(zone)
+      members.set(uid, { present: null, onChange })
+      notify(zone)
+      return {
+        async send(present) {
+          members.set(uid, { present: { ...present, t: now() }, onChange })
+          notify(zone)
+        },
+        async leave() {
+          members.delete(uid)
+          notify(zone)
+        },
+      }
+    },
+
+    serverTime: () => now(),
 
     /** Tests only: change the server settings, or sign in as someone. */
     setConfig(values) {

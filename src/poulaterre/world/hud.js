@@ -53,6 +53,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
   const choreText = h('small', { class: 'hud-chore' })
   const quest = h('button', { class: 'hud-quest', type: 'button', onclick: () => showQuestDialog(null) }, questText, choreText)
   const toast = h('p', { class: 'hud-toast', role: 'status' })
+  const online = h('p', { class: 'hud-online', hidden: true })
   const hint = h(
     'p',
     { class: 'world-hint' },
@@ -101,6 +102,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
         { class: 'world-buttons' },
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => onLeave() }, 'Poulailler'),
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => showJournal() }, 'Journal'),
+        online,
       ),
     ),
     quest,
@@ -530,6 +532,12 @@ export function createHud({ getSim, finePointer, onLeave }) {
     showQuestDialog,
     showReading,
     showJournal,
+    /** How many other hens are in the zone right now. */
+    setOnline: (n) =>
+      set('online', (v) => {
+        online.hidden = v === 0
+        online.textContent = v === 1 ? '+1 poule ici' : `+${v} poules ici`
+      }, n),
     closeDialog,
     /** True while a dialogue is open: the world waits for the player to read. */
     isReading: () => !dialog.hidden,

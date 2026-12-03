@@ -77,7 +77,7 @@ import {
   TROPHY_BONUS,
   UNLOCKS,
 } from '../config/coop.js'
-import { validFarm } from './farm.js'
+import { foxTake, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { addWorld, advanceWorlds, isOpen, validWorlds, worldPps, worldsFarmBonus } from './worlds.js'
 
 /** Pure rules of the coop. State is plain data; every function returns a new state. */
@@ -238,6 +238,8 @@ export function validCoop(value) {
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
   if (freeFeathers(value) < 0) return false
   if (!validFarm(value.farm)) return false
+  const jobs = Object.keys(value.farm?.jobs ?? {})
+  if (jobs.length > henSlots(value) || !jobs.every((id) => value.hens[id])) return false
   if (!Array.isArray(value.duos) || !value.duos.every((id) => HEN_DUOS.some((d) => d.id === id)) || new Set(value.duos).size !== value.duos.length) return false
   if (!Array.isArray(value.sets) || value.sets.length > MAX_SETS) return false
   for (const set of value.sets) {
@@ -340,10 +342,18 @@ export const buildingLevel = (count) => 1 + milestoneCount(count)
 /** Mass effect of a small building: +`mass` per one owned beyond MASS_FROM. */
 export const massBonus = (coop, id) => (BUILDING.get(id).mass ?? 0) * Math.max(0, owned(coop, id) - MASS_FROM)
 
+const boostsCache = new WeakMap()
+/** What hens at work add to each building (domain/farm.js), computed once per coop. */
+export function workBoosts(coop) {
+  if (!coop.farm?.jobs) return {}
+  if (!boostsCache.has(coop)) boostsCache.set(coop, jobBoosts(coop))
+  return boostsCache.get(coop)
+}
+
 export function buildingPps(coop, id) {
   const count = owned(coop, id)
   if (!count) return 0
-  let mult = 2 ** milestoneCount(count) * (1 + massBonus(coop, id))
+  let mult = 2 ** milestoneCount(count) * (1 + massBonus(coop, id)) * (1 + (workBoosts(coop)[id] ?? 0))
   for (const upgradeId of coop.upgrades) if (UPGRADE.get(upgradeId).building === id) mult *= 2
   mult *= 1 + henBonuses(coop).reduce((acc, bonus) => acc + (bonus.buildings?.[id] ?? 0), 0)
   return BUILDING.get(id).pps * count * mult
@@ -395,8 +405,9 @@ export function bonusSummary(coop, now = Date.now()) {
       upgrades && `améliorations ×${2 ** upgrades}`,
       hens > 0 && `poules ${pct(hens)}`,
       massBonus(coop, b.id) > 0 && `masse ${pct(massBonus(coop, b.id))}`,
+      workBoosts(coop)[b.id] > 0 && `poules au travail ${pct(workBoosts(coop)[b.id])}`,
     ].filter(Boolean)
-    const mult = 2 ** milestoneCount(count) * 2 ** upgrades * (1 + hens) * (1 + massBonus(coop, b.id))
+    const mult = 2 ** milestoneCount(count) * 2 ** upgrades * (1 + hens) * (1 + massBonus(coop, b.id)) * (1 + (workBoosts(coop)[b.id] ?? 0))
     return { label: `${b.icon} ${b.label} (${count})`, value: times(mult), detail: parts.join(' · ') || 'aucun bonus' }
   })
   const events = []
@@ -590,6 +601,21 @@ export function equipHen(coop, id) {
 }
 
 export const unequipHen = (coop, id) => ({ ...coop, equipped: coop.equipped.filter((hen) => hen !== id) })
+
+/** The fox ran off with eggs (domain/farm.js foxTake). */
+export function foxRaid(coop) {
+  const stolen = foxTake(coop, production(coop))
+  return { coop: { ...coop, eggs: coop.eggs - stolen }, stolen }
+}
+
+/** The player chased the fox: it drops what it carried, two minutes of production. */
+export function foxChased(coop) {
+  const found = Math.floor(production(coop) * 120)
+  return { coop: gain(coop, found), found }
+}
+
+/** Makes the farm's land bigger, with feathers (domain/farm.js). */
+export const growFarm = (coop) => growLand(coop, freeFeathers(coop))
 
 /* ---------- Best buy ---------- */
 
@@ -834,7 +860,8 @@ export const freeFeathers = (coop) =>
   coop.perks.reduce((acc, id) => acc + PERK.get(id).cost, 0) -
   talentsSpent(coop) -
   coop.skins.reduce((acc, id) => acc + (SKIN.get(id)?.feathers ?? 0), 0) -
-  (coop.featherSpent ?? 0)
+  (coop.featherSpent ?? 0) -
+  landFeathers(coop)
 
 /** Buys the next level of a talent. */
 export function buyTalent(coop, id) {

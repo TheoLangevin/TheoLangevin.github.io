@@ -212,6 +212,30 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
     async deleteTrade(id) {
       await deleteDoc(doc(db, 'trades', id))
     },
+    /** The farm contest (contests/{week}/farms|votes): one ❤️ per voter, farm and week. */
+    async voteFarm(week, owner, voter, pseudo) {
+      const farmRef = doc(db, 'contests', week, 'farms', owner)
+      const voteRef = doc(db, 'contests', week, 'votes', `${owner}_${voter}`)
+      return runTransaction(db, async (tx) => {
+        const [farm, vote] = await Promise.all([tx.get(farmRef), tx.get(voteRef)])
+        if (vote.exists()) return farm.data()?.votes ?? 0
+        const votes = (farm.data()?.votes ?? 0) + 1
+        tx.set(voteRef, { owner, voter })
+        tx.set(farmRef, { votes, last: voter, pseudo })
+        return votes
+      })
+    },
+    async farmVotes(week, owner, voter) {
+      const [farm, vote] = await Promise.all([
+        getDoc(doc(db, 'contests', week, 'farms', owner)),
+        voter ? getDoc(doc(db, 'contests', week, 'votes', `${owner}_${voter}`)) : Promise.resolve(null),
+      ])
+      return { votes: farm.data()?.votes ?? 0, voted: Boolean(vote?.exists()) }
+    },
+    async contestTop(week, size = 10) {
+      const snap = await getDocs(query(collection(db, 'contests', week, 'farms'), orderBy('votes', 'desc'), limit(size)))
+      return snap.docs.map((entry) => ({ uid: entry.id, pseudo: entry.data().pseudo, votes: entry.data().votes }))
+    },
     async joinLegends(uid, entry) {
       const ref = doc(db, 'legends', uid)
       if ((await getDoc(ref)).exists()) return

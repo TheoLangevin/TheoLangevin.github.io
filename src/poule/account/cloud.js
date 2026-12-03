@@ -68,6 +68,11 @@ export function createMemoryCloud() {
   const trades = new Map()
   const henGifts = new Map()
   const legends = new Map()
+  const contests = new Map()
+  const contest = (week) => {
+    if (!contests.has(week)) contests.set(week, { farms: new Map(), votes: new Set() })
+    return contests.get(week)
+  }
   let nextTeam = 1
   let nextDuel = 1
   const copy = (value) => structuredClone(value)
@@ -220,6 +225,26 @@ export function createMemoryCloud() {
     },
     async deleteTrade(id) {
       trades.delete(id)
+    },
+    async voteFarm(week, owner, voter, pseudo) {
+      const c = contest(week)
+      if (owner === voter) throw new Error('own-farm')
+      const id = `${owner}_${voter}`
+      const farm = c.farms.get(owner) ?? { votes: 0, pseudo }
+      if (c.votes.has(id)) return farm.votes
+      c.votes.add(id)
+      c.farms.set(owner, { votes: farm.votes + 1, last: voter, pseudo })
+      return farm.votes + 1
+    },
+    async farmVotes(week, owner, voter) {
+      const c = contest(week)
+      return { votes: c.farms.get(owner)?.votes ?? 0, voted: c.votes.has(`${owner}_${voter}`) }
+    },
+    async contestTop(week, size = 10) {
+      return [...contest(week).farms.entries()]
+        .map(([uid, f]) => ({ uid, pseudo: f.pseudo, votes: f.votes }))
+        .sort((a, b) => b.votes - a.votes)
+        .slice(0, size)
     },
     async joinLegends(uid, entry) {
       if (!legends.has(uid)) legends.set(uid, { ...copy(entry), at: Date.now() })

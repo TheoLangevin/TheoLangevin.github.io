@@ -92,3 +92,66 @@ describe('aménager la ferme', () => {
     expect(publicFarm(coopWith()).layout).toBe(undefined)
   })
 })
+
+describe('ferme vivante', () => {
+  test('bigger land with trophies and feathers', () => {
+    const trophies = Array.from({ length: 40 }, (_, i) => `t${i}`)
+    let coop = { ...coopWith(), trophies, feathers: 20 }
+    expect(farm.farmSize(coop)).toBe(10)
+    const grown = farm.growLand(coop, 20)
+    expect(farm.farmSize(grown)).toBe(12)
+    expect(farm.landFeathers(grown)).toBe(15)
+    expect(farm.growLand({ ...coop, trophies: [] }, 20)).toBe(null)
+    expect(farm.growLand(coop, 10)).toBe(null)
+    coop = farm.moveItem(grown, at(grown, 'nest'), 11, 11)
+    expect([at(coop, 'nest').x, at(coop, 'nest').y]).toEqual([11, 11])
+    expect(farm.validFarm(coop.farm)).toBe(true)
+  })
+
+  test('hens at work boost the buildings next to them, more in their trade', () => {
+    let coop = { ...coopWith({ buildings: { nest: 10, mill: 2 } }), hens: { grisette: 1, meuniere: 1 } }
+    coop = farm.moveItem(coop, at(coop, 'nest'), 8, 8)
+    coop = farm.moveItem(coop, at(coop, 'mill'), 6, 8)
+    coop = farm.postHen(coop, 'grisette', 8, 7, 3)
+    coop = farm.postHen(coop, 'meuniere', 6, 7, 3)
+    const boosts = farm.jobBoosts(coop)
+    expect(Math.abs(boosts.nest - 0.1) < 1e-9).toBe(true)
+    expect(farm.henTrade('meuniere', 'mill')).toBe(true)
+    expect(Math.abs(boosts.mill - 0.3) < 1e-9).toBe(true)
+    expect(validCoop(coop)).toBe(true)
+    expect(farm.postHen(coop, 'grisette', 9, 9, 1)).not.toBe(null)
+    expect(farm.postHen({ ...coop, hens: { ...coop.hens, cocotte: 1 } }, 'cocotte', 9, 9, 2)).toBe(null)
+    const off = farm.unpostHen(coop, 'grisette')
+    expect(farm.henPosts(off)).toEqual(['meuniere'])
+  })
+
+  test('seasonal decorations only in their months', () => {
+    const dec = Date.parse('2026-12-10T12:00:00Z')
+    const jun = Date.parse('2026-06-10T12:00:00Z')
+    expect(farm.seasonOn(dec)).toBe('xmas')
+    expect(farm.decoForSale('xmas-tree', dec)).toBe(true)
+    expect(farm.decoForSale('xmas-tree', jun)).toBe(false)
+    expect(farm.buyDeco(coopWith(), 'xmas-tree', 9, 9, jun)).toBe(null)
+    expect(farm.buyDeco(coopWith(), 'xmas-tree', 9, 9, dec)).not.toBe(null)
+    expect(farm.decoForSale('contest-1', dec)).toBe(false)
+  })
+
+  test('the fox: guard from decorations, what it takes', () => {
+    let coop = coopWith({ eggs: 1e9 })
+    expect(farm.foxGuard(coop)).toBe(0)
+    coop = farm.buyDeco(coop, 'lamp', 9, 9)
+    coop = farm.buyDeco(coop, 'fence', 9, 8)
+    expect(Math.abs(farm.foxGuard(coop) - 3 / 8) < 1e-9).toBe(true)
+    expect(farm.foxTake({ eggs: 1000 }, 1e6)).toBe(30)
+    expect(farm.foxTake({ eggs: 1e12 }, 10)).toBe(12000)
+  })
+
+  test('contest cups, once per week', () => {
+    const coop = coopWith()
+    const won = farm.claimContest(coop, '2026-11-30', 1)
+    expect(farm.contestWins(won)).toBe(1)
+    expect(farm.claimContest(won, '2026-11-30', 1)).toBe(null)
+    expect(validCoop(won)).toBe(true)
+    expect(publicFarm(won).wins).toBe(1)
+  })
+})

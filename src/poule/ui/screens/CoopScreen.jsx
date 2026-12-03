@@ -43,6 +43,7 @@ import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
 import HenSets, { HenDuos } from '../coop/HenSets.jsx'
 import BonusSheet from '../coop/BonusSheet.jsx'
 import FarmEditor from '../coop/FarmEditor.jsx'
+import ContestSheet from '../coop/ContestSheet.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -187,12 +188,15 @@ function Stage({ coop }) {
   const tap = useCoop((s) => s.tap)
   const golden = useCoop((s) => s.golden)
   const catchGolden = useCoop((s) => s.catchGolden)
+  const fox = useCoop((s) => s.fox)
+  const chaseFox = useCoop((s) => s.chaseFox)
   const tapShare = useCoop((s) => s.tapShare)
   const equipped = usePoule((s) => s.equipped)
   const [floaters, setFloaters] = useState([])
   const [squash, setSquash] = useState(0)
   const [bonus, setBonus] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [contestOpen, setContest] = useState(false)
   const stage = useRef(null)
   const now = Date.now()
   const frenzy = now < coop.frenzyUntil
@@ -223,7 +227,11 @@ function Stage({ coop }) {
       <button type="button" className="coop-edit-btn" onClick={() => setEditing(true)} aria-label="Aménager la ferme">
         🛠️ Aménager
       </button>
+      <button type="button" className="coop-edit-btn coop-edit-btn--contest" onClick={() => setContest(true)} aria-label="Concours de la plus belle ferme">
+        🏆
+      </button>
       {editing && <FarmEditor onClose={() => setEditing(false)} />}
+      {contestOpen && <ContestSheet onClose={() => setContest(false)} />}
       <div className="coop-count">
         <b>{eggs(coop.eggs)}</b> œufs
         <small>{pps > 0 ? `${eggs(pps)} par seconde` : 'Touche la poule pour pondre !'}</small>
@@ -266,6 +274,18 @@ function Stage({ coop }) {
           aria-label="Attraper l’œuf doré"
         >
           🥚
+        </button>
+      )}
+      {fox && (
+        <button
+          key={fox.id}
+          type="button"
+          className="coop-fox"
+          style={{ left: `${fox.x}%`, top: `${fox.y}%` }}
+          onPointerDown={chaseFox}
+          aria-label="Chasser le renard"
+        >
+          🦊
         </button>
       )}
     </section>

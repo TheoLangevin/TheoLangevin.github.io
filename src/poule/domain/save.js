@@ -14,7 +14,7 @@ import { validTalents } from './talents.js'
 import { bossScore, dayOf as coopDay, eventEggs, familyEventOf, monthEggs, monthOf, upgradeCoop, validCoop } from './coop.js'
 import { validAdvent } from './advent.js'
 import { isSeasonId, seasonId, weeklyStats } from './seasons.js'
-import { publicLayout } from './farm.js'
+import { contestWins, publicLayout } from './farm.js'
 
 /**
  * A save: everything that makes a player's progress, as one plain object that
@@ -254,7 +254,8 @@ export function publicFarm(coop) {
   for (const [id, n] of Object.entries(coop.buildings ?? {})) if (n > 0) b[id] = Math.floor(n)
   const farm = { b, hens: coop.equipped.slice(0, 6), hen: coop.skin?.hen ?? 'classic', decor: coop.skin?.decor ?? 'farm' }
   const layout = publicLayout(coop)
-  return layout ? { ...farm, layout } : farm
+  const wins = contestWins(coop)
+  return { ...farm, ...(layout ? { layout } : {}), ...(wins ? { wins } : {}) }
 }
 
 /** The player's line in this month's coop season, or null without a coop. */

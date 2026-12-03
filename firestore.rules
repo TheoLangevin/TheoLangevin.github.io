@@ -166,16 +166,19 @@ service cloud.firestore {
     // How the farm is laid out (moved buildings, decorations, paths).
     function validLayout(layout) {
       return layout == null || (layout is map
-        && layout.keys().hasOnly(['b', 'deco', 'paths'])
+        && layout.keys().hasOnly(['b', 'deco', 'paths', 'size', 'jobs'])
         && layout.b is map && layout.b.size() <= 30
         && layout.deco is list && layout.deco.size() <= 40
-        && (layout.paths == null || (layout.paths is list && layout.paths.size() <= 100)));
+        && layout.get('size', 10) in [10, 12, 14]
+        && layout.get('jobs', {}) is map && layout.get('jobs', {}).size() <= 6
+        && (layout.paths == null || (layout.paths is list && layout.paths.size() <= 196)));
     }
 
     // The farm others can visit: building counts, hens on the perch, decor.
     function validFarm(farm) {
       return farm == null || (farm is map
-        && farm.keys().hasOnly(['b', 'hens', 'hen', 'decor', 'layout'])
+        && farm.keys().hasOnly(['b', 'hens', 'hen', 'decor', 'layout', 'wins'])
+        && farm.get('wins', 0) is int && farm.get('wins', 0) >= 0 && farm.get('wins', 0) <= 600
         && validLayout(farm.get('layout', null))
         && farm.b is map && farm.b.size() <= 30
         && farm.hens is list && farm.hens.size() <= 6
@@ -339,6 +342,40 @@ service cloud.firestore {
     // the receiver accepts or declines, the giver may cancel while it is open.
     function familyOf(team) {
       return get(/databases/$(database)/documents/teams/$(team)).data.members;
+    }
+
+    // The weekly farm contest: one heart per player, farm and week. The tally
+    // goes up by one only with a new vote written in the same transaction.
+    match /contests/{week} {
+      match /votes/{id} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && week.size() == 10
+          && request.resource.data.keys().hasOnly(['owner', 'voter'])
+          && request.resource.data.voter == request.auth.uid
+          && request.resource.data.owner is string
+          && request.resource.data.owner != request.auth.uid
+          && id == request.resource.data.owner + '_' + request.auth.uid
+          && exists(/databases/$(database)/documents/leaderboard/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/contests/$(week)/farms/$(request.resource.data.owner)).data.last == request.auth.uid;
+      }
+
+      match /farms/{owner} {
+        allow read: if true;
+        allow create: if newHeart(week, owner) && request.resource.data.votes == 1;
+        allow update: if newHeart(week, owner) && request.resource.data.votes == resource.data.votes + 1;
+      }
+    }
+
+    function newHeart(week, owner) {
+      return signedIn()
+          && owner != request.auth.uid
+          && week.size() == 10
+          && request.resource.data.keys().hasOnly(['votes', 'last', 'pseudo'])
+          && request.resource.data.last == request.auth.uid
+          && request.resource.data.pseudo == get(/databases/$(database)/documents/leaderboard/$(owner)).data.pseudo
+          && !exists(/databases/$(database)/documents/contests/$(week)/votes/$(owner + '_' + request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/contests/$(week)/votes/$(owner + '_' + request.auth.uid));
     }
 
     match /legends/{uid} {

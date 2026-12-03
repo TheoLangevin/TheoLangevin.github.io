@@ -44,6 +44,7 @@ export default function PlayerSheet() {
     profile.coopEggs > 0 && `🥚 ${eggs(profile.coopEggs)} œufs`,
     profile.coopTrophies >= TROPHIES.length && '👑 Légende du Poulailler',
     profile.coopTrophies > 0 && `🏆 ${profile.coopTrophies} trophées`,
+    profile.coopFarm?.wins > 0 && `🏆 Plus belle ferme ×${profile.coopFarm.wins}`,
     profile.coopWorlds > 0 && `🌀 ${profile.coopWorlds} monde${profile.coopWorlds > 1 ? 's' : ''}`,
   ].filter(Boolean)
 
@@ -80,7 +81,7 @@ export default function PlayerSheet() {
           </button>
         )}
         {visit && profile.coopFarm && (
-          <FarmVisit pseudo={profile.pseudo ?? 'Joueur'} farm={profile.coopFarm} lifetime={profile.coopEggs ?? 0} onClose={() => setVisit(false)} />
+          <FarmVisit uid={player.uid} pseudo={profile.pseudo ?? 'Joueur'} farm={profile.coopFarm} lifetime={profile.coopEggs ?? 0} onClose={() => setVisit(false)} />
         )}
         <dl className="figures">
           {figures.map(([label, value]) => (

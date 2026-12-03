@@ -10,6 +10,7 @@ import SeasonIntro from './ui/events/SeasonIntro.jsx'
 import UpdateBanner from './ui/layout/UpdateBanner.jsx'
 import PatchNotes from './ui/layout/PatchNotes.jsx'
 import MissionsSheet from './ui/missions/MissionsSheet.jsx'
+import DailyWheel from './ui/events/DailyWheel.jsx'
 import EventLayer from './ui/events/EventLayer.jsx'
 import { useHaptics } from './ui/feedback/useHaptics.js'
 import { useKeyboard } from './ui/hooks/useKeyboard.js'
@@ -82,6 +83,7 @@ export default function PouleApp() {
       <SeasonIntro />
       <PatchNotes />
       <MissionsSheet />
+      <DailyWheel />
       <Inbox go={go} open={inbox} onClose={() => setInbox(false)} />
       <UpdateBanner />
     </div>

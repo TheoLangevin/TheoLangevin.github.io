@@ -350,3 +350,44 @@
   gap: 6px;
   font-size: 15px;
 }
+
+/* The wheel of the day */
+.daily-wheel__disc {
+  transition-timing-function: cubic-bezier(0.12, 0.7, 0.12, 1);
+}
+
+.daily-wheel.is-rare .daily-wheel__disc {
+  filter: drop-shadow(0 0 14px #ffd84a);
+}
+
+.daily-wheel__spark {
+  animation: twinkle 1.2s ease-in-out infinite alternate;
+}
+
+.daily-wheel__result {
+  display: grid;
+  gap: 2px;
+  min-height: 3em;
+}
+
+.daily-wheel__result b {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.daily-wheel__odds {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.daily-wheel__odds li {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--soft);
+}

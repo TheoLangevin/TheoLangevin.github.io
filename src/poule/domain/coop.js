@@ -602,6 +602,22 @@ export function equipHen(coop, id) {
 
 export const unequipHen = (coop, id) => ({ ...coop, equipped: coop.equipped.filter((hen) => hen !== id) })
 
+/** A farm prize of the wheel of the day (domain/wheel.js). Returns the coop and the eggs given. */
+export function wheelPrize(coop, prize, now) {
+  let next = coop
+  let eggs = 0
+  if (prize.eggsMinutes) {
+    eggs = Math.max(100, Math.floor(production(coop) * prize.eggsMinutes * 60))
+    next = gain(next, eggs)
+  }
+  if (prize.grain) next = { ...next, grain: next.grain + prize.grain }
+  if (prize.tickets) next = { ...next, tickets: next.tickets + prize.tickets }
+  if (prize.fragments) next = { ...next, fragments: next.fragments + prize.fragments }
+  if (prize.feathers) next = { ...next, feathers: next.feathers + prize.feathers }
+  if (prize.frenzy) next = { ...next, frenzyUntil: Math.max(next.frenzyUntil, now) + frenzySeconds(next) * 1000 }
+  return { coop: next, eggs }
+}
+
 /** The fox ran off with eggs (domain/farm.js foxTake). */
 export function foxRaid(coop) {
   const stolen = foxTake(coop, production(coop))

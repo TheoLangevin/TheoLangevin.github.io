@@ -65,6 +65,7 @@ const save = (extra = {}) => ({
   coop: null,
   omelettes: 0,
   advent: null,
+  wheel: null,
   ...extra,
 })
 

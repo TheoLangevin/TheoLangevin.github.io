@@ -303,6 +303,15 @@ export const useCoop = create((set, get) => {
       pushNotice({ kind: 'achievement', title: '🦊 Ouste ! Le renard détale', detail: `Il a laissé tomber ${eggLabel(result.found)} œufs` })
     },
 
+    /** Takes a farm prize of the wheel of the day; returns the eggs given. */
+    takeWheelPrize(prize) {
+      const coop = get().coop
+      if (!coop || !prize?.coop) return 0
+      const result = rules.wheelPrize(coop, prize, Date.now())
+      apply(result.coop, { sync: true })
+      return result.eggs
+    },
+
     /* ---------- The farm contest ---------- */
 
     contest: null,

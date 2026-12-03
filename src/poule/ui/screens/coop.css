@@ -2344,3 +2344,51 @@ button.boost-chip b {
   background: #f5e6ff;
   font-size: 20px;
 }
+
+/* The council keeps its own night-purple look, in light and dark themes alike. */
+.card.council {
+  background: linear-gradient(160deg, #1b1440, #3a2470);
+  color: #fff;
+  box-shadow: 0 4px 0 #0e0a26;
+}
+
+.council .sheet__h {
+  color: #ffd84a;
+}
+
+.council p,
+.council .muted {
+  color: #d9ccff;
+}
+
+.council__stats div {
+  background: #ffffff14;
+}
+
+.council__events button {
+  background: #ffffff1a;
+  color: #fff;
+  box-shadow: 0 3px 0 #0e0a26;
+}
+
+.council__events small {
+  color: #d9ccff;
+}
+
+.council__log {
+  color: #fff;
+}
+
+.council__farm {
+  background: #ffffff14;
+  color: #fff;
+}
+
+.council__farm small {
+  color: #ffd84a;
+}
+
+.council__bless {
+  background: #ffd84a33;
+  color: #fff;
+}

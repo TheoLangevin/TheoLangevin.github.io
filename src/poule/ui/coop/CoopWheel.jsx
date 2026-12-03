@@ -1,4 +1,4 @@
-import { COOP_PRIZES, coopOdds } from '../../domain/wheel.js'
+import { COOP_PRIZES, PITY, coopOdds } from '../../domain/wheel.js'
 import * as rules from '../../domain/coop.js'
 import { useCoop } from '../../state/useCoop.js'
 import { WheelDialog } from '../events/DailyWheel.jsx'
@@ -12,7 +12,7 @@ export default function CoopWheel({ onClose }) {
   return (
     <WheelDialog
       title="🎡 Roue du poulailler"
-      intro="Un tour gratuit par jour pour ta ferme : œufs, grains, tickets, décorations… et parfois une éclosion offerte ou des plumes d’or ✨."
+      intro={`Un tour gratuit par jour pour ta ferme. Un lot rare ✨ est garanti au moins tous les ${PITY} tours${coop.wheelDry ? ` (encore ${PITY - coop.wheelDry} au plus)` : ''}.`}
       slices={COOP_PRIZES}
       spun={rules.coopWheelSpun(coop, Date.now())}
       oddsList={coopOdds()}
@@ -21,13 +21,12 @@ export default function CoopWheel({ onClose }) {
         const got = spin()
         if (!got) return null
         const { prize } = got
-        const detail = prize.eggsMinutes || got.eggs
-          ? `${eggLabel(got.eggs)} œufs pour ta ferme`
-          : got.hatched
-            ? `${got.hatched.hen.icon} ${got.hatched.hen.label} est née !${got.hatched.twin ? ` Et une jumelle : ${got.hatched.twin.label} !` : ''}`
-            : got.deco
-              ? `${got.deco.icon} ${got.deco.label} dans ta remise (🛠️ Aménager)`
-              : 'Ajouté à ta ferme'
+        const parts = []
+        if (got.eggs) parts.push(`${eggLabel(got.eggs)} œufs`)
+        for (const born of got.hatched) parts.push(`${born.hen.icon} ${born.hen.label} est née${born.twin ? ` (+ ${born.twin.label})` : ''}`)
+        if (got.deco) parts.push(`${got.deco.icon} ${got.deco.label} dans ta remise`)
+        if (prize.feathers) parts.push(`🪶 +${prize.feathers}`)
+        const detail = parts.join(' · ') || 'Ajouté à ta ferme'
         return { prize, detail }
       }}
     />

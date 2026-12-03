@@ -63,19 +63,23 @@ export function validWheel(raw) {
  * and now and then a free hatch, fragments or golden feathers.
  */
 export const COOP_PRIZES = Object.freeze([
-  { id: 'eggs-10', icon: '🥚', label: '10 min de ponte', eggsMinutes: 10, weight: 200, color: '#fff3d6' },
-  { id: 'grain-50', icon: '🌾', label: '50 grains', grain: 50, weight: 160, color: '#d9f2a6' },
-  { id: 'eggs-30', icon: '🧺', label: '30 min de ponte', eggsMinutes: 30, weight: 120, color: '#ffe0a3' },
-  { id: 'ticket-1', icon: '🎟️', label: '1 ticket de couveuse', tickets: 1, weight: 100, color: '#ffc2d1' },
-  { id: 'deco', icon: '🌷', label: 'Une décoration', deco: true, weight: 90, color: '#c9a7ff' },
-  { id: 'fragments-3', icon: '🧩', label: '3 fragments', fragments: 3, weight: 80, color: '#9be7c4' },
-  { id: 'frenzy', icon: '⚡', label: 'Frénésie', frenzy: true, weight: 70, color: '#ff8a3d' },
-  { id: 'tickets-3', icon: '🎫', label: '3 tickets de couveuse', tickets: 3, weight: 40, color: '#ff9bb5' },
-  { id: 'eggs-120', icon: '🍀', label: '2 h de ponte', eggsMinutes: 120, rare: true, weight: 20, color: '#3fbf6f' },
-  { id: 'hatch', icon: '🐣', label: 'Éclosion offerte', hatch: true, rare: true, weight: 12, color: '#ffd84a' },
-  { id: 'fragments-15', icon: '💠', label: '15 fragments', fragments: 15, rare: true, weight: 6, color: '#5fd3c4' },
-  { id: 'feathers-2', icon: '🪶', label: '2 plumes d’or', feathers: 2, rare: true, weight: 2, color: '#ffe08a' },
+  { id: 'eggs-30', icon: '🥚', label: '30 min de ponte', eggsMinutes: 30, weight: 190, color: '#fff3d6' },
+  { id: 'grain-100', icon: '🌾', label: '100 grains', grain: 100, weight: 150, color: '#d9f2a6' },
+  { id: 'eggs-60', icon: '🧺', label: '1 h de ponte', eggsMinutes: 60, weight: 120, color: '#ffe0a3' },
+  { id: 'tickets-2', icon: '🎟️', label: '2 tickets de couveuse', tickets: 2, weight: 100, color: '#ffc2d1' },
+  { id: 'deco', icon: '🌷', label: 'Une belle décoration', deco: true, weight: 90, color: '#c9a7ff' },
+  { id: 'fragments-5', icon: '🧩', label: '5 fragments', fragments: 5, weight: 80, color: '#9be7c4' },
+  { id: 'frenzy', icon: '⚡', label: 'Méga frénésie (×2 durée)', frenzy: 2, weight: 70, color: '#ff8a3d' },
+  { id: 'tickets-5', icon: '🎫', label: '5 tickets de couveuse', tickets: 5, weight: 45, color: '#ff9bb5' },
+  { id: 'eggs-360', icon: '🍀', label: '6 h de ponte', eggsMinutes: 360, rare: true, weight: 25, color: '#3fbf6f' },
+  { id: 'hatch', icon: '🐣', label: 'Double éclosion offerte', hatch: 2, rare: true, weight: 15, color: '#ffd84a' },
+  { id: 'fragments-25', icon: '💠', label: '25 fragments', fragments: 25, rare: true, weight: 8, color: '#5fd3c4' },
+  { id: 'feathers-3', icon: '🪶', label: '3 plumes d’or', feathers: 3, rare: true, weight: 4, color: '#ffe08a' },
+  { id: 'jackpot', icon: '🌈', label: 'JACKPOT : 24 h de ponte + éclosion + plume', eggsMinutes: 1440, hatch: 1, feathers: 1, rare: true, jackpot: true, weight: 2, color: '#ff4d6d' },
 ])
+
+/** A rare prize is sure to come at least once every PITY spins. */
+export const PITY = 10
 
 /** Odds of the farm's wheel, in percent. */
 export function coopOdds() {
@@ -83,13 +87,14 @@ export function coopOdds() {
   return COOP_PRIZES.map((p) => ({ ...p, chance: (p.weight / total) * 100 }))
 }
 
-/** Draws a prize of the farm's wheel with `rng()` in [0, 1). */
-export function drawCoopPrize(rng) {
-  const total = COOP_PRIZES.reduce((sum, p) => sum + p.weight, 0)
+/** Draws a prize of the farm's wheel with `rng()` in [0, 1); `rareOnly` after PITY spins without one. */
+export function drawCoopPrize(rng, rareOnly = false) {
+  const pool = rareOnly ? COOP_PRIZES.filter((p) => p.rare) : COOP_PRIZES
+  const total = pool.reduce((sum, p) => sum + p.weight, 0)
   let pick = rng() * total
-  for (const p of COOP_PRIZES) {
+  for (const p of pool) {
     pick -= p.weight
     if (pick < 0) return p
   }
-  return COOP_PRIZES.at(-1)
+  return pool.at(-1)
 }

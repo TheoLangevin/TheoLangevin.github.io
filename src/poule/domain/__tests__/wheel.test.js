@@ -59,7 +59,18 @@ describe('roue du poulailler', async () => {
     expect(coopWheelSpun(first.coop, now + 86400000)).toBe(false)
     expect(validCoop(first.coop)).toBe(true)
     const rare = coopOdds().filter((p) => p.rare).reduce((a, p) => a + p.chance, 0)
-    expect(rare > 2 && rare < 6).toBe(true)
+    expect(rare > 4 && rare < 9).toBe(true)
+  })
+
+  test('a rare prize at least every 10 spins', () => {
+    let c = coop
+    let rares = 0
+    for (let d = 0; d < 30; d++) {
+      const got = spinCoopWheel(c, now + d * 86400000, () => 0)
+      if (got.prize.rare) rares++
+      c = got.coop
+    }
+    expect(rares).toBe(3)
   })
 
   test('every prize gives a valid farm', () => {
@@ -71,7 +82,7 @@ describe('roue du poulailler', async () => {
       const got = spinCoopWheel(coop, now, seq(r), [0.5, 0.5, 0.3])
       expect(got.prize.id).toBe(p.id)
       expect(validCoop(got.coop)).toBe(true)
-      if (p.hatch) expect(Object.keys(got.coop.hens).length).toBe(1)
+      if (p.hatch) expect(got.hatched.length).toBe(p.hatch)
       if (p.deco) expect(Object.values(got.coop.farm.decos).reduce((a, b) => a + b, 0)).toBe(1)
     }
   })

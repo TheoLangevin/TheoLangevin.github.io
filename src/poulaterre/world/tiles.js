@@ -1,4 +1,4 @@
-import { TILE } from './tileMap.js'
+import { TILE, tilesOf } from './tileMap.js'
 
 /**
  * The zone's ground and scenery, painted once into a canvas the size of the
@@ -40,6 +40,33 @@ const C = {
   metalLight: '#c7cdd3',
   rust: '#a5592e',
   lock: '#f4c430',
+  // Inside the Silo.
+  plank: '#8f5e34',
+  plankDark: '#6b4325',
+  plankLight: '#ab7745',
+  plankSeam: '#4e2f19',
+  wallTop: '#221c28',
+  wallFace: '#59606b',
+  wallFaceDark: '#3e444d',
+  wallFaceLight: '#7d8690',
+  burlap: '#c9a66b',
+  burlapDark: '#9c7a45',
+  burlapLight: '#e0c28a',
+  twine: '#6b4a2a',
+  mound: '#e2b84a',
+  moundDark: '#b98a26',
+  moundLight: '#f6dc7a',
+  crate: '#a8743f',
+  crateDark: '#6e4626',
+  crateLight: '#c99258',
+  flame: '#ffd34a',
+  flameHot: '#fff3b0',
+  glass: '#f6e7a8',
+  stone: '#9a948c',
+  stoneDark: '#6a645e',
+  stoneLight: '#c2bcb2',
+  daylight: '#bfe39a',
+  moon: '#a9b8d8',
 }
 
 /** Sprites for single-tile scenery: o outline, L light, l mid, D dark, T trunk; other keys per sprite. */
@@ -304,8 +331,8 @@ function corn(ctx, px, py, x, y, map) {
   if (!field(0, 1)) dot(ctx, C.cornShadow, px, py + TILE - 2, TILE, 2)
 }
 
-/** The Silo: a tall grey drum, a dome, rivets, rust, and a padlocked door at the bottom. */
-function silo(ctx, { x0, y0, x1, y1 }) {
+/** The Silo: a tall grey drum, a dome, rivets, rust, and a padlocked door at the bottom (over its door tile, if any). */
+function silo(ctx, { x0, y0, x1, y1 }, door) {
   const px = x0 * TILE
   const py = y0 * TILE
   const w = (x1 - x0 + 1) * TILE
@@ -326,7 +353,7 @@ function silo(ctx, { x0, y0, x1, y1 }) {
   }
   dot(ctx, C.roofLight, px + w / 2 - 3, py + 2, 6, 1)
   // Door, with a gold padlock.
-  const cx = px + w / 2
+  const cx = door ? (door.x + 0.5) * TILE : px + w / 2
   dot(ctx, C.metalDark, cx - 8, py + h - 18, 16, 18)
   dot(ctx, C.door, cx - 7, py + h - 17, 14, 17)
   dot(ctx, C.metalDark, cx - 7, py + h - 9, 14, 1)
@@ -334,8 +361,230 @@ function silo(ctx, { x0, y0, x1, y1 }) {
   dot(ctx, C.door, cx - 1, py + h - 10, 2, 1)
 }
 
-/** Paints the whole zone; `frame` (0 or 1) moves the glints on the water. */
+// ---- Inside the Silo ------------------------------------------------------------
+
+/** Floorboards running across, their joints staggered row by row. */
+function planks(ctx, px, py, x, y) {
+  dot(ctx, C.plank, px, py, TILE, TILE)
+  const rand = tileRandom(x, y, 11)
+  for (let j = 0; j < TILE; j += 4) {
+    dot(ctx, C.plankSeam, px, py + j, TILE, 1)
+    dot(ctx, C.plankLight, px, py + j + 1, TILE, 1)
+    const joint = px + ((x * 5 + (j / 4) * 7 + y * 3) % TILE)
+    dot(ctx, C.plankSeam, joint, py + j, 1, 4)
+    if (rand() < 0.35) dot(ctx, C.plankDark, px + 2 + Math.floor(rand() * 11), py + j + 2, 2, 1)
+  }
+}
+
+/** The Silo's wall: dark from above, corrugated metal where it faces the room below. */
+function siloWall(ctx, px, py, x, y, map) {
+  // Beyond the map counts as wall too.
+  const solid = (dx, dy) => 'WT'.includes(map.at(x + dx, y + dy))
+  dot(ctx, C.wallTop, px, py, TILE, TILE)
+  if (!solid(0, 1)) {
+    // A face: vertical ribs, a row of rivets, a dark foot.
+    dot(ctx, C.wallFace, px, py + 4, TILE, TILE - 4)
+    for (let k = 0; k < TILE; k += 4) {
+      dot(ctx, C.wallFaceLight, px + k, py + 4, 1, TILE - 6)
+      dot(ctx, C.wallFaceDark, px + k + 3, py + 4, 1, TILE - 6)
+    }
+    dot(ctx, C.wallFaceLight, px, py + 4, TILE, 1)
+    for (let k = 2; k < TILE; k += 5) dot(ctx, C.wallFaceDark, px + k, py + 7, 1, 1)
+    dot(ctx, C.wallFaceDark, px, py + TILE - 2, TILE, 2)
+    const rand = tileRandom(x, y, 12)
+    if (rand() < 0.4) dot(ctx, C.rust, px + 2 + Math.floor(rand() * 11), py + 9 + Math.floor(rand() * 3), 2, 2)
+  } else {
+    const rand = tileRandom(x, y, 13)
+    if (rand() < 0.3) dot(ctx, '#2c2534', px + Math.floor(rand() * 12), py + Math.floor(rand() * 12), 3, 1)
+  }
+  // A thin rim where the wall meets the floor on its sides.
+  if (!solid(-1, 0)) dot(ctx, C.wallFaceDark, px, py, 1, TILE)
+  if (!solid(1, 0)) dot(ctx, C.wallFaceDark, px + TILE - 1, py, 1, TILE)
+}
+
+function spilled(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  const rand = tileRandom(x, y, 14)
+  for (let k = 0; k < 9; k++) {
+    dot(ctx, rand() < 0.6 ? C.grain : C.moundDark, px + 1 + Math.floor(rand() * 14), py + 1 + Math.floor(rand() * 14), 2, 1)
+  }
+}
+
+/** A stack of grain sacks, tied with twine. */
+function sacks(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  const bag = (bx, by, w, h) => {
+    dot(ctx, C.burlapDark, bx, by, w, h)
+    dot(ctx, C.burlap, bx + 1, by + 1, w - 2, h - 2)
+    dot(ctx, C.burlapLight, bx + 1, by + 1, w - 2, 1)
+    dot(ctx, C.twine, bx + Math.floor(w / 2) - 1, by, 2, 2)
+    dot(ctx, C.burlapDark, bx + 2, by + h - 3, w - 4, 1)
+  }
+  bag(px + 1, py + 7, 8, 8)
+  bag(px + 8, py + 8, 7, 7)
+  bag(px + 4, py + 1, 8, 8)
+  const rand = tileRandom(x, y, 15)
+  if (rand() < 0.5) dot(ctx, C.roof, px + 6, py + 4, 3, 2)
+}
+
+/** A mound of grain; its edges curve in where the mound ends. */
+function mound(ctx, px, py, x, y, map) {
+  planks(ctx, px, py, x, y)
+  const heap = (dx, dy) => map.at(x + dx, y + dy) === 'H'
+  const top = heap(0, -1) ? 0 : 4
+  const left = heap(-1, 0) ? 0 : 2
+  const right = heap(1, 0) ? 0 : 2
+  const bottom = heap(0, 1) ? 0 : 1
+  dot(ctx, C.moundDark, px + left, py + top, TILE - left - right, TILE - top - bottom)
+  dot(ctx, C.mound, px + left + (left ? 1 : 0), py + top + (top ? 1 : 0), TILE - left - right - (left ? 1 : 0) - (right ? 1 : 0), TILE - top - bottom - (top ? 1 : 0) - 2)
+  if (!heap(0, -1)) dot(ctx, C.moundLight, px + left + 2, py + top + 1, TILE - left - right - 4, 1)
+  const rand = tileRandom(x, y, 16)
+  for (let k = 0; k < 7; k++) dot(ctx, rand() < 0.5 ? C.moundLight : C.moundDark, px + 3 + Math.floor(rand() * 10), py + top + 3 + Math.floor(rand() * 8), 1, 1)
+}
+
+function crate(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, C.crateDark, px + 1, py + 2, 14, 13)
+  dot(ctx, C.crate, px + 2, py + 3, 12, 11)
+  dot(ctx, C.crateLight, px + 2, py + 3, 12, 1)
+  for (let k = 0; k < 10; k++) {
+    dot(ctx, C.crateDark, px + 3 + k, py + 4 + k, 1, 1)
+    dot(ctx, C.crateDark, px + 12 - k, py + 4 + k, 1, 1)
+  }
+  dot(ctx, C.crateDark, px + 1, py + 8, 14, 1)
+}
+
+/** A lantern on a post; its flame flickers between the two frames. */
+function lantern(ctx, px, py, x, y, frame) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, 'rgba(255, 211, 74, 0.25)', px + 2, py + 2, 12, 12)
+  dot(ctx, C.woodDark, px + 7, py + 8, 2, 7)
+  dot(ctx, C.woodDark, px + 5, py + 14, 6, 1)
+  dot(ctx, C.metalDark, px + 4, py + 1, 8, 1)
+  dot(ctx, C.metalDark, px + 4, py + 2, 1, 6)
+  dot(ctx, C.metalDark, px + 11, py + 2, 1, 6)
+  dot(ctx, C.metalDark, px + 4, py + 8, 8, 1)
+  dot(ctx, C.glass, px + 5, py + 2, 6, 6)
+  dot(ctx, frame ? C.flameHot : C.flame, px + 7, py + 3 + frame, 2, 4 - frame)
+}
+
+/** The empty pedestal where the Grain Sacré used to lie, dusted with flour. */
+function pedestal(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, C.stoneDark, px + 2, py + 6, 12, 9)
+  dot(ctx, C.stone, px + 3, py + 6, 10, 8)
+  dot(ctx, C.stoneLight, px + 1, py + 4, 14, 3)
+  dot(ctx, C.roofDark, px + 5, py + 2, 6, 3)
+  dot(ctx, C.roof, px + 6, py + 2, 4, 2)
+  dot(ctx, '#f4f1ea', px + 3, py + 13, 4, 1)
+  dot(ctx, '#f4f1ea', px + 10, py + 12, 2, 1)
+}
+
+/** The plate a lever stands on (the handle is drawn live, world/render.js). */
+function leverPlate(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, 'rgba(0, 0, 0, 0.25)', px + 3, py + 12, 10, 3)
+}
+
+/** The groove a grille drops into (the bars are drawn live while it is down). */
+function groove(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, C.plankSeam, px, py + 12, TILE, 2)
+  dot(ctx, C.metalDark, px, py + 13, TILE, 1)
+}
+
+/** The doorway to the Champs: daylight on the threshold. */
+function doorway(ctx, px, py) {
+  dot(ctx, C.wallTop, px, py, TILE, TILE)
+  dot(ctx, C.daylight, px + 2, py, 12, TILE)
+  dot(ctx, '#e8f6c8', px + 4, py, 8, TILE - 4)
+  dot(ctx, C.metalDark, px + 1, py, 1, TILE)
+  dot(ctx, C.metalDark, px + 14, py, 1, TILE)
+}
+
+/** A ladder up: rungs climbing to a dark hatch. */
+function ladderUp(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, '#0c0a0e', px + 3, py, 10, 4)
+  dot(ctx, C.woodDark, px + 4, py, 2, TILE)
+  dot(ctx, C.woodDark, px + 10, py, 2, TILE)
+  for (let j = 2; j < TILE; j += 3) dot(ctx, C.woodLight, px + 5, py + j, 6, 1)
+}
+
+/** A ladder down: a trapdoor open on the dark, the ladder's top rungs. */
+function ladderDown(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  dot(ctx, C.woodDark, px + 1, py + 1, 14, 14)
+  dot(ctx, '#0c0a0e', px + 2, py + 2, 12, 12)
+  dot(ctx, C.wood, px + 4, py + 2, 2, 12)
+  dot(ctx, C.wood, px + 10, py + 2, 2, 12)
+  for (let j = 4; j < 14; j += 4) dot(ctx, C.woodLight, px + 5, py + j, 6, 1)
+}
+
+/** Moonlight falling through the dome on the floor. */
+function moonlit(ctx, px, py, x, y) {
+  planks(ctx, px, py, x, y)
+  ctx.globalAlpha = 0.35
+  dot(ctx, C.moon, px, py, TILE, TILE)
+  ctx.globalAlpha = 1
+}
+
+/** Paints a zone inside the Silo. */
+function paintInside(ctx, map, frame) {
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const px = x * TILE
+      const py = y * TILE
+      switch (map.at(x, y)) {
+        case 'W':
+          siloWall(ctx, px, py, x, y, map)
+          break
+        case ';':
+          spilled(ctx, px, py, x, y)
+          break
+        case 'B':
+          sacks(ctx, px, py, x, y)
+          break
+        case 'H':
+          mound(ctx, px, py, x, y, map)
+          break
+        case 'x':
+          crate(ctx, px, py, x, y)
+          break
+        case 'l':
+          lantern(ctx, px, py, x, y, frame)
+          break
+        case 'O':
+          pedestal(ctx, px, py, x, y)
+          break
+        case 'L':
+          leverPlate(ctx, px, py, x, y)
+          break
+        case '|':
+          groove(ctx, px, py, x, y)
+          break
+        case 'D':
+          doorway(ctx, px, py)
+          break
+        case 'U':
+          ladderUp(ctx, px, py, x, y)
+          break
+        case 'u':
+          ladderDown(ctx, px, py, x, y)
+          break
+        case 'Z':
+          moonlit(ctx, px, py, x, y)
+          break
+        default:
+          planks(ctx, px, py, x, y)
+      }
+    }
+  }
+}
+
+/** Paints the whole zone; `frame` (0 or 1) moves the glints on the water and the flames of the lanterns. */
 export function paintZone(ctx, map, frame = 0) {
+  if (map.zone.sol === 'plancher') return paintInside(ctx, map, frame)
   for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       const px = x * TILE
@@ -381,7 +630,7 @@ export function paintZone(ctx, map, frame = 0) {
     }
   }
   if (map.buildings.P) henhouse(ctx, map.buildings.P, map.spawn)
-  if (map.buildings.S) silo(ctx, map.buildings.S)
+  if (map.buildings.S) silo(ctx, map.buildings.S, tilesOf(map.zone, 'D')[0])
 }
 
 /** The zone painted into a new canvas of map size. */

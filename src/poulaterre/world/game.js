@@ -1,4 +1,4 @@
-import { readAdventure, skillById } from '../game/progress.js'
+import { SKILLS, readAdventure } from '../game/progress.js'
 import { CHAPTERS } from '../game/quests.js'
 import { createSaver } from '../game/saver.js'
 import { h } from '../ui/dom.js'
@@ -29,6 +29,18 @@ const LEVEL_WORDS = [
 const VICTORIES = {
   goupil: ['Goupil le Fourbe est vaincu !', 'Il s’enfuit en jurant qu’il reviendra. Il reviendra.'],
   corbak: ['Corbak le Noir est vaincu !', 'Il lâche une clé rouillée et s’envole en croassant des injures.'],
+  fouine: ['Dame Fouine est vaincue !', 'Elle lâche la moitié d’un grain doré et file dans un nuage de farine.'],
+}
+
+const AGGRO = {
+  goupil: 'Goupil le Fourbe t’a repérée ! Fuis ou combats !',
+  corbak: 'Corbak le Noir fond sur toi en croassant !',
+  fouine: 'Dame Fouine retrousse ses babines farineuses. En garde !',
+}
+
+const PLACES = {
+  coeur: 'Te voici au cœur du labyrinthe, face au Grand Épouvantail.',
+  sommet: 'Le sommet du Silo. La lune passe par la lucarne. Ça sent la farine… et la fouine.',
 }
 
 /**
@@ -49,7 +61,7 @@ export function createGame({ hen, onSave, onLeave }) {
       adventure: { ...adventure, zone: zone.id },
       canLeave: (char, current) => exitOpen(zone.id, char, current),
     })
-    const draw = createRenderer({ layers: [zoneLayer(map, 0), zoneLayer(map, 1)], plumage: hen.couleur })
+    const draw = createRenderer({ layers: [zoneLayer(map, 0), zoneLayer(map, 1)], plumage: hen.couleur, map })
     return { zone, map, sim, draw }
   }
 
@@ -165,7 +177,7 @@ export function createGame({ hen, onSave, onLeave }) {
         if (event.genre !== 'non') hud.hideHint()
         break
       case 'niveau': {
-        const unlocked = ['oeuf', 'ailes', 'cocorico'].map(skillById).find((s) => s.niveau === event.niveau)
+        const unlocked = SKILLS.find((s) => s.niveau === event.niveau)
         hud.announce(
           `Niveau ${event.niveau} !`,
           unlocked ? `Nouvelle compétence : ${unlocked.nom} !` : LEVEL_WORDS[event.niveau % LEVEL_WORDS.length],
@@ -177,8 +189,19 @@ export function createGame({ hen, onSave, onLeave }) {
         hud.showQuestDialog(event.qui)
         break
       case 'page':
-        hud.showPage(event.numero, event.texte)
+      case 'note':
+        hud.showReading(event.type, event.numero, event.texte)
         saver.save(world.sim.snapshot())
+        break
+      case 'levier':
+        hud.say(event.restants ? `Clac ! Encore ${event.restants} levier${event.restants > 1 ? 's' : ''} à tirer.` : 'Clac !')
+        saver.save(world.sim.snapshot())
+        break
+      case 'grilles':
+        hud.announce('Une grille se lève !', 'Dans un long grincement, le chemin de l’échelle s’ouvre.')
+        break
+      case 'rage':
+        if (event.kind === 'fouine') hud.say('Dame Fouine entre dans une rage farineuse ! Elle frappe plus vite.')
         break
       case 'quete-prete':
         hud.say('Quête accomplie ! Va chercher ta récompense.')
@@ -199,20 +222,21 @@ export function createGame({ hen, onSave, onLeave }) {
         hud.announce('Tu t’évanouis…', 'Dans un nuage de plumes. Réveil un peu plus loin.')
         break
       case 'aggro':
-        if (event.kind === 'goupil') hud.say('Goupil le Fourbe t’a repérée ! Fuis ou combats !')
-        if (event.kind === 'corbak') hud.say('Corbak le Noir fond sur toi en croassant !')
+        if (AGGRO[event.kind]) hud.say(AGGRO[event.kind])
         break
       case 'plume':
         if (event.trouvees === 6) hud.announce('Toutes les plumes dorées !', 'Le Grand Coq Céleste serait fier.')
         saver.save(world.sim.snapshot())
         break
       case 'lieu':
-        if (event.id === 'coeur') hud.say('Te voici au cœur du labyrinthe, face au Grand Épouvantail.')
+        if (PLACES[event.id]) hud.say(PLACES[event.id])
         break
       case 'batiment': {
+        // A building with a door says why the door is shut, if it is.
         const building = Object.values(world.zone.buildings ?? {}).find((b) => b.id === event.id)
-        const after = world.sim.state.adventure.titre === 'Briseuse de Corbeaux'
-        if (building) hud.say(after && building.texteApres ? building.texteApres : building.texte)
+        if (!building) break
+        const door = building.porte ? exitOpen(world.zone.id, building.porte, world.sim.state.adventure) : { ok: true }
+        hud.say(door.ok ? building.texte : door.raison)
         break
       }
       case 'sortie-fermee':

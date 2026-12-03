@@ -36,6 +36,28 @@ export const LEGEND = Object.freeze({
   // Ways to other zones.
   '<': { name: 'sortie', walk: true },
   '>': { name: 'sortie', walk: true },
+  // Chapter III: inside the Silo.
+  W: { name: 'mur du Silo', walk: false },
+  ';': { name: 'grain renversé', walk: true },
+  B: { name: 'sacs de grain', walk: false },
+  H: { name: 'tas de grain', walk: false },
+  x: { name: 'caisse', walk: false },
+  l: { name: 'lanterne', walk: false },
+  O: { name: 'socle du Grain Sacré', walk: false },
+  L: { name: 'levier', walk: false },
+  '|': { name: 'grille', walk: true }, // shut while its floor's levers are not all pulled (see map.closed)
+  D: { name: 'porte du Silo', walk: true },
+  U: { name: 'échelle', walk: true },
+  u: { name: 'échelle', walk: true },
+  a: { name: 'point d’arrivée', walk: true },
+  n: { name: 'note du Fermier', walk: true },
+  y: { name: 'trou de souris', walk: true },
+  w: { name: 'perchoir de chauve-souris', walk: true },
+  J: { name: 'repaire de belette', walk: true },
+  F: { name: 'repaire de Dame Fouine', walk: true },
+  Z: { name: 'sommet du Silo', walk: true },
+  Q: { name: 'Pépin', walk: false },
+  N: { name: 'Gaston', walk: false },
 })
 
 /** Every tile holding `char`, as [{ x, y }], in reading order. */
@@ -65,17 +87,19 @@ function boxOf(rows, char) {
 
 /**
  * A zone's map, read from its rows (see basseCour.js). Coordinates are tile
- * columns (x) and rows (y); outside the map counts as a wall.
+ * columns (x) and rows (y); outside the map counts as a wall. `closed` holds
+ * the tiles shut for now ("x,y": a grille down), which nobody walks through.
  */
 export function createTileMap(zone) {
   const rows = zone.rows
   const width = rows[0].length
   const height = rows.length
   const at = (x, y) => (x >= 0 && y >= 0 && x < width && y < height ? rows[y][x] : 'T')
-  const walkable = (x, y) => Boolean(LEGEND[at(x, y)]?.walk)
+  const closed = new Set()
+  const walkable = (x, y) => Boolean(LEGEND[at(x, y)]?.walk) && !closed.has(`${x},${y}`)
   const spawn = tilesOf(zone, 's')[0] ?? null
   const buildings = Object.fromEntries(
     ['P', 'S'].map((char) => [char, boxOf(rows, char)]).filter(([, box]) => box),
   )
-  return { zone, width, height, at, walkable, spawn, buildings, building: buildings.P ?? null }
+  return { zone, width, height, at, walkable, closed, spawn, buildings, building: buildings.P ?? null }
 }

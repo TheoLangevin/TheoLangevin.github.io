@@ -7,6 +7,22 @@ import { createGame } from '../world/game.js'
 import { h } from './dom.js'
 import { createHenView } from './henView.js'
 
+/** What the hen screen says about where the hen stands, and its button. */
+const WHERE = {
+  'basse-cour': {
+    lore: 'La Basse-cour t’attend. Les renardeaux aussi. Et Goupil le Fourbe, au sud-est, qui ne promet rien.',
+    bouton: 'Entrer dans la Basse-cour',
+  },
+  champs: {
+    lore: 'Les Champs de Maïs t’attendent. Mémé Pintade aussi, et ses rhumatismes. Et les corbeaux, qui ne t’aiment pas.',
+    bouton: 'Retourner dans les Champs',
+  },
+  silo: {
+    lore: 'Le Silo t’attend : ses souris grises, ses ténèbres, et Dame Fouine tout en haut. Pépin compte sur toi. Il compte sur tout le monde, c’est son métier.',
+    bouton: 'Retourner dans le Silo',
+  },
+}
+
 /**
  * The screens, one at a time in `root`:
  *   loading → signed out → (closed | hen creation | the player's hen ⇄ edit | the Basse-cour)
@@ -118,7 +134,8 @@ export function createApp(root, backend) {
     const plumage = plumageById(hen.couleur)
     const adventure = readAdventure(hen.aventure)
     const title = adventure.titre
-    const inFields = adventure.zone === 'champs'
+    const place = adventure.zone.startsWith('silo') ? 'silo' : adventure.zone
+    const words = WHERE[place] ?? WHERE['basse-cour']
     show(
       screen(
         stage(henView(hen.couleur, { scale: 10 })),
@@ -133,14 +150,12 @@ export function createApp(root, backend) {
           h(
             'p',
             { class: 'lore' },
-            inFields
-              ? 'Les Champs de Maïs t’attendent. Mémé Pintade aussi, et ses rhumatismes. Et les corbeaux, qui ne t’aiment pas.'
-              : 'La Basse-cour t’attend. Les renardeaux aussi. Et Goupil le Fourbe, au sud-est, qui ne promet rien.',
+            words.lore,
           ),
           h(
             'button',
             { class: 'btn btn-main', type: 'button', onclick: showWorld },
-            inFields ? 'Retourner dans les Champs' : 'Entrer dans la Basse-cour',
+            words.bouton,
           ),
           h('button', { class: 'btn', type: 'button', onclick: () => showForm(hen) }, 'Changer de nom ou de plumage'),
           h('button', { class: 'btn btn-link', type: 'button', onclick: () => backend.signOut() }, 'Se déconnecter'),

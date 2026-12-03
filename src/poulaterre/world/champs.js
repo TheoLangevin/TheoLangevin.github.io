@@ -5,6 +5,7 @@
  *   M  Mémé Pintade          j  corn pile                 r  field rat
  *   c  crow                  K  Corbak le Noir            p  a page of the grimoire
  *   X  the heart of the maze (a place)                    <  the way back to the Basse-cour
+ *   D  the door of the Silo (chapter III)                 e  where hens arrive from the Silo
  * The maze in the north was generated once (seeded) and pasted here.
  */
 export const CHAMPS = Object.freeze({
@@ -17,14 +18,14 @@ export const CHAMPS = Object.freeze({
   finds: { p: { type: 'page', prefix: 'g' } },
   places: { X: 'coeur' },
   buildings: {
-    S: {
-      id: 'silo',
-      texte: 'Le Silo. Sa porte est fermée par une énorme serrure rouillée. On dit que Corbak le Noir en garde la clé.',
-      texteApres: 'Le Silo. La clé est à toi, mais la serrure grince et résiste : il faudra de l’huile. Chapitre III, bientôt.',
-    },
+    // Tapping the Silo says why its door is shut (zones.js), or this once it opens.
+    S: { id: 'silo', porte: 'D', texte: 'Le Silo. La porte huilée s’ouvre sans un bruit. Ça sent la farine… et la fouine.' },
   },
-  exits: { '<': { vers: 'basse-cour', panneau: '← Basse-cour' } },
-  arrivals: { 'basse-cour': 's' },
+  exits: {
+    '<': { vers: 'basse-cour', panneau: '← Basse-cour' },
+    D: { vers: 'silo-1', panneau: 'Silo' },
+  },
+  arrivals: { 'basse-cour': 's', 'silo-1': 'e' },
   rows: Object.freeze([
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
@@ -40,8 +41,8 @@ export const CHAMPS = Object.freeze({
     'TT..M.........j....C...........C.SSSS.TT',
     'TT.......CCCCCCCCC.CCCCC.CCCCCCC.SSSS.TT',
     'TT.......CCCCCCCCC......:,.......SSSS.TT',
-    'T<::.....,............,.:......,.SSSS.TT',
-    'T<:s:::::::::::::::::::::::::::::::::.TT',
+    'T<::.....,............,.:......,.SSDS.TT',
+    'T<:s:::::::::::::::::::::::::::::::e:.TT',
     'TT....................................TT',
     'TT..............r.....................TT',
     'TT.....CCCCCCCCC.....j......CCC..T....TT',

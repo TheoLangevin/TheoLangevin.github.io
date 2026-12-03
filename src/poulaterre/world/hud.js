@@ -150,7 +150,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
 
     if (adventure.etat === 'a-prendre') {
       if (qui !== giverOf(q)) {
-        const words = `${giver.nom} t’attend : touche-${giverOf(q) === 'pintade' ? 'la' : 'le'} pour lui parler.`
+        const words = `${giver.nom} t’attend : touche-${giver.genre === 'f' ? 'la' : 'le'} pour lui parler.`
         return openDialog(person ? person.titre : q.titre, [person ? person.repos : null, words], [close])
       }
       return openDialog(
@@ -200,9 +200,13 @@ export function createHud({ getSim, finePointer, onLeave }) {
     )
   }
 
-  /** A page of the grimoire, just found. */
-  function showPage(numero, texte) {
-    openDialog(`Grimoire du Grain Sacré · page ${numero}`, [`« ${texte} »`], [['Refermer le grimoire', closeDialog, true]])
+  /** A page of the grimoire, or a note of the Fermier, just found. */
+  function showReading(kind, numero, texte) {
+    const [title, button] =
+      kind === 'note'
+        ? [`Carnet du Fermier · note ${numero}`, 'Refermer le carnet']
+        : [`Grimoire du Grain Sacré · page ${numero}`, 'Refermer le grimoire']
+    openDialog(title, [`« ${texte} »`], [[button, closeDialog, true]])
   }
 
   function update() {
@@ -252,7 +256,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
     say,
     announce,
     showQuestDialog,
-    showPage,
+    showReading,
     closeDialog,
     /** True while a dialogue is open: the world waits for the player to read. */
     isReading: () => !dialog.hidden,

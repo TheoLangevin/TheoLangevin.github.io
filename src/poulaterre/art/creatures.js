@@ -263,3 +263,179 @@ export const PAGE = sprite([
   '.pppppp.',
 ])
 export const PAGE_PALETTE = Object.freeze({ p: '#8a6a3a', P: '#f6e7c1', l: '#8a7a5a', R: '#c0392b' })
+
+// ---- Chapter III: Le Silo ------------------------------------------------------
+
+const MOUSE_BODY = [
+  '.....kk.....',
+  '....kppk....',
+  '..kkkggggk..',
+  '.kgggggggek.',
+  'kgGggggggggn',
+  '.kgGgggggkk.',
+]
+
+/** A grey mouse of Dame Fouine's guard, and mid-scurry. */
+export const MOUSE = sprite([...MOUSE_BODY, 'tt.kgk.kgk..', '..t.k...k...'])
+export const MOUSE_STEP = sprite([...MOUSE_BODY, 'tt.kgkkgk...', '..t..k.k....'])
+
+export const MOUSE_PALETTE = Object.freeze({
+  k: '#2e2a30',
+  p: '#f0a8b8',
+  g: '#9a98a2',
+  G: '#c4c2cc',
+  e: '#140f0f',
+  n: '#f0a8b8',
+  t: '#e8a0b0',
+})
+
+/** A bat of the dark floor, wings out and wings up. */
+export const BAT = sprite([
+  '.....o....o.....',
+  '.....oo..oo.....',
+  'o....obbbbo....o',
+  'oo..obebbebo..oo',
+  'owo.obbbbbbo.owo',
+  'owwoobbffbboowwo',
+  '.owwwobbbbowwwo.',
+  '..owwwoooowwwo..',
+  '...ooo....ooo...',
+])
+export const BAT_FLAP = sprite([
+  'oo...o....o...oo',
+  'owo..oo..oo..owo',
+  'owwo.obbbbo.owwo',
+  '.owwobebbebowwo.',
+  '..owobbbbbbowo..',
+  '...oobbffbboo...',
+  '.....obbbbo.....',
+  '......oooo......',
+  '................',
+])
+
+export const BAT_PALETTE = Object.freeze({ o: '#120c16', b: '#4a3a52', w: '#6e5a78', e: '#ff4a4a', f: '#f6efe4' })
+
+const WEASEL_HEAD = ['...............kk...', '..............kbbk..']
+const WEASEL_BODY = [
+  '.............kbbbbkk',
+  '.kkk.........kbebbwn',
+  'kbbbk.kkkkkkkkbbbww.',
+  '.kbbbkbbbbbbbbbbbwk.',
+  '..kkbbbbbbbbbbbbwwk.',
+  '....kbwwwwwwwwwwwk..',
+]
+const WEASEL_LEGS = ['....kbk.......kbk...', '....kk........kk....']
+const WEASEL_STRIDE = ['.....kbk.....kbk....', '.....kk......kk.....']
+
+/** A weasel of the top floor, long and quick, standing and mid-stride. */
+export const WEASEL = sprite([...WEASEL_HEAD, ...WEASEL_BODY, ...WEASEL_LEGS])
+export const WEASEL_RUN = sprite([...WEASEL_HEAD, ...WEASEL_BODY, ...WEASEL_STRIDE])
+
+export const WEASEL_PALETTE = Object.freeze({ k: '#2a1810', b: '#8a5a2e', w: '#f0e2c0', e: '#140f0f', n: '#2a1810' })
+
+/** Dame Fouine la Meunière: a darker weasel in a miller's cap and a floury apron. */
+const MILLER_CAP = ['..............cccc..', '.............cccccc.']
+export const FOUINE = sprite([...MILLER_CAP, ...WEASEL_BODY, ...WEASEL_LEGS])
+export const FOUINE_RUN = sprite([...MILLER_CAP, ...WEASEL_BODY, ...WEASEL_STRIDE])
+
+export const FOUINE_PALETTE = Object.freeze({
+  k: '#1c0f08',
+  b: '#5e3a22',
+  w: '#fbf6ea',
+  e: '#ffcf3b',
+  n: '#1c0f08',
+  c: '#ffffff',
+})
+
+/** Pépin, a mouse who used to keep Dame Fouine's books: glasses and a green waistcoat. */
+export const PEPIN = sprite([
+  '.kk...kk....',
+  'kppk.kppk...',
+  'kppkkkppkk..',
+  '.kgggggggk..',
+  '.kgqeqqeqgnk',
+  '..kgggggggk.',
+  '...kwwwwk...',
+  '..kbbbbbbk..',
+  '.kgbbwwbbgk.',
+  '.kgbbbbbbgk.',
+  '..kbbbbbbk..',
+  '...kgkkgk...',
+  't..kk..kk...',
+  '.tt.........',
+])
+
+export const PEPIN_PALETTE = Object.freeze({
+  k: '#2e2a30',
+  p: '#f0a8b8',
+  g: '#a8a6b0',
+  q: '#e0b04a',
+  e: '#140f0f',
+  n: '#f0a8b8',
+  w: '#f4f1ea',
+  b: '#3f7a4a',
+  t: '#e8a0b0',
+})
+
+/** Gaston, the glowworm: the only light of the dark floor. */
+export const GASTON = sprite([
+  '.........kk.',
+  '........khhk',
+  '........khek',
+  '.kkkkkkkkhk.',
+  'kyyykssssssk',
+  'kyYyksksksk.',
+  '.kkk.k.k.k..',
+])
+
+export const GASTON_PALETTE = Object.freeze({
+  k: '#1e2a14',
+  h: '#7a8a44',
+  e: '#140f0f',
+  s: '#4a5a2a',
+  y: '#d8f04a',
+  Y: '#ffffb0',
+})
+
+/** A page of the Fermier's notebook: blue lines and a doodle of a grain. */
+export const NOTE = sprite([
+  'pppppp..',
+  'pWWWWWp.',
+  'pWbbbWWp',
+  'pWWWWWWp',
+  'pWbbbbWp',
+  'pWWWWWWp',
+  'pWbbWyWp',
+  'pWWWyyWp',
+  'pppppppp',
+])
+export const NOTE_PALETTE = Object.freeze({ p: '#6a5a4a', W: '#fbf6e6', b: '#6a8ac0', y: '#e0b020' })
+
+/** A lever on its iron plate, handle tilted left (pulled: drawn mirrored). */
+export const LEVER = sprite([
+  '.rr.......',
+  '.rrk......',
+  '...k......',
+  '....k.....',
+  '....k.....',
+  '.....k....',
+  '.....k....',
+  '..mmmmmm..',
+  '.mMMMMMMm.',
+  '.mMllMMMm.',
+  '.mmmmmmmm.',
+])
+export const LEVER_PALETTE = Object.freeze({ r: '#d63031', k: '#3a3a44', m: '#2a2a30', M: '#6d737c', l: '#e8473a' })
+export const LEVER_DONE_PALETTE = Object.freeze({ ...LEVER_PALETTE, r: '#5cbf4a', l: '#7ee081' })
+
+/** A grille down: iron bars with spikes, a little taller than its tile. */
+export const GRILLE = sprite([
+  'oooooooooooooooo',
+  'oMMMMMMMMMMMMMMo',
+  'oooooooooooooooo',
+  ...Array.from({ length: 14 }, () => '.oMo..oMo..oMo..'),
+  '.oMo..oMo..oMo..',
+  '.oMo..oMo..oMo..',
+  '..o....o....o...',
+])
+export const GRILLE_PALETTE = Object.freeze({ o: '#1e1e24', M: '#7d8690' })

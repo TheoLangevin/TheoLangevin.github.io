@@ -1,4 +1,7 @@
 import {
+  BAT,
+  BAT_FLAP,
+  BAT_PALETTE,
   CORBAK,
   CORBAK_FLAP,
   CORBAK_PALETTE,
@@ -14,11 +17,28 @@ import {
   FOX,
   FOX_PALETTE,
   FOX_STRIDE,
+  FOUINE,
+  FOUINE_PALETTE,
+  FOUINE_RUN,
+  GASTON,
+  GASTON_PALETTE,
   GOUPIL_PALETTE,
   GRAIN_PALETTE,
   GRAIN_PILE,
+  GRILLE,
+  GRILLE_PALETTE,
+  LEVER,
+  LEVER_DONE_PALETTE,
+  LEVER_PALETTE,
+  MOUSE,
+  MOUSE_PALETTE,
+  MOUSE_STEP,
+  NOTE,
+  NOTE_PALETTE,
   PAGE,
   PAGE_PALETTE,
+  PEPIN,
+  PEPIN_PALETTE,
   PINTADE,
   PINTADE_PALETTE,
   RAT,
@@ -28,19 +48,23 @@ import {
   ROOSTER_PALETTE,
   SCARECROW,
   SCARECROW_PALETTE,
+  WEASEL,
+  WEASEL_PALETTE,
+  WEASEL_RUN,
   flashPalette,
 } from '../art/creatures.js'
 import { HEN, HEN_STRIDE, henPalette } from '../art/hen.js'
 import { spriteImage } from '../art/spriteCache.js'
 import { currentQuest } from '../game/progress.js'
 import { PEOPLE, giverOf, receiverOf } from '../game/quests.js'
-import { TILE } from './tileMap.js'
+import { TILE, tilesOf } from './tileMap.js'
 
 /**
  * Draws the simulation (world/sim.js) on the canvas, at a whole-number
  * `scale` (device pixels per sprite pixel). Things stand back to front so the
- * lower one is in front; names, health bars, signs and floating numbers come
- * last, on top of everything.
+ * lower one is in front; in a dark zone, a veil of night with holes of light
+ * (the hen, lanterns, Gaston) comes next; names, health bars, signs and
+ * floating numbers come last, on top of everything.
  */
 
 const INK = '#3a2420'
@@ -61,15 +85,29 @@ const CREATURE_ART = {
   rat: [RAT, RAT_STEP, RAT_PALETTE],
   corbeau: [CROW, CROW_FLAP, CROW_PALETTE],
   corbak: [CORBAK, CORBAK_FLAP, CORBAK_PALETTE],
+  souris: [MOUSE, MOUSE_STEP, MOUSE_PALETTE],
+  'chauve-souris': [BAT, BAT_FLAP, BAT_PALETTE],
+  belette: [WEASEL, WEASEL_RUN, WEASEL_PALETTE],
+  fouine: [FOUINE, FOUINE_RUN, FOUINE_PALETTE],
 }
 const PEOPLE_ART = {
   archibald: [ROOSTER, ROOSTER_PALETTE],
   pintade: [PINTADE, PINTADE_PALETTE],
   epouvantail: [SCARECROW, SCARECROW_PALETTE],
+  pepin: [PEPIN, PEPIN_PALETTE],
+  gaston: [GASTON, GASTON_PALETTE],
 }
+
+/** How far light reaches in a dark zone, in tiles. */
+const LIGHT = { hen: 3.4, lanterne: 2.4, gaston: 2.2, explosion: 2.2 }
+const NIGHT = 'rgba(6, 4, 12, 0.95)'
 const PILE_ART = { graines: [GRAIN_PILE, GRAIN_PALETTE], mais: [CORN_PILE, CORN_PALETTE] }
 
-export function createRenderer({ layers, plumage }) {
+export function createRenderer({ layers, plumage, map }) {
+  const zone = map.zone
+  const background = zone.fond ?? BEYOND
+  const lanterns = tilesOf(zone, 'l').map((t) => ({ x: t.x + 0.5, y: t.y + 0.5 }))
+  const veil = zone.sombre ? document.createElement('canvas') : null
   const henFrames = [spriteImage(HEN, henPalette(plumage)), spriteImage(HEN_STRIDE, henPalette(plumage))]
   const creatureFrames = Object.fromEntries(
     Object.entries(CREATURE_ART).map(([key, [a, b, palette]]) => [
@@ -88,7 +126,11 @@ export function createRenderer({ layers, plumage }) {
   )
   const feather = spriteImage(FEATHER, FEATHER_PALETTE)
   const page = spriteImage(PAGE, PAGE_PALETTE)
+  const note = spriteImage(NOTE, NOTE_PALETTE)
+  const findImages = { plume: feather, page, note }
   const egg = spriteImage(EGG_SPRITE, EGG_PALETTE)
+  const lever = [spriteImage(LEVER, LEVER_PALETTE), spriteImage(LEVER, LEVER_DONE_PALETTE)]
+  const grille = spriteImage(GRILLE, GRILLE_PALETTE)
 
   return function draw(ctx, view, scene) {
     const { scale, ratio, offset } = view
@@ -149,7 +191,7 @@ export function createRenderer({ layers, plumage }) {
     }
 
     // Ground.
-    ctx.fillStyle = BEYOND
+    ctx.fillStyle = background
     ctx.fillRect(0, 0, view.width, view.height)
     const layer = layers[Math.floor(clock / 0.7) % 2]
     const sx = Math.max(0, Math.floor(offset.x / scale))
@@ -172,7 +214,7 @@ export function createRenderer({ layers, plumage }) {
         draw: () => {
           const lift = 2 + (Math.floor(clock * 2 + f.x) % 2)
           shadow(f.x, f.y + 0.2, 4)
-          const { x, top } = stand(f.type === 'page' ? page : feather, f.x, f.y + 0.2, { lift })
+          const { x, top } = stand(findImages[f.type], f.x, f.y + 0.2, { lift })
           if (Math.floor(clock * 3 + f.y) % 3 === 0) {
             ctx.fillStyle = '#fffbe0'
             ctx.fillRect(x + 3 * scale, top - scale, scale, scale)
@@ -190,11 +232,26 @@ export function createRenderer({ layers, plumage }) {
       if (state.adventure.etat === 'a-rendre' && receiverOf(quest) === id) return '?'
       return null
     }
+    for (const l of state.levers) {
+      things.push({ y: l.y, draw: () => stand(lever[l.pulled ? 1 : 0], l.x, l.y + 0.35, { facing: l.pulled ? -1 : 1 }) })
+    }
+    if (!state.grillesOpen) {
+      for (const g of state.grilles) things.push({ y: g.y + 0.3, draw: () => stand(grille, g.x, g.y + 0.5) })
+    }
+
     for (const person of state.people) {
       things.push({
         y: person.y,
         draw: () => {
           const still = person.id === 'epouvantail'
+          if (person.id === 'gaston') {
+            // A soft halo, pulsing.
+            const c = at(person.x, person.y)
+            ctx.globalAlpha = 0.25 + 0.1 * Math.sin(clock * 3)
+            ctx.fillStyle = '#d8f04a'
+            ctx.fillRect(c.x - 8 * scale, c.y - 6 * scale, 16 * scale, 10 * scale)
+            ctx.globalAlpha = 1
+          }
           shadow(person.x, person.y + 0.3, 10)
           const facing = still ? 1 : state.hen.walker.state.x < person.x ? -1 : 1
           const lift = still ? 0 : Math.floor(clock / 0.8) % 2
@@ -212,7 +269,7 @@ export function createRenderer({ layers, plumage }) {
         draw: () => {
           const w = creature.walker.state
           const frames = creatureFrames[creature.spec.sprite]
-          const flying = creature.spec.sprite === 'corbeau' || creature.spec.sprite === 'corbak'
+          const flying = Boolean(creature.spec.vole)
           const stepping = w.moving && Math.floor(w.distance * 4) % 2 === 1
           const flapping = flying && (w.moving || creature.mode === 'chasse') && Math.floor(clock * 6) % 2 === 1
           const set = time - creature.hurtAt < 0.12 ? frames.flash : frames.normal
@@ -257,6 +314,23 @@ export function createRenderer({ layers, plumage }) {
     for (const b of state.blasts) {
       const t = (time - b.at) / 0.5
       const c = at(b.x, b.y)
+      if (b.kind === 'tornade') {
+        // Feathers whirling out from the hen.
+        ctx.globalAlpha = 1 - t
+        for (let k = 0; k < 14; k++) {
+          const angle = (k / 14) * Math.PI * 2 + t * 5
+          const radius = (6 + t * 26) * scale
+          ctx.fillStyle = k % 3 ? '#fff6dc' : '#f4c430'
+          ctx.fillRect(
+            Math.round(c.x + Math.cos(angle) * radius - scale),
+            Math.round(c.y - 4 * scale + Math.sin(angle) * radius * 0.6 - scale),
+            3 * scale,
+            2 * scale,
+          )
+        }
+        ctx.globalAlpha = 1
+        continue
+      }
       const radius = (4 + t * 22) * scale
       ctx.globalAlpha = 1 - t
       ctx.fillStyle = t < 0.4 ? '#fff3b0' : '#f08a24'
@@ -272,13 +346,58 @@ export function createRenderer({ layers, plumage }) {
       ctx.globalAlpha = 1
     }
 
+    // Night, with holes of light, in a dark zone.
+    const lights = []
+    if (veil) {
+      const w = hen.walker.state
+      lights.push({ x: w.x, y: w.y - 0.3, r: LIGHT.hen })
+      for (const l of lanterns) lights.push({ x: l.x, y: l.y - 0.2, r: LIGHT.lanterne + 0.12 * Math.sin(clock * 7 + l.x) })
+      for (const p of state.people) {
+        if (p.id === 'gaston') lights.push({ x: p.x, y: p.y, r: LIGHT.gaston + 0.25 * Math.sin(clock * 3) })
+      }
+      for (const b of state.blasts) if (b.kind !== 'tornade') lights.push({ x: b.x, y: b.y, r: LIGHT.explosion })
+      if (veil.width !== view.width || veil.height !== view.height) {
+        veil.width = view.width
+        veil.height = view.height
+      }
+      const night = veil.getContext('2d')
+      night.globalCompositeOperation = 'source-over'
+      night.clearRect(0, 0, veil.width, veil.height)
+      night.fillStyle = NIGHT
+      night.fillRect(0, 0, veil.width, veil.height)
+      night.globalCompositeOperation = 'destination-out'
+      night.fillStyle = '#000'
+      for (const light of lights) {
+        const c = at(light.x, light.y)
+        const r = light.r * TILE * scale
+        // Three steps of light, like everything else here: in pixels, not in gradients.
+        for (const [k, alpha] of [
+          [1, 0.45],
+          [0.72, 0.6],
+          [0.45, 1],
+        ]) {
+          night.globalAlpha = alpha
+          night.beginPath()
+          night.arc(c.x, c.y, r * k, 0, Math.PI * 2)
+          night.fill()
+        }
+      }
+      night.globalAlpha = 1
+      night.globalCompositeOperation = 'source-over'
+      ctx.drawImage(veil, 0, 0)
+    }
+    const seen = (x, y) => !veil || lights.some((l) => Math.hypot(l.x - x, l.y - y) < l.r)
+
     // Names, health bars and signs.
     for (const creature of state.creatures) {
       if (creature.mode === 'mort') continue
       const w = creature.walker.state
+      if (!seen(w.x, w.y)) continue
       const head = at(w.x, w.y + 0.3)
       const top = head.y - creatureFrames[creature.spec.sprite].normal[0].height * scale
-      if (creature.spec.chef) label(creature.spec.nom, head.x, top - 5 * scale, '#ff8a6b')
+      if (creature.spec.chef) {
+        label(creature.enraged ? `${creature.spec.nom} · RAGE` : creature.spec.nom, head.x, top - 5 * scale, creature.enraged ? '#ff4a3a' : '#ff8a6b')
+      }
       if (creature.pv < creature.spec.pv || creature.mode === 'chasse') {
         bar(head.x, top - 3 * scale, creature.pv / creature.spec.pv, '#e85d3a')
       }

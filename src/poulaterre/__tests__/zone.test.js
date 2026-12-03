@@ -90,6 +90,53 @@ describe('the way between the zones', () => {
     expect(exitOpen('champs', '<', newAdventure()).ok).toBe(true)
   })
 
+  it('keeps the Silo shut until Corbak is beaten and Mémé Pintade has given the oil', () => {
+    const door = QUESTS.findIndex((q) => q.id === 'porte-du-silo')
+    const before = exitOpen('champs', 'D', { ...newAdventure(), quete: door - 1, etat: 'en-cours' })
+    expect(before.ok).toBe(false)
+    expect(before.raison).toContain('Corbak')
+    const unoiled = exitOpen('champs', 'D', { ...newAdventure(), quete: door })
+    expect(unoiled.ok).toBe(false)
+    expect(unoiled.raison).toContain('huile')
+    expect(exitOpen('champs', 'D', { ...newAdventure(), quete: door, etat: 'en-cours' }).ok).toBe(true)
+    expect(exitOpen('champs', 'D', { ...newAdventure(), quete: door + 3 }).ok).toBe(true)
+  })
+
+  it('puts the Silo door over the Champs tile right under it', () => {
+    const [door] = tilesOf(ZONES.champs, 'D')
+    const [below] = tilesOf(ZONES.champs, ZONES.champs.arrivals['silo-1'])
+    expect(below).toEqual({ x: door.x, y: door.y + 1 })
+    const silo = createTileMap(ZONES.champs).buildings.S
+    expect(door.x).toBeGreaterThan(silo.x0)
+    expect(door.y).toBe(silo.y1)
+  })
+
+  it('hides the ladder of each floor of the Silo behind a grille its levers lift', () => {
+    for (const id of ['silo-1', 'silo-2']) {
+      const zone = ZONES[id]
+      const map = createTileMap(zone)
+      expect(tilesOf(zone, 'L').length).toBeGreaterThan(0)
+      for (const g of tilesOf(zone, '|')) map.closed.add(`${g.x},${g.y}`)
+      const seen = reachable(map, map.spawn)
+      const [ladder] = tilesOf(zone, 'U')
+      expect(seen.has(`${ladder.x},${ladder.y}`)).toBe(false)
+      for (const lever of tilesOf(zone, 'L')) {
+        // Every lever stands next to a tile the hen can reach while the grille is down.
+        const near = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => `${lever.x + dx},${lever.y + dy}`))
+        expect(near.some((key) => seen.has(key))).toBe(true)
+      }
+    }
+    expect(tilesOf(ZONES['silo-2'], 'L')).toHaveLength(3)
+  })
+
+  it('hides five notes of the Fermier in the Silo, and the people of chapter III', () => {
+    const notes = ['silo-1', 'silo-2', 'silo-3'].reduce((n, id) => n + tilesOf(ZONES[id], 'n').length, 0)
+    expect(notes).toBe(5)
+    expect(Object.values(ZONES['silo-1'].people)).toContain('pepin')
+    expect(Object.values(ZONES['silo-2'].people)).toContain('gaston')
+    expect(Object.values(ZONES['silo-3'].creatures)).toContain('fouine')
+  })
+
   it('puts the henhouse door over the Basse-cour spawn, and the story’s people where they belong', () => {
     const map = createTileMap(ZONES['basse-cour'])
     expect(map.spawn.y).toBe(map.building.y1 + 1)

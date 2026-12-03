@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { QUESTS } from '../game/quests.js'
-import { newAdventure, readAdventure } from '../game/progress.js'
+import { newAdventure, readAdventure, xpForLevel } from '../game/progress.js'
 import { createSim } from '../world/sim.js'
 import { createTileMap } from '../world/tileMap.js'
 
@@ -198,5 +198,84 @@ describe('the Champs de Maïs, in small', () => {
     expect(rat.mode).toBe('mort')
     expect(sim.state.adventure.totaux.rats).toBe(1)
     expect(sim.state.hen.pv).toBeLessThan(sim.stats().pvMax)
+  })
+})
+
+/** A small cellar of the Silo: spawn s, two levers L, a grille | before a ladder U, a note n. */
+const cellar = () =>
+  createTileMap({
+    id: 'cave-de-test',
+    sol: 'plancher',
+    finds: { n: { type: 'note', prefix: 'nt' } },
+    exits: { U: { vers: 'ailleurs', panneau: 'Haut' } },
+    rows: ['WWWWWWWWWW', 'WWWWUWWWWW', 'WWWW|WWWWW', 'WL.......W', 'W.s....n.W', 'W.......LW', 'WWWWWWWWWW'],
+  })
+
+/** A floury arena: two grey mice y, Dame Fouine F far away. */
+const arena = () =>
+  createTileMap({
+    id: 'arene-de-test',
+    sol: 'plancher',
+    creatures: { y: 'souris', F: 'fouine' },
+    rows: ['WWWWWWWWWWWWWW', 'W............W', 'W.s.y........W', 'W...y........W', 'W..........F.W', 'WWWWWWWWWWWWWW'],
+  })
+
+describe('the Silo, in small', () => {
+  it('lifts the grille once every lever is pulled, and remembers it', () => {
+    const map = cellar()
+    const sim = start({ map })
+    expect(sim.state.grillesOpen).toBe(false)
+    expect(map.walkable(4, 2)).toBe(false)
+    sim.tap({ x: 1.5, y: 3.3 })
+    expect(sim.drainEvents()).toContainEqual({ type: 'levier', restants: 1 })
+    sim.tap({ x: 8.5, y: 5.3 })
+    const events = run(sim, 5)
+    expect(events).toContainEqual({ type: 'levier', restants: 0 })
+    expect(events).toContainEqual({ type: 'grilles' })
+    expect(map.walkable(4, 2)).toBe(true)
+    expect(sim.state.adventure.leviers).toEqual(['cave-de-test:l1', 'cave-de-test:l2'])
+
+    const again = start({ map: cellar(), adventure: readAdventure(sim.snapshot().aventure) })
+    expect(again.state.grillesOpen).toBe(true)
+    expect(again.map.walkable(4, 2)).toBe(true)
+  })
+
+  it('reads the notes of the Fermier in story order', () => {
+    const sim = start({ map: cellar() })
+    sim.tap({ x: 7.5, y: 4.5 })
+    const note = run(sim, 4).find((e) => e.type === 'note')
+    expect(note).toMatchObject({ numero: 1 })
+    expect(note.texte).toContain('Lundi')
+    expect(sim.state.adventure.notes).toEqual(['nt1'])
+  })
+
+  it('spins a Tornade de plumes once level 12, hitting every foe around for 4 grains', () => {
+    expect(start({ map: arena(), xp: xpForLevel(11), graines: 9 }).useSkill('tornade')).toEqual({
+      ok: false,
+      raison: 'Débloqué au niveau 12.',
+    })
+    const sim = start({ map: arena(), xp: xpForLevel(12), graines: 9 })
+    expect(sim.useSkill('tornade')).toEqual({ ok: false, raison: 'Aucun ennemi autour de toi.' })
+    expect(sim.state.hen.graines).toBe(9)
+    sim.state.hen.walker.place(3.6, 3)
+    expect(sim.useSkill('tornade')).toEqual({ ok: true })
+    expect(sim.state.hen.graines).toBe(5)
+    const mice = sim.state.creatures.filter((c) => c.kind === 'souris')
+    expect(mice.map((m) => m.pv)).toEqual([48 - 25, 48 - 25])
+    expect(sim.state.blasts.map((b) => b.kind)).toContain('tornade')
+  })
+
+  it('makes Dame Fouine strike faster once below half her health', () => {
+    const sim = start({ map: arena(), xp: xpForLevel(15) })
+    const fouine = sim.state.creatures.find((c) => c.kind === 'fouine')
+    for (const mouse of sim.state.creatures.filter((c) => c.kind === 'souris')) Object.assign(mouse, { mode: 'mort', respawnAt: 1e9 })
+    sim.state.hen.pv = 10_000
+    sim.tap({ x: fouine.walker.state.x, y: fouine.walker.state.y - 0.3 })
+    const events = run(sim, 30, () => fouine.enraged)
+    expect(events).toContainEqual({ type: 'rage', kind: 'fouine' })
+    expect(fouine.pv).toBeLessThan(260)
+    const hit = sim.state.hen.hurtAt
+    run(sim, 3, () => sim.state.hen.hurtAt !== hit)
+    expect(fouine.attackAt - sim.state.hen.hurtAt).toBeCloseTo(fouine.spec.rage.cadence)
   })
 })

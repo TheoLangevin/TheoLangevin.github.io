@@ -1,18 +1,22 @@
 import { readAdventure, skillById } from '../game/progress.js'
+import { CHAPTERS } from '../game/quests.js'
 import { createSaver } from '../game/saver.js'
 import { h } from '../ui/dom.js'
-import { BASSE_COUR } from './basseCour.js'
 import { cameraAt, pickScale } from './camera.js'
 import { createHud } from './hud.js'
 import { createRenderer } from './render.js'
 import { createSim } from './sim.js'
-import { TILE, createTileMap } from './tileMap.js'
+import { TILE, createTileMap, tilesOf } from './tileMap.js'
 import { zoneLayer } from './tiles.js'
+import { exitOpen, zoneById } from './zones.js'
 
 /** Seconds between two drawings: 30 images a second is plenty for pixel art and spares the battery. */
 const FRAME = 1 / 30
 /** Seconds between two automatic saves while something changes. */
 const SAVE_EVERY = 8
+/** CSS pixels the HUD covers at the top and the bottom: the camera may go that far past the map's edges, so nothing hides under it. */
+const HUD_TOP = 150
+const HUD_BOTTOM = 96
 
 const LEVEL_WORDS = [
   'Ta crête n’a jamais été aussi droite.',
@@ -22,33 +26,51 @@ const LEVEL_WORDS = [
   'Quelque part, un renard a des frissons.',
 ]
 
+const VICTORIES = {
+  goupil: ['Goupil le Fourbe est vaincu !', 'Il s’enfuit en jurant qu’il reviendra. Il reviendra.'],
+  corbak: ['Corbak le Noir est vaincu !', 'Il lâche une clé rouillée et s’envole en croassant des injures.'],
+}
+
 /**
- * The Basse-cour, played solo: the simulation (sim.js), drawn by render.js,
- * with the HUD (hud.js) on top. `hen` is the saved hen (nom, couleur, xp,
- * graines, aventure). `onSave(snapshot)` writes progress to the account and
- * returns a promise; `onLeave(snapshot)` goes back to the hen screen.
- * Call start() once the element is in the page, dispose() when done.
+ * The world, played solo: one zone at a time (zones.js), simulated by sim.js,
+ * drawn by render.js, with the HUD (hud.js) on top. `hen` is the saved hen
+ * (nom, couleur, xp, graines, aventure). `onSave(snapshot)` writes progress
+ * to the account and returns a promise; `onLeave(snapshot)` goes back to the
+ * hen screen. Call start() once the element is in the page, dispose() when done.
  */
 export function createGame({ hen, onSave, onLeave }) {
-  const map = createTileMap(BASSE_COUR)
-  const sim = createSim({ map, hen, adventure: readAdventure(hen.aventure) })
-  const draw = createRenderer({ map, layers: [zoneLayer(map, 0), zoneLayer(map, 1)], plumage: hen.couleur })
+  /** A zone with its map, painted layers, drawing and simulation. */
+  function buildWorld(adventure, xp, graines) {
+    const zone = zoneById(adventure.zone)
+    const map = createTileMap(zone)
+    const sim = createSim({
+      map,
+      hen: { nom: hen.nom, xp, graines },
+      adventure: { ...adventure, zone: zone.id },
+      canLeave: (char, current) => exitOpen(zone.id, char, current),
+    })
+    const draw = createRenderer({ layers: [zoneLayer(map, 0), zoneLayer(map, 1)], plumage: hen.couleur })
+    return { zone, map, sim, draw }
+  }
+
+  let world = buildWorld(readAdventure(hen.aventure), hen.xp, hen.graines)
   const saver = createSaver(onSave)
-  saver.alreadySaved(sim.snapshot())
+  saver.alreadySaved(world.sim.snapshot())
   const finePointer = globalThis.matchMedia?.('(pointer: fine)').matches ?? false
 
   const leave = () => {
-    saver.save(sim.snapshot())
-    onLeave(sim.snapshot())
+    saver.save(world.sim.snapshot())
+    onLeave(world.sim.snapshot())
   }
-  const hud = createHud({ sim, finePointer, onLeave: leave })
+  const hud = createHud({ getSim: () => world.sim, finePointer, onLeave: leave })
   const canvas = h('canvas', {
     class: 'world-canvas',
     role: 'img',
-    'aria-label': `${map.zone.name}. ${finePointer ? 'Clique' : 'Touche'} le sol pour déplacer ta poule.`,
+    'aria-label': `${finePointer ? 'Clique' : 'Touche'} le sol pour déplacer ta poule.`,
   })
   const ctx = canvas.getContext('2d')
-  const element = h('div', { class: 'world' }, canvas, hud.element)
+  const curtain = h('div', { class: 'world-curtain', 'aria-hidden': 'true' })
+  const element = h('div', { class: 'world' }, canvas, hud.element, curtain)
 
   let ratio = 1
   let scale = 2
@@ -60,6 +82,7 @@ export function createGame({ hen, onSave, onLeave }) {
   let last = 0
   let pending = 0
   let lastSave = 0
+  let travelling = false
 
   function resize() {
     ratio = globalThis.devicePixelRatio || 1
@@ -71,23 +94,65 @@ export function createGame({ hen, onSave, onLeave }) {
   }
 
   function render() {
+    const { map, sim, draw, zone } = world
     const w = sim.state.hen.walker.state
+    const top = (HUD_TOP * ratio) / scale
+    const bottom = (HUD_BOTTOM * ratio) / scale
     const camera = cameraAt(
       w.x * TILE,
-      w.y * TILE,
+      w.y * TILE + top,
       canvas.width / scale,
       canvas.height / scale,
       map.width * TILE,
-      map.height * TILE,
+      map.height * TILE + top + bottom,
     )
-    offset = { x: Math.round(camera.x * scale), y: Math.round(camera.y * scale) }
+    offset = { x: Math.round(camera.x * scale), y: Math.round((camera.y - top) * scale) }
     floats = floats.filter((f) => clock - f.at < 1)
+    const exitsOpen = Object.fromEntries(
+      Object.keys(zone.exits ?? {}).map((char) => [char, exitOpen(zone.id, char, sim.state.adventure).ok]),
+    )
     draw(
       ctx,
       { scale, ratio, offset, width: canvas.width, height: canvas.height },
-      { state: sim.state, clock, floats, marker, fainted: sim.fainted() },
+      { state: sim.state, clock, floats, marker, fainted: sim.fainted(), exitsOpen },
     )
     hud.update()
+  }
+
+  /** The zone's title; the first time, its chapter card. */
+  function announceZone() {
+    const { zone, sim } = world
+    const chapter = CHAPTERS[zone.id]
+    if (chapter && !sim.state.adventure.zonesVues.includes(zone.id)) {
+      hud.announce(chapter.numero, chapter.titre)
+      sim.markSeen()
+    } else {
+      hud.announce(zone.name, zone.subtitle)
+    }
+    canvas.setAttribute('aria-label', `${zone.name}. ${finePointer ? 'Clique' : 'Touche'} le sol pour te déplacer.`)
+  }
+
+  /** Walks out of this zone into another, arriving at the tile that faces where the hen came from. */
+  function travel(to) {
+    if (travelling) return
+    travelling = true
+    const from = world.zone.id
+    const snapshot = world.sim.snapshot()
+    const target = zoneById(to)
+    const arrival = tilesOf(target, target.arrivals?.[from] ?? 's')[0] ?? null
+    const adventure = { ...readAdventure(snapshot.aventure), zone: target.id, pos: arrival }
+    curtain.classList.add('closed')
+    setTimeout(() => {
+      hud.closeDialog()
+      world = buildWorld(adventure, snapshot.xp, snapshot.graines)
+      marker = null
+      floats = []
+      announceZone()
+      saver.save(world.sim.snapshot())
+      render()
+      curtain.classList.remove('closed')
+      travelling = false
+    }, 350)
   }
 
   function handle(event) {
@@ -105,49 +170,68 @@ export function createGame({ hen, onSave, onLeave }) {
           `Niveau ${event.niveau} !`,
           unlocked ? `Nouvelle compétence : ${unlocked.nom} !` : LEVEL_WORDS[event.niveau % LEVEL_WORDS.length],
         )
-        saver.save(sim.snapshot())
+        saver.save(world.sim.snapshot())
         break
       }
       case 'dialogue':
-        hud.showQuestDialog(true)
+        hud.showQuestDialog(event.qui)
+        break
+      case 'page':
+        hud.showPage(event.numero, event.texte)
+        saver.save(world.sim.snapshot())
         break
       case 'quete-prete':
-        hud.say('Quête accomplie ! Va voir Archibald près du poulailler.')
+        hud.say('Quête accomplie ! Va chercher ta récompense.')
         break
       case 'quete-finie':
         hud.announce(
           'Quête accomplie !',
-          event.titre ? `Nouveau titre : ${event.titre}` : 'Archibald est fier de toi. À sa façon.',
+          event.titre ? `Nouveau titre : ${event.titre}` : 'Les anciens sont fiers de toi. À leur façon.',
         )
-        saver.save(sim.snapshot())
+        saver.save(world.sim.snapshot())
         break
-      case 'goupil-vaincu':
-        hud.announce('Goupil le Fourbe est vaincu !', 'Il s’enfuit en jurant qu’il reviendra. Il reviendra.')
+      case 'chef-vaincu':
+        if (VICTORIES[event.kind]) hud.announce(...VICTORIES[event.kind])
+        saver.save(world.sim.snapshot())
         break
       case 'evanouie':
         hud.closeDialog()
-        hud.announce('Tu t’évanouis…', 'Dans un nuage de plumes. Réveil au poulailler.')
+        hud.announce('Tu t’évanouis…', 'Dans un nuage de plumes. Réveil un peu plus loin.')
         break
       case 'aggro':
-        if (event.id === 'goupil') hud.say('Goupil le Fourbe t’a repérée ! Fuis ou combats !')
+        if (event.kind === 'goupil') hud.say('Goupil le Fourbe t’a repérée ! Fuis ou combats !')
+        if (event.kind === 'corbak') hud.say('Corbak le Noir fond sur toi en croassant !')
         break
       case 'plume':
-        if (event.trouvees === sim.state.feathers.length) {
-          hud.announce('Toutes les plumes dorées !', 'Le Grand Coq Céleste serait fier.')
-        }
-        saver.save(sim.snapshot())
+        if (event.trouvees === 6) hud.announce('Toutes les plumes dorées !', 'Le Grand Coq Céleste serait fier.')
+        saver.save(world.sim.snapshot())
+        break
+      case 'lieu':
+        if (event.id === 'coeur') hud.say('Te voici au cœur du labyrinthe, face au Grand Épouvantail.')
+        break
+      case 'batiment': {
+        const building = Object.values(world.zone.buildings ?? {}).find((b) => b.id === event.id)
+        const after = world.sim.state.adventure.titre === 'Briseuse de Corbeaux'
+        if (building) hud.say(after && building.texteApres ? building.texteApres : building.texte)
+        break
+      }
+      case 'sortie-fermee':
+        hud.say(event.raison)
+        break
+      case 'sortie':
+        travel(event.vers)
         break
     }
   }
 
   function onPointerDown(event) {
-    if (!event.isPrimary || event.button > 0) return
+    if (!event.isPrimary || event.button > 0 || travelling) return
     event.preventDefault()
     hud.closeDialog()
     const box = canvas.getBoundingClientRect()
     const x = ((event.clientX - box.left) * ratio + offset.x) / scale / TILE
     const y = ((event.clientY - box.top) * ratio + offset.y) / scale / TILE
-    sim.tap({ x, y })
+    world.sim.tap({ x, y })
   }
 
   function frame(now) {
@@ -156,11 +240,15 @@ export function createGame({ hen, onSave, onLeave }) {
     const dt = Math.min(0.5, (now - last) / 1000)
     last = now
     clock += dt
-    sim.update(dt)
-    for (const event of sim.drainEvents()) handle(event)
+    // The world waits while the player reads a dialogue or a page of the grimoire.
+    if (!hud.isReading()) {
+      const { sim } = world
+      sim.update(dt)
+      for (const event of sim.drainEvents()) handle(event)
+    }
     if (clock - lastSave > SAVE_EVERY) {
       lastSave = clock
-      saver.save(sim.snapshot())
+      saver.save(world.sim.snapshot())
     }
     pending += dt
     if (pending < FRAME - 0.004) return
@@ -182,7 +270,7 @@ export function createGame({ hen, onSave, onLeave }) {
   const onVisibility = () => {
     if (document.hidden) {
       pause()
-      saver.save(sim.snapshot())
+      saver.save(world.sim.snapshot())
     } else play()
   }
   const resizeObserver = new ResizeObserver(resize)
@@ -191,7 +279,12 @@ export function createGame({ hen, onSave, onLeave }) {
   const local = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
   if (local && new URLSearchParams(globalThis.location.search).has('demo')) {
     globalThis.__poulaterre = {
-      sim,
+      get sim() {
+        return world.sim
+      },
+      get zone() {
+        return world.zone.id
+      },
       toScreen: (x, y) => ({
         x: (x * TILE * scale - offset.x) / ratio,
         y: (y * TILE * scale - offset.y) / ratio,
@@ -208,7 +301,7 @@ export function createGame({ hen, onSave, onLeave }) {
       document.addEventListener('visibilitychange', onVisibility)
       resizeObserver.observe(element)
       resize()
-      hud.announce(map.zone.name, map.zone.subtitle)
+      announceZone()
       document.fonts?.load(`600 13px "Pixelify Sans"`).then(render, () => {})
       play()
     },

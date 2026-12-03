@@ -6,20 +6,36 @@ export const LEGEND = Object.freeze({
   '.': { name: 'herbe', walk: true },
   ',': { name: 'fleurs', walk: true },
   ':': { name: 'chemin', walk: true },
-  s: { name: 'herbe', walk: true },
+  s: { name: 'point d’arrivée', walk: true },
+  e: { name: 'point d’arrivée', walk: true },
   '#': { name: 'clôture', walk: false },
   T: { name: 'arbre', walk: false },
   '~': { name: 'mare', walk: false },
   o: { name: 'rocher', walk: false },
   h: { name: 'foin', walk: false },
   m: { name: 'mangeoire', walk: false },
+  C: { name: 'maïs', walk: false },
+  // Buildings, drawn as one picture over their tiles.
   P: { name: 'poulailler', walk: false },
-  // Grass under something that lives on the map (see world/sim.js).
+  S: { name: 'silo', walk: false },
+  // Ground under something that lives on the map (see world/sim.js).
   g: { name: 'tas de graines', walk: true },
+  j: { name: 'tas de maïs', walk: true },
   f: { name: 'terrier de renardeau', walk: true },
   G: { name: 'repaire de Goupil', walk: true },
+  r: { name: 'terrier de rat', walk: true },
+  c: { name: 'perchoir de corbeau', walk: true },
+  K: { name: 'nid de Corbak', walk: true },
   '*': { name: 'plume dorée', walk: true },
-  V: { name: 'le Vieux Coq', walk: false },
+  p: { name: 'page du grimoire', walk: true },
+  X: { name: 'cœur du labyrinthe', walk: true },
+  // People stand in the way.
+  V: { name: 'Archibald', walk: false },
+  M: { name: 'Mémé Pintade', walk: false },
+  E: { name: 'le Grand Épouvantail', walk: false },
+  // Ways to other zones.
+  '<': { name: 'sortie', walk: true },
+  '>': { name: 'sortie', walk: true },
 })
 
 /** Every tile holding `char`, as [{ x, y }], in reading order. */
@@ -29,6 +45,22 @@ export function tilesOf(zone, char) {
     for (let x = 0; x < row.length; x++) if (row[x] === char) found.push({ x, y })
   })
   return found
+}
+
+/** The box { x0, y0, x1, y1 } around every tile holding `char`, or null. */
+function boxOf(rows, char) {
+  let box = null
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== char) continue
+      box ??= { x0: x, y0: y, x1: x, y1: y }
+      box.x0 = Math.min(box.x0, x)
+      box.y0 = Math.min(box.y0, y)
+      box.x1 = Math.max(box.x1, x)
+      box.y1 = Math.max(box.y1, y)
+    }
+  })
+  return box
 }
 
 /**
@@ -41,21 +73,9 @@ export function createTileMap(zone) {
   const height = rows.length
   const at = (x, y) => (x >= 0 && y >= 0 && x < width && y < height ? rows[y][x] : 'T')
   const walkable = (x, y) => Boolean(LEGEND[at(x, y)]?.walk)
-
-  let spawn = null
-  let building = null
-  rows.forEach((row, y) => {
-    for (let x = 0; x < width; x++) {
-      if (row[x] === 's' && !spawn) spawn = { x, y }
-      if (row[x] === 'P') {
-        building ??= { x0: x, y0: y, x1: x, y1: y }
-        building.x0 = Math.min(building.x0, x)
-        building.y0 = Math.min(building.y0, y)
-        building.x1 = Math.max(building.x1, x)
-        building.y1 = Math.max(building.y1, y)
-      }
-    }
-  })
-
-  return { zone, width, height, at, walkable, spawn, building }
+  const spawn = tilesOf(zone, 's')[0] ?? null
+  const buildings = Object.fromEntries(
+    ['P', 'S'].map((char) => [char, boxOf(rows, char)]).filter(([, box]) => box),
+  )
+  return { zone, width, height, at, walkable, spawn, buildings, building: buildings.P ?? null }
 }

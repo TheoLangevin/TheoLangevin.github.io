@@ -28,6 +28,18 @@ const C = {
   wallDark: '#8a4a28',
   door: '#4a2c16',
   window: '#f4e3a1',
+  cornDark: '#3f6b2a',
+  cornStalk: '#6fa83f',
+  cornLight: '#9ccc5c',
+  cornLeaf: '#5a9334',
+  cob: '#f2cf4a',
+  tassel: '#e8c25a',
+  cornShadow: '#2f5220',
+  metal: '#9aa3ad',
+  metalDark: '#5d656e',
+  metalLight: '#c7cdd3',
+  rust: '#a5592e',
+  lock: '#f4c430',
 }
 
 /** Sprites for single-tile scenery: o outline, L light, l mid, D dark, T trunk; other keys per sprite. */
@@ -97,6 +109,9 @@ const HAY = {
   ],
 }
 
+/** Tiles drawn as dirt path. */
+const PATHS = ':se<>'
+
 /** A tiny deterministic random generator per tile, so the map looks the same everywhere. */
 function tileRandom(x, y, salt = 0) {
   let seed = (x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)
@@ -150,7 +165,7 @@ function flowers(ctx, px, py, x, y) {
 
 function dirt(ctx, px, py, x, y, map) {
   dot(ctx, C.dirt, px, py, TILE, TILE)
-  const open = (dx, dy) => ':s'.includes(map.at(x + dx, y + dy))
+  const open = (dx, dy) => PATHS.includes(map.at(x + dx, y + dy))
   // Grass nibbles at the edges, where the path meets grass.
   const rand = tileRandom(x, y, 2)
   const edge = (side) => {
@@ -256,6 +271,69 @@ function henhouse(ctx, { x0, y0, x1, y1 }, spawn) {
   dot(ctx, C.woodLight, dx - 6, py + h - 8, 12, 1)
 }
 
+/**
+ * Corn: a dense block of stalks, cobs and tassels. Where the field meets open
+ * ground above, tassels stick out; below, a strip of shadow.
+ */
+function corn(ctx, px, py, x, y, map) {
+  const field = (dx, dy) => map.at(x + dx, y + dy) === 'C'
+  dot(ctx, C.cornDark, px, py, TILE, TILE)
+  const rand = tileRandom(x, y, 7)
+  for (let k = 0; k < 4; k++) {
+    const sx = px + 1 + k * 4 + Math.floor(rand() * 2)
+    dot(ctx, C.cornStalk, sx, py, 2, TILE)
+    dot(ctx, C.cornLight, sx, py, 1, TILE)
+    // Leaves, alternating sides.
+    for (let j = 2; j < TILE - 2; j += 4) {
+      const side = (j / 4 + k) % 2 ? 1 : -1
+      dot(ctx, C.cornLeaf, sx + (side > 0 ? 2 : -2), py + j + Math.floor(rand() * 2), 2, 1)
+    }
+    // A cob, now and then.
+    if (rand() < 0.6) {
+      const cy = py + 4 + Math.floor(rand() * 7)
+      dot(ctx, C.cob, sx + (k % 2 ? 2 : -1), cy, 1, 3)
+    }
+  }
+  if (!field(0, -1)) {
+    for (let k = 0; k < 4; k++) {
+      const sx = px + 1 + k * 4
+      dot(ctx, C.tassel, sx, py, 2, 1)
+      dot(ctx, C.tassel, sx + 1, py + 1, 1, 1)
+    }
+  }
+  if (!field(0, 1)) dot(ctx, C.cornShadow, px, py + TILE - 2, TILE, 2)
+}
+
+/** The Silo: a tall grey drum, a dome, rivets, rust, and a padlocked door at the bottom. */
+function silo(ctx, { x0, y0, x1, y1 }) {
+  const px = x0 * TILE
+  const py = y0 * TILE
+  const w = (x1 - x0 + 1) * TILE
+  const h = (y1 - y0 + 1) * TILE
+  const domeH = 14
+  // Drum.
+  dot(ctx, C.metalDark, px + 3, py + domeH - 2, w - 6, h - domeH + 2)
+  dot(ctx, C.metal, px + 4, py + domeH - 1, w - 8, h - domeH)
+  dot(ctx, C.metalLight, px + 8, py + domeH, 3, h - domeH - 1)
+  for (let j = py + domeH + 6; j < py + h - 4; j += 10) dot(ctx, C.metalDark, px + 4, j, w - 8, 1)
+  const rand = tileRandom(x0, y0, 9)
+  for (let k = 0; k < 6; k++) dot(ctx, C.rust, px + 6 + Math.floor(rand() * (w - 14)), py + domeH + 4 + Math.floor(rand() * (h - domeH - 12)), 2, 2)
+  // Dome, in steps.
+  for (let j = 0; j < domeH; j++) {
+    const inset = Math.round(((domeH - j) * (domeH - j)) / (domeH * 0.9)) + 2
+    dot(ctx, C.metalDark, px + inset, py + j, w - inset * 2, 1)
+    dot(ctx, C.roof, px + inset + 1, py + j, w - inset * 2 - 2, 1)
+  }
+  dot(ctx, C.roofLight, px + w / 2 - 3, py + 2, 6, 1)
+  // Door, with a gold padlock.
+  const cx = px + w / 2
+  dot(ctx, C.metalDark, cx - 8, py + h - 18, 16, 18)
+  dot(ctx, C.door, cx - 7, py + h - 17, 14, 17)
+  dot(ctx, C.metalDark, cx - 7, py + h - 9, 14, 1)
+  dot(ctx, C.lock, cx - 2, py + h - 11, 4, 4)
+  dot(ctx, C.door, cx - 1, py + h - 10, 2, 1)
+}
+
 /** Paints the whole zone; `frame` (0 or 1) moves the glints on the water. */
 export function paintZone(ctx, map, frame = 0) {
   for (let y = 0; y < map.height; y++) {
@@ -268,6 +346,9 @@ export function paintZone(ctx, map, frame = 0) {
           break
         case ':':
         case 's':
+        case 'e':
+        case '<':
+        case '>':
           dirt(ctx, px, py, x, y, map)
           break
         case '~':
@@ -287,6 +368,9 @@ export function paintZone(ctx, map, frame = 0) {
           grass(ctx, px, py, x, y)
           sprite(ctx, ROCK, px, py)
           break
+        case 'C':
+          corn(ctx, px, py, x, y, map)
+          break
         case 'h':
           grass(ctx, px, py, x, y)
           sprite(ctx, HAY, px, py)
@@ -296,7 +380,8 @@ export function paintZone(ctx, map, frame = 0) {
       }
     }
   }
-  if (map.building) henhouse(ctx, map.building, map.spawn)
+  if (map.buildings.P) henhouse(ctx, map.buildings.P, map.spawn)
+  if (map.buildings.S) silo(ctx, map.buildings.S)
 }
 
 /** The zone painted into a new canvas of map size. */

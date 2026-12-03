@@ -62,17 +62,32 @@ export const skillById = (id) => SKILLS.find((skill) => skill.id === id)
 /** Golden feathers hidden in the zone (ids match tilesOf(zone, '*') in reading order). */
 export const FEATHER_COUNT = 6
 
+/** Counted things (totals since the very start); quests count from their acceptance. */
+const TOTALS = ['tas', 'mais', 'renardeaux', 'rats', 'corbeaux', 'oeufs', 'goupil', 'corbak']
+
+/** Things found or done once, each kept as a list of ids. */
+const LISTS = ['plumes', 'pages', 'rencontres', 'lieux', 'zonesVues']
+const LIST_OF_EVENT = { plume: 'plumes', page: 'pages', rencontre: 'rencontres', lieu: 'lieux', zone: 'zonesVues' }
+
 /** The adventure state of a new hen. */
 export const newAdventure = () => ({
-  v: 1,
-  quete: 0, // index in QUESTS; QUESTS.length when the chain is over
-  etat: 'a-prendre', // 'a-prendre' (talk to the rooster), 'en-cours', 'a-rendre'
+  v: 2,
+  quete: 0, // index in QUESTS; QUESTS.length when the story so far is over
+  etat: 'a-prendre', // 'a-prendre' (talk to the giver), 'en-cours', 'a-rendre'
   debut: {}, // totals when the current quest was accepted
-  totaux: { tas: 0, renardeaux: 0, oeufs: 0, goupil: 0 },
-  plumes: [], // ids of golden feathers found
+  totaux: Object.fromEntries(TOTALS.map((key) => [key, 0])),
+  plumes: [], // golden feathers found (ids)
+  pages: [], // grimoire pages found (ids)
+  rencontres: [], // people met (ids)
+  lieux: [], // places reached (ids)
+  zonesVues: [], // zones already visited (ids): the chapter card shows once
   titre: null,
-  pos: null, // { x, y } tile where the hen last stood
+  zone: 'basse-cour', // where the hen stands…
+  pos: null, // …and on which tile { x, y }
 })
+
+const ids = (list) =>
+  Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string' && id.length <= 40))].slice(0, 40) : []
 
 /** Reads a saved adventure (a JSON string, or nothing), filling what is missing. */
 export function readAdventure(saved) {
@@ -82,16 +97,21 @@ export function readAdventure(saved) {
   } catch {
     data = {}
   }
+  if (!data || typeof data !== 'object') data = {}
   const base = newAdventure()
-  const quete = Number.isInteger(data.quete) ? Math.min(Math.max(data.quete, 0), QUESTS.length) : 0
+  const totaux = { ...base.totaux }
+  for (const key of TOTALS) if (Number.isInteger(data.totaux?.[key]) && data.totaux[key] >= 0) totaux[key] = data.totaux[key]
+  const debut = {}
+  for (const key of TOTALS) if (Number.isInteger(data.debut?.[key])) debut[key] = data.debut[key]
   return {
     ...base,
-    quete,
+    quete: Number.isInteger(data.quete) ? Math.min(Math.max(data.quete, 0), QUESTS.length) : 0,
     etat: ['a-prendre', 'en-cours', 'a-rendre'].includes(data.etat) ? data.etat : 'a-prendre',
-    debut: { ...data.debut },
-    totaux: { ...base.totaux, ...data.totaux },
-    plumes: Array.isArray(data.plumes) ? data.plumes.filter((id) => typeof id === 'string').slice(0, 20) : [],
+    debut,
+    totaux,
+    ...Object.fromEntries(LISTS.map((key) => [key, ids(data[key])])),
     titre: typeof data.titre === 'string' ? data.titre : null,
+    zone: typeof data.zone === 'string' ? data.zone : 'basse-cour',
     pos: Number.isInteger(data.pos?.x) && Number.isInteger(data.pos?.y) ? { x: data.pos.x, y: data.pos.y } : null,
   }
 }
@@ -106,10 +126,12 @@ export const currentQuest = (adventure) => QUESTS[adventure.quete] ?? null
 export function questProgress(adventure, level) {
   const quest = currentQuest(adventure)
   if (!quest) return { count: 0, need: 0, done: true }
-  const { type, n } = quest.objectif
+  const { type, n, cible } = quest.objectif
   let count
   if (type === 'niveau') count = level
-  else if (type === 'plumes') count = adventure.plumes.length
+  else if (type === 'plumes' || type === 'pages') count = adventure[type].length
+  else if (type === 'rencontre') count = adventure.rencontres.includes(cible) ? 1 : 0
+  else if (type === 'lieu') count = adventure.lieux.includes(cible) ? 1 : 0
   else count = (adventure.totaux[type] ?? 0) - (adventure.debut[type] ?? 0)
   count = Math.max(0, Math.min(count, n))
   return { count, need: n, done: count >= n }
@@ -122,15 +144,18 @@ export function acceptQuest(adventure) {
 }
 
 /**
- * Something happened in the world ({ type: 'tas' | 'renardeaux' | 'oeufs' | 'goupil' }
- * or { type: 'plume', id }). Returns the new adventure; the quest turns
- * 'a-rendre' when its goal is met.
+ * Something happened in the world: a counted thing ({ type: 'tas' | 'mais' |
+ * 'renardeaux' | 'rats' | 'corbeaux' | 'oeufs' | 'goupil' | 'corbak' }) or a
+ * thing found or done once ({ type: 'plume' | 'page' | 'rencontre' | 'lieu' |
+ * 'zone', id }). Returns the new adventure; the quest turns 'a-rendre' when
+ * its goal is met.
  */
 export function recordEvent(adventure, event, level) {
   let next = adventure
-  if (event.type === 'plume') {
-    if (adventure.plumes.includes(event.id)) return adventure
-    next = { ...adventure, plumes: [...adventure.plumes, event.id] }
+  const list = LIST_OF_EVENT[event.type]
+  if (list) {
+    if (adventure[list].includes(event.id)) return adventure
+    next = { ...adventure, [list]: [...adventure[list], event.id] }
   } else if (event.type in adventure.totaux) {
     next = { ...adventure, totaux: { ...adventure.totaux, [event.type]: adventure.totaux[event.type] + 1 } }
   }

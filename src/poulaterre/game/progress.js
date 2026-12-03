@@ -6,7 +6,7 @@
  */
 import { QUESTS } from './quests.js'
 
-export const MAX_LEVEL = 10
+export const MAX_LEVEL = 15
 
 /** Total XP needed to reach `level` (level 1 needs 0). Steps grow: 30, 85, 156, 240… */
 export function xpForLevel(level) {
@@ -55,6 +55,15 @@ export const SKILLS = Object.freeze([
     duree: 8,
     texte: 'Un cri si glorieux que ton bec frappe 50 % plus fort pendant 8 secondes.',
   },
+  {
+    id: 'tornade',
+    nom: 'Tornade de plumes',
+    court: 'Tornade',
+    niveau: 12,
+    cout: 4,
+    recharge: 10,
+    texte: 'Tu tournoies dans un nuage de plumes : chaque ennemi autour de toi prend un coup bien senti.',
+  },
 ])
 
 export const skillById = (id) => SKILLS.find((skill) => skill.id === id)
@@ -63,11 +72,35 @@ export const skillById = (id) => SKILLS.find((skill) => skill.id === id)
 export const FEATHER_COUNT = 6
 
 /** Counted things (totals since the very start); quests count from their acceptance. */
-const TOTALS = ['tas', 'mais', 'renardeaux', 'rats', 'corbeaux', 'oeufs', 'goupil', 'corbak']
+export const TOTALS = Object.freeze([
+  'tas',
+  'mais',
+  'renardeaux',
+  'rats',
+  'corbeaux',
+  'souris',
+  'chauves-souris',
+  'belettes',
+  'oeufs',
+  'goupil',
+  'corbak',
+  'fouine',
+])
 
 /** Things found or done once, each kept as a list of ids. */
-const LISTS = ['plumes', 'pages', 'rencontres', 'lieux', 'zonesVues']
-const LIST_OF_EVENT = { plume: 'plumes', page: 'pages', rencontre: 'rencontres', lieu: 'lieux', zone: 'zonesVues' }
+const LISTS = ['plumes', 'pages', 'notes', 'leviers', 'rencontres', 'lieux', 'zonesVues']
+const LIST_OF_EVENT = {
+  plume: 'plumes',
+  page: 'pages',
+  note: 'notes',
+  levier: 'leviers',
+  rencontre: 'rencontres',
+  lieu: 'lieux',
+  zone: 'zonesVues',
+}
+
+/** Quest goals counted from what was found, whenever it was found. */
+export const FOUND = Object.freeze(['plumes', 'pages', 'notes'])
 
 /** The adventure state of a new hen. */
 export const newAdventure = () => ({
@@ -78,6 +111,8 @@ export const newAdventure = () => ({
   totaux: Object.fromEntries(TOTALS.map((key) => [key, 0])),
   plumes: [], // golden feathers found (ids)
   pages: [], // grimoire pages found (ids)
+  notes: [], // notes of the Fermier found (ids)
+  leviers: [], // levers pulled in the Silo (ids zone:l1…)
   rencontres: [], // people met (ids)
   lieux: [], // places reached (ids)
   zonesVues: [], // zones already visited (ids): the chapter card shows once
@@ -129,7 +164,7 @@ export function questProgress(adventure, level) {
   const { type, n, cible } = quest.objectif
   let count
   if (type === 'niveau') count = level
-  else if (type === 'plumes' || type === 'pages') count = adventure[type].length
+  else if (FOUND.includes(type)) count = adventure[type].length
   else if (type === 'rencontre') count = adventure.rencontres.includes(cible) ? 1 : 0
   else if (type === 'lieu') count = adventure.lieux.includes(cible) ? 1 : 0
   else count = (adventure.totaux[type] ?? 0) - (adventure.debut[type] ?? 0)
@@ -144,11 +179,10 @@ export function acceptQuest(adventure) {
 }
 
 /**
- * Something happened in the world: a counted thing ({ type: 'tas' | 'mais' |
- * 'renardeaux' | 'rats' | 'corbeaux' | 'oeufs' | 'goupil' | 'corbak' }) or a
- * thing found or done once ({ type: 'plume' | 'page' | 'rencontre' | 'lieu' |
- * 'zone', id }). Returns the new adventure; the quest turns 'a-rendre' when
- * its goal is met.
+ * Something happened in the world: a counted thing ({ type: one of TOTALS })
+ * or a thing found or done once ({ type: 'plume' | 'page' | 'note' | 'levier' |
+ * 'rencontre' | 'lieu' | 'zone', id }). Returns the new adventure; the quest
+ * turns 'a-rendre' when its goal is met.
  */
 export function recordEvent(adventure, event, level) {
   let next = adventure

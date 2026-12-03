@@ -1,5 +1,6 @@
 import {
   FEATHER_COUNT,
+  SKILLS,
   acceptQuest,
   checkQuest,
   completeQuest,
@@ -9,7 +10,7 @@ import {
   skillById,
   writeAdventure,
 } from '../game/progress.js'
-import { PAGES } from '../game/quests.js'
+import { NOTES, PAGES } from '../game/quests.js'
 import { CREATURES } from './creatures.js'
 import { findPath, routeTo, smoothPath } from './path.js'
 import { tilesOf } from './tileMap.js'
@@ -18,11 +19,12 @@ import { createWalker } from './walker.js'
 /**
  * One zone played solo: the hen, what grows (piles), what fights back
  * (creatures, world/creatures.js), what can be found (golden feathers, pages
- * of the grimoire), the people of the story, special places and the exits to
- * other zones — all read from the zone's map and settings (basseCour.js,
- * champs.js). No drawing and no DOM: game.js feeds it taps and time, draws
- * its state and reads its events (floating numbers, level ups, dialogues,
- * zone changes…). Positions are in tile units, a tile's centre being x + 0.5.
+ * of the grimoire, notes of the Fermier), the people of the story, special
+ * places, levers and the grilles they lift, and the exits to other zones —
+ * all read from the zone's map and settings (basseCour.js, champs.js,
+ * silo.js). No drawing and no DOM: game.js feeds it taps and time, draws its
+ * state and reads its events (floating numbers, level ups, dialogues, zone
+ * changes…). Positions are in tile units, a tile's centre being x + 0.5.
  * `rng` is injectable so tests are repeatable; `canLeave(char, adventure)`
  * says whether an exit is open ({ ok, raison }).
  */
@@ -41,8 +43,16 @@ export const HEN = Object.freeze({
 
 export const PILE_RESPAWN = 25
 export const EGG = Object.freeze({ portee: 5, vol: 0.45, rayon: 1.6 })
+export const TORNADO = Object.freeze({ rayon: 1.8, force: 1.3 })
 const REACH = 1.0 // tiles from the hen for a creature to bite
-const TALK = 1.6 // tiles from someone to talk
+const TALK = 1.6 // tiles from someone (or a lever) to talk to them (or pull it)
+
+/** What each kind of find is called, which list of the adventure keeps it, and what it says when read. */
+const FINDS = {
+  plume: { liste: 'plumes', total: () => FEATHER_COUNT },
+  page: { liste: 'pages', total: () => PAGES.length, textes: PAGES },
+  note: { liste: 'notes', total: () => NOTES.length, textes: NOTES },
+}
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const centre = (tile) => ({ x: tile.x + 0.5, y: tile.y + 0.5 })
@@ -53,7 +63,6 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
   const savedPos = savedAdventure.zone === zone.id ? savedAdventure.pos : null
   const start = savedPos && map.walkable(savedPos.x, savedPos.y) ? centre(savedPos) : spawn
   const startLevel = levelForXp(saved.xp)
-  const listOf = { plume: 'plumes', page: 'pages' }
 
   const state = {
     time: 0,
@@ -84,7 +93,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     finds: Object.entries(zone.finds ?? {}).flatMap(([char, spec]) =>
       tilesOf(zone, char).map((tile, i) => {
         const id = `${spec.prefix}${i + 1}`
-        return { ...centre(tile), id, type: spec.type, taken: savedAdventure[listOf[spec.type]].includes(id) }
+        return { ...centre(tile), id, type: spec.type, taken: savedAdventure[FINDS[spec.type].liste].includes(id) }
       }),
     ),
     people: Object.entries(zone.people ?? {}).flatMap(([char, id]) =>
@@ -99,11 +108,21 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     creatures: Object.entries(zone.creatures ?? {}).flatMap(([char, kind]) =>
       tilesOf(zone, char).map((tile, i) => makeCreature(CREATURES[kind].chef ? kind : `${kind}${i}`, kind, tile)),
     ),
+    // Levers ("silo-2:l1"…), and the grilles they lift once every lever of the zone is pulled.
+    levers: tilesOf(zone, 'L').map((tile, i) => {
+      const id = `${zone.id}:l${i + 1}`
+      return { id, ...centre(tile), tile, pulled: savedAdventure.leviers.includes(id) }
+    }),
+    grilles: tilesOf(zone, '|').map((tile) => ({ ...centre(tile), tile })),
+    grillesOpen: true,
     eggs: [],
-    blasts: [],
-    cooldowns: { oeuf: 0, ailes: 0, cocorico: 0 },
+    blasts: [], // { x, y, at, kind: 'oeuf' | 'tornade' }
+    cooldowns: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])),
   }
   state.piles.forEach((pile, i) => (pile.id = i))
+  state.grillesOpen = state.levers.every((lever) => lever.pulled)
+  map.closed.clear()
+  if (!state.grillesOpen) for (const g of state.grilles) map.closed.add(`${g.tile.x},${g.tile.y}`)
   const events = []
   const emit = (event) => events.push(event)
   const hen = state.hen
@@ -179,6 +198,12 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     creature.hurtAt = state.time
     float(creature.walker.state, `-${damage}`, 'degat')
     if (creature.pv <= 0) return kill(creature)
+    const { rage } = creature.spec
+    if (rage && !creature.enraged && creature.pv < creature.spec.pv * rage.seuil) {
+      creature.enraged = true
+      float(creature.walker.state, 'RAGE !', 'blessure')
+      emit({ type: 'rage', kind: creature.kind })
+    }
     if (creature.mode !== 'chasse') {
       creature.mode = 'chasse'
       creature.walker.setSpeed(creature.spec.vitesse)
@@ -189,6 +214,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
   function kill(creature) {
     creature.mode = 'mort'
     creature.pv = 0
+    creature.enraged = false
     creature.respawnAt = state.time + creature.spec.reapparition
     creature.walker.stop()
     const at = { ...creature.walker.state }
@@ -236,6 +262,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
   function revive(creature) {
     creature.mode = 'flane'
     creature.pv = creature.spec.pv
+    creature.enraged = false
     creature.walker.place(creature.home.x, creature.home.y)
     creature.walker.setSpeed(creature.spec.vitesse / 2)
     creature.thinkAt = state.time + 1 + rng() * 2
@@ -267,7 +294,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
         creature.walker.stop()
         creature.walker.face(her)
         if (state.time >= creature.attackAt) {
-          creature.attackAt = state.time + spec.cadence
+          creature.attackAt = state.time + (creature.enraged ? spec.rage.cadence : spec.cadence)
           hurtHen(spec.attaque, creature)
         }
       } else if (state.time >= creature.thinkAt) {
@@ -278,6 +305,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
       if (!me.moving) {
         creature.mode = 'flane'
         creature.pv = spec.pv
+        creature.enraged = false
         creature.walker.setSpeed(spec.vitesse / 2)
       }
     } else if (!me.moving && state.time >= creature.thinkAt) {
@@ -290,6 +318,27 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
           break
         }
       }
+    }
+  }
+
+  /** Pulling a lever; the last one of the zone lifts its grilles. */
+  function pull(lever) {
+    hen.target = null
+    hen.walker.stop()
+    hen.walker.face(lever)
+    if (lever.pulled) {
+      float(lever, 'Déjà tiré', 'blanc')
+      return
+    }
+    lever.pulled = true
+    record({ type: 'levier', id: lever.id })
+    const left = state.levers.filter((l) => !l.pulled).length
+    float(lever, 'Clac !', 'or')
+    emit({ type: 'levier', restants: left })
+    if (left === 0 && !state.grillesOpen) {
+      state.grillesOpen = true
+      for (const g of state.grilles) map.closed.delete(`${g.tile.x},${g.tile.y}`)
+      emit({ type: 'grilles' })
     }
   }
 
@@ -335,13 +384,15 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
       if (find.taken || distance(me, find) > 0.6) continue
       find.taken = true
       record({ type: find.type, id: find.id })
-      const list = find.type === 'page' ? state.adventure.pages : state.adventure.plumes
-      if (find.type === 'page') {
-        float(find, `Page du grimoire ! ${list.length}/${PAGES.length}`, 'or')
-        emit({ type: 'page', numero: list.length, texte: PAGES[list.length - 1] })
+      const kind = FINDS[find.type]
+      const found = state.adventure[kind.liste].length
+      if (find.type === 'plume') {
+        float(find, `Plume dorée ! ${found}/${kind.total()}`, 'or')
+        emit({ type: 'plume', trouvees: found })
       } else {
-        float(find, `Plume dorée ! ${list.length}/${FEATHER_COUNT}`, 'or')
-        emit({ type: 'plume', trouvees: list.length })
+        // Pages and notes are read in the order they are found, so the story always reads right.
+        float(find, `${find.type === 'page' ? 'Page du grimoire' : 'Note du Fermier'} ! ${found}/${kind.total()}`, 'or')
+        emit({ type: find.type, numero: found, texte: kind.textes[found - 1] })
       }
     }
 
@@ -380,6 +431,10 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
       const person = state.people.find((p) => p.id === target.id)
       if (distance(me, person) <= TALK) talkTo(person)
       else if (!me.moving) hen.target = null
+    } else if (target?.kind === 'levier') {
+      const lever = state.levers.find((l) => l.id === target.id)
+      if (distance(me, lever) <= TALK) pull(lever)
+      else if (!me.moving) hen.target = null
     }
 
     if (hen.peck) {
@@ -405,7 +460,7 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
   function updateEggs() {
     state.eggs = state.eggs.filter((egg) => {
       if (state.time < egg.lands) return true
-      state.blasts.push({ x: egg.to.x, y: egg.to.y, at: state.time })
+      state.blasts.push({ x: egg.to.x, y: egg.to.y, at: state.time, kind: 'oeuf' })
       let hits = 0
       for (const creature of state.creatures) {
         if (creature.mode === 'mort' || distance(creature.walker.state, egg.to) > EGG.rayon) continue
@@ -433,6 +488,14 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
       hen.target = { kind: 'creature', id: creature.id }
       hen.chaseAt = 0
       emit({ type: 'marqueur', x: creature.walker.state.x, y: creature.walker.state.y, genre: 'cible' })
+      return
+    }
+
+    const lever = state.levers.find((l) => distance(raised, l) < 0.8)
+    if (lever) {
+      if (distance(henPos(), lever) <= TALK) return pull(lever)
+      hen.target = { kind: 'levier', id: lever.id }
+      walkTo(hen.walker, lever, 1)
       return
     }
 
@@ -504,6 +567,15 @@ export function createSim({ map, hen: saved, adventure: savedAdventure, rng = Ma
     } else if (id === 'cocorico') {
       hen.buffUntil = state.time + skill.duree
       float(henPos(), 'COCORICO !', 'or')
+    } else if (id === 'tornade') {
+      const me = henPos()
+      const around = state.creatures.filter((c) => c.mode !== 'mort' && distance(me, c.walker.state) <= TORNADO.rayon)
+      if (!around.length) return { ok: false, raison: 'Aucun ennemi autour de toi.' }
+      hen.graines -= skill.cout
+      hen.strikeAt = state.time
+      const damage = Math.round(attackPower() * TORNADO.force)
+      for (const creature of around) strike(creature, damage)
+      state.blasts.push({ x: me.x, y: me.y, at: state.time, kind: 'tornade' })
     }
     state.cooldowns[id] = state.time + skill.recharge
     emit({ type: 'competence', id })

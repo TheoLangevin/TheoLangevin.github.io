@@ -1,8 +1,10 @@
 /**
  * Everything that fights back. `compte` is what beating one counts as for
- * the quests (game/quests.js); `sprite` picks its drawing (world/render.js).
- * Passive creatures only fight when attacked; aggressive ones charge a hen
- * that comes within `vue` tiles. `laisse`: how far from home they chase.
+ * the quests (game/quests.js); `sprite` picks its drawing (world/render.js),
+ * `vole` that it flies. Passive creatures only fight when attacked;
+ * aggressive ones charge a hen that comes within `vue` tiles. `laisse`: how
+ * far from home they chase. `rage`: below that share of its health, a boss
+ * strikes at a faster `cadence`.
  */
 export const CREATURES = Object.freeze({
   renardeau: {
@@ -67,6 +69,7 @@ export const CREATURES = Object.freeze({
     reapparition: 25,
     compte: 'corbeaux',
     sprite: 'corbeau',
+    vole: true,
   },
   corbak: {
     nom: 'Corbak le Noir',
@@ -84,5 +87,74 @@ export const CREATURES = Object.freeze({
     compte: 'corbak',
     sprite: 'corbak',
     chef: true,
+    vole: true,
+  },
+  souris: {
+    nom: 'Souris grise',
+    niveau: 10,
+    pv: 48,
+    attaque: 6,
+    cadence: 1.1,
+    vitesse: 3,
+    xp: 55,
+    graines: [4, 8],
+    agressif: true,
+    vue: 2,
+    laisse: 5,
+    reapparition: 25,
+    compte: 'souris',
+    sprite: 'souris',
+  },
+  'chauve-souris': {
+    nom: 'Chauve-souris',
+    niveau: 11,
+    pv: 56,
+    attaque: 9,
+    cadence: 0.9,
+    vitesse: 3.6,
+    xp: 65,
+    graines: [5, 9],
+    agressif: true,
+    vue: 2.5,
+    laisse: 6,
+    reapparition: 25,
+    compte: 'chauves-souris',
+    sprite: 'chauve-souris',
+    vole: true,
+  },
+  belette: {
+    nom: 'Belette',
+    niveau: 12,
+    pv: 105,
+    attaque: 11,
+    cadence: 1.1,
+    vitesse: 3.3,
+    xp: 95,
+    graines: [8, 14],
+    agressif: true,
+    vue: 2.5,
+    laisse: 6,
+    reapparition: 40,
+    compte: 'belettes',
+    sprite: 'belette',
+  },
+  fouine: {
+    nom: 'Dame Fouine',
+    niveau: 15,
+    pv: 520,
+    attaque: 12,
+    cadence: 1.1,
+    vitesse: 3.5,
+    xp: 600,
+    graines: [120, 150],
+    agressif: true,
+    vue: 4,
+    laisse: 8,
+    reapparition: 150,
+    compte: 'fouine',
+    sprite: 'fouine',
+    chef: true,
+    // Below half her health she strikes faster.
+    rage: { seuil: 0.5, cadence: 0.85 },
   },
 })

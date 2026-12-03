@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FOUND,
   MAX_LEVEL,
+  TOTALS,
   acceptQuest,
   checkQuest,
   completeQuest,
@@ -38,6 +40,13 @@ describe('levels', () => {
   it('make a hen sturdier and stronger', () => {
     expect(henStats(1)).toEqual({ pvMax: 20, attaque: 3 })
     expect(henStats(5)).toEqual({ pvMax: 44, attaque: 9 })
+    expect(henStats(15)).toEqual({ pvMax: 104, attaque: 24 })
+  })
+
+  it('go up to 15 since the Silo', () => {
+    expect(MAX_LEVEL).toBe(15)
+    expect(levelForXp(xpForLevel(11))).toBe(11)
+    expect(levelForXp(xpForLevel(15) - 1)).toBe(14)
   })
 })
 
@@ -95,19 +104,42 @@ describe('quests', () => {
     expect(checkQuest(acceptQuest(maze), 8).etat).toBe('a-rendre')
   })
 
-  it('end after Corbak, with the second title', () => {
-    let adventure = { ...newAdventure(), quete: QUESTS.length - 1 }
-    expect(currentQuest(adventure).id).toBe('corbak')
+  it('after Corbak, give the second title and send the hen into the Silo, to Pépin', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'corbak') }
     adventure = recordEvent(acceptQuest(adventure), { type: 'corbak' }, 10)
     const { adventure: done, reward } = completeQuest(adventure)
     expect(reward.titre).toBe('Briseuse de Corbeaux')
+    expect(currentQuest(done)).toMatchObject({ id: 'porte-du-silo', donneur: 'pintade', rendu: 'pepin' })
+  })
+
+  it('count the notes of the Fermier found anywhere in the Silo, even before the quest', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'carnet-du-fermier') }
+    for (const id of ['na1', 'nb2', 'nb2', 'nb3']) adventure = recordEvent(adventure, { type: 'note', id }, 12)
+    adventure = acceptQuest(adventure)
+    expect(questProgress(adventure, 12)).toEqual({ count: 3, need: 4, done: false })
+    adventure = recordEvent(adventure, { type: 'note', id: 'nb4' }, 12)
+    expect(adventure.etat).toBe('a-rendre')
+  })
+
+  it('keep each lever pulled once', () => {
+    let adventure = newAdventure()
+    for (const id of ['silo-2:l1', 'silo-2:l1', 'silo-1:l1']) adventure = recordEvent(adventure, { type: 'levier', id }, 11)
+    expect(adventure.leviers).toEqual(['silo-2:l1', 'silo-1:l1'])
+  })
+
+  it('end after Dame Fouine, with the third title', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.length - 1 }
+    expect(currentQuest(adventure).id).toBe('dame-fouine')
+    adventure = recordEvent(acceptQuest(adventure), { type: 'fouine' }, 14)
+    const { adventure: done, reward } = completeQuest(adventure)
+    expect(reward.titre).toBe('Gardienne du Demi-Grain')
     expect(currentQuest(done)).toBeNull()
     expect(completeQuest(done).reward).toBeNull()
   })
 
   it('give every quest a giver who exists and a goal the game counts', () => {
-    const counted = ['tas', 'mais', 'renardeaux', 'rats', 'corbeaux', 'oeufs', 'goupil', 'corbak']
-    const absolute = ['plumes', 'pages', 'niveau', 'rencontre', 'lieu']
+    const counted = TOTALS
+    const absolute = [...FOUND, 'niveau', 'rencontre', 'lieu']
     for (const quest of QUESTS) {
       expect(PEOPLE[quest.donneur]).toBeTruthy()
       expect(PEOPLE[quest.rendu ?? quest.donneur]).toBeTruthy()
@@ -122,7 +154,9 @@ describe('the saved adventure', () => {
   it('survives a round trip through its saved form', () => {
     let adventure = recordEvent(acceptQuest(newAdventure()), { type: 'tas' }, 1)
     adventure = recordEvent(recordEvent(adventure, { type: 'page', id: 'g2' }, 1), { type: 'zone', id: 'champs' }, 1)
-    adventure = { ...adventure, zone: 'champs', pos: { x: 4, y: 9 } }
+    adventure = recordEvent(recordEvent(adventure, { type: 'note', id: 'nb1' }, 1), { type: 'levier', id: 'silo-1:l1' }, 1)
+    adventure = recordEvent(adventure, { type: 'souris' }, 1)
+    adventure = { ...adventure, zone: 'silo-2', pos: { x: 4, y: 9 } }
     expect(readAdventure(writeAdventure(adventure))).toEqual(adventure)
   })
 

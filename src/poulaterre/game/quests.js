@@ -5,34 +5,54 @@
  *
  * objectif.type: counted from the moment the quest is accepted —
  *   'tas' (grain piles), 'mais' (corn piles), 'renardeaux', 'rats', 'corbeaux',
- *   'oeufs' (exploding eggs that hit), 'goupil', 'corbak';
+ *   'souris', 'chauves-souris', 'belettes', 'oeufs' (exploding eggs that hit),
+ *   'goupil', 'corbak', 'fouine';
  * or true whatever the moment —
  *   'plumes' (golden feathers found), 'pages' (grimoire pages found),
- *   'niveau' (level reached), 'rencontre' (someone met: objectif.cible),
- *   'lieu' (somewhere reached: objectif.cible).
+ *   'notes' (notes of the Fermier found), 'niveau' (level reached),
+ *   'rencontre' (someone met: objectif.cible), 'lieu' (somewhere reached: objectif.cible).
  */
 
 export const CHAPTERS = Object.freeze({
   'basse-cour': { numero: 'Chapitre I', titre: 'La Basse-cour' },
   champs: { numero: 'Chapitre II', titre: 'Les Champs de Maïs' },
+  'silo-1': { numero: 'Chapitre III', titre: 'Le Silo' },
 })
 
-/** People of the story: name, how they introduce themselves, what they say when they have nothing to give. */
+/**
+ * People of the story: name, how they introduce themselves, `genre` (f or m,
+ * for « touche-la » or « touche-le »), what they say when they have nothing to give.
+ */
 export const PEOPLE = Object.freeze({
   archibald: {
     nom: 'Archibald',
+    genre: 'm',
     titre: 'Archibald, le Vieux Coq',
     repos: 'Va, jeune plume. Mémé Pintade t’attend dans les Champs de Maïs, au-delà du portail de l’est. Et salue-la de ma part. De loin.',
   },
   pintade: {
     nom: 'Mémé Pintade',
+    genre: 'f',
     titre: 'Mémé Pintade, oracle des épis',
     repos: 'Mes rhumatismes annoncent de la pluie. Ou des corbeaux. Avec mes rhumatismes, c’est souvent la même chose.',
   },
   epouvantail: {
     nom: 'Le Grand Épouvantail',
+    genre: 'm',
     titre: 'Le Grand Épouvantail',
     repos: 'Le Grand Épouvantail ne dit rien. Il est très sage. Ou très en paille.',
+  },
+  pepin: {
+    nom: 'Pépin',
+    genre: 'm',
+    titre: 'Pépin, souris repentie',
+    repos: 'Je tiens les comptes de ta victoire. Pour l’instant : beaucoup de courage, quelques graines, zéro fouine. Continue.',
+  },
+  gaston: {
+    nom: 'Gaston',
+    genre: 'm',
+    titre: 'Gaston, ver luisant',
+    repos: 'Je brille, donc je suis. Enfin, surtout la nuit. Ici, c’est tout le temps la nuit, alors je suis beaucoup.',
   },
 })
 
@@ -171,13 +191,77 @@ export const QUESTS = Object.freeze([
     fin: 'La clé du Silo ! Le Grain Sacré n’a jamais été aussi proche. Les corbeaux t’appelleront désormais Briseuse de Corbeaux. Enfin, ils t’appelleront comme ça de loin.',
     recompense: { xp: 400, graines: 80, titre: 'Briseuse de Corbeaux' },
   },
+
+  // ---- Chapitre III : Le Silo ------------------------------------------------
+  {
+    id: 'porte-du-silo',
+    titre: 'La Porte du Silo',
+    donneur: 'pintade',
+    rendu: 'pepin',
+    intro:
+      'La clé tourne mal ? Tiens, voilà de l’huile. De tournesol, première pression à froid : je la gardais pour ma salade. Graisse la serrure et entre dans le Silo. On raconte que quelqu’un y vit encore. Quelqu’un de gentil, j’espère : c’est plus facile à interroger.',
+    objectif: { type: 'rencontre', cible: 'pepin', n: 1, texte: 'habitant du Silo rencontré' },
+    fin: 'Une poule ! Ne me mange pas, je suis tout petit et plein d’os. Je m’appelle Pépin. J’étais le comptable de Dame Fouine, la Meunière. Elle m’a renvoyé parce que je comptais trop bien.',
+    recompense: { xp: 150, graines: 30 },
+  },
+  {
+    id: 'souris-grises',
+    titre: 'Les Souris Grises',
+    donneur: 'pepin',
+    intro:
+      'Dame Fouine a pris le Silo, et ses souris grises montent la garde au rez-de-grain. Elles sont petites, mais elles mordent en bande. Huit, et elles comprendront que le vent a tourné.',
+    objectif: { type: 'souris', n: 8, texte: 'souris grises vaincues' },
+    fin: 'Huit ! J’ai tout noté. Je note toujours tout. C’est pour ça que je n’ai plus de travail.',
+    recompense: { xp: 250, graines: 40 },
+  },
+  {
+    id: 'la-grille',
+    titre: 'La Grille Rouillée',
+    donneur: 'pepin',
+    rendu: 'gaston',
+    intro:
+      'L’échelle du premier étage est derrière une grille, au nord. Le levier qui la lève est caché derrière les sacs, à l’ouest : Dame Fouine n’aime pas qu’on monte. Là-haut, il fait noir comme dans un terrier. Cherche Gaston : lui, il éclaire.',
+    objectif: { type: 'rencontre', cible: 'gaston', n: 1, texte: 'Gaston rencontré au premier étage' },
+    fin: 'Bonsoir ! Ou bonjour ? Ici, on ne sait jamais. Je suis Gaston, ver luisant de mon état. Je suis la seule lumière de l’étage, alors on vient souvent me voir. Surtout les papillons.',
+    recompense: { xp: 200, graines: 30 },
+  },
+  {
+    id: 'ailes-de-cuir',
+    titre: 'Les Ailes de Cuir',
+    donneur: 'gaston',
+    intro:
+      'Les chauves-souris de l’étage me prennent pour une veilleuse. Elles volent dans le noir et attaquent tout ce qui bouge. Toi, par exemple. Abats-en six, et reste près des lanternes : on y voit venir les coups.',
+    objectif: { type: 'chauves-souris', n: 6, texte: 'chauves-souris vaincues' },
+    fin: 'Six de moins ! L’étage est presque calme. On entend même les souris ronfler.',
+    recompense: { xp: 300, graines: 40 },
+  },
+  {
+    id: 'carnet-du-fermier',
+    titre: 'Le Carnet du Fermier',
+    donneur: 'gaston',
+    intro:
+      'Le Fermier tenait un carnet. Quand Dame Fouine l’a chassé, les pages se sont envolées dans tout le Silo, surtout dans le noir de cet étage. Retrouve-en quatre : elles disent ce qui est arrivé au Grain Sacré.',
+    objectif: { type: 'notes', n: 4, texte: 'notes du Fermier trouvées' },
+    fin: 'Alors c’est vrai : le Grain Sacré est tout en haut, et Dame Fouine le garde comme un trésor. Ou comme un casse-croûte. Avec elle, c’est la même chose.',
+    recompense: { xp: 350, graines: 40 },
+  },
+  {
+    id: 'dame-fouine',
+    titre: 'Dame Fouine la Meunière',
+    donneur: 'gaston',
+    intro:
+      'L’échelle du sommet est au nord, derrière une grille que trois leviers lèvent ensemble : un à l’ouest, un à l’est, un tout au nord-ouest. Là-haut t’attendent Dame Fouine et ses belettes. Elle est vive, elle est rusée, et quand elle se fâche, elle frappe encore plus vite : ne monte pas avant le niveau 14, garde tes œufs et ta tornade. Je t’éclairerais bien le chemin, mais j’ai peur.',
+    objectif: { type: 'fouine', n: 1, texte: 'Dame Fouine vaincue' },
+    fin: 'Tu as vaincu Dame Fouine ! Et le Grain Sacré ? Comment ça, « la moitié » ? Tu veux dire qu’il est coupé en deux ? Oh, que c’est contrariant. Pour la peine, on t’appellera Gardienne du Demi-Grain.',
+    recompense: { xp: 700, graines: 150, titre: 'Gardienne du Demi-Grain' },
+  },
 ])
 
 /** Who says what once the whole story so far is done. */
 export const EPILOGUE = Object.freeze({
-  qui: 'pintade',
+  qui: 'gaston',
   texte:
-    'La porte du Silo est rouillée et la clé tourne mal. Il faudra de l’huile… et du courage. Le Silo et la Ferme Abandonnée t’attendent : ce sera le Chapitre III. Reviens à la prochaine mise à jour.',
+    'La nuit où Dame Fouine a coupé le grain, j’ai vu passer par la lucarne une ombre immense, avec des yeux comme deux lunes : le Grand-Duc. Il est reparti vers la Ferme Abandonnée, avec quelque chose de doré dans les serres. L’autre moitié, sans doute. Ce sera le Chapitre IV. Reviens à la prochaine mise à jour.',
 })
 
 /** The Grimoire du Grain Sacré, page by page (ids g1… match the pages of the Champs, in reading order of the map). */
@@ -187,6 +271,15 @@ export const PAGES = Object.freeze([
   'Puis vinrent les corbeaux, noirs et bavards. Ils trouvèrent l’Épouvantail planté au milieu du maïs et le prirent pour un dieu : il ne bougeait jamais, il devait donc être très sage.',
   'Le plus grand d’entre eux, Corbak, se proclama Grand Prêtre de l’Épouvantail. Il vola la clé du Silo au Fermier distrait et jura de la garder jusqu’à la fin des temps. Ou au moins jusqu’au goûter.',
   'Il est écrit qu’une poule viendra de la Basse-cour, le bec haut et la crête droite. Elle aura probablement faim. Elle reprendra la clé, et le Silo s’ouvrira.',
+])
+
+/** The notebook of the Fermier, read in the order the notes are found (ids n… on the floors of the Silo). */
+export const NOTES = Object.freeze([
+  'Lundi. J’ai rangé le grain de secours tout en haut du Silo. Personne n’ira le chercher là-haut. Surtout pas moi : l’échelle grince.',
+  'Mardi. Des souris dans le Silo. J’ai engagé une fouine pour les chasser. Elle a l’air honnête. Elle porte un tablier.',
+  'Mercredi. La fouine a mangé trois souris, deux sacs de farine et mon casse-croûte. Elle dit qu’elle est meunière, maintenant. Les autres souris travaillent pour elle.',
+  'Jeudi. La fouine a fermé les grilles et ne veut plus me rendre le grain de secours. Elle dit qu’il est « à moitié à elle ». Je n’ai pas compris quelle moitié.',
+  'Vendredi. Tant pis, j’achèterai du grain en ville. Si une poule lit ceci : le grain de secours est un peu sacré. Ne le donne pas à la fouine. Ni à Archibald.',
 ])
 
 /** Where the quests of a giver happen, so the tracker can say where to go. */

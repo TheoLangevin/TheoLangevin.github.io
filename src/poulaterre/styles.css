@@ -534,6 +534,22 @@ body.in-world {
   cursor: pointer;
 }
 
+.hud-quest span,
+.hud-quest small {
+  display: block;
+}
+
+.hud-chore {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #1f4f7a;
+}
+
+.hud-chore[hidden] {
+  display: none;
+}
+
 .hud-quest[data-state='a-prendre'],
 .hud-quest[data-state='a-rendre'] {
   background: var(--gold);

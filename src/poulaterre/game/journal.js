@@ -1,7 +1,7 @@
 import { tilesOf } from '../world/tileMap.js'
 import { ZONES } from '../world/zones.js'
-import { FEATHER_COUNT, questProgress } from './progress.js'
-import { ALMANAC, CHAPTERS, NOTES, PAGES, QUESTS } from './quests.js'
+import { DAILY_PEOPLE, FEATHER_COUNT, dailyOf, localDay, questProgress } from './progress.js'
+import { ALMANAC, CHAPTERS, NOTES, PAGES, PEOPLE, QUESTS } from './quests.js'
 
 /**
  * The hen's journal: what she has done and found so far, read from her saved
@@ -52,10 +52,11 @@ export { LEVER_COUNT }
  *   chapitres: [{ numero, titre, quetes: [{ titre, etat, progres? }], inconnues }],
  *   grimoire: { lues: [texts], total, ou }, carnet, almanach: { … } (null before their zone),
  *   trouvailles: [{ nom, trouvees, total, ou }], lieux: [{ nom, atteint }],
+ *   corvees: [{ qui, titre, etat, progres }] (today's chores of the people met),
  * }
- * `etat` of a quest: 'faite', 'a-prendre', 'en-cours' or 'a-rendre'.
+ * `etat` of a quest or a chore: 'faite', 'a-prendre', 'en-cours' or 'a-rendre'.
  */
-export function journalOf(adventure, level) {
+export function journalOf(adventure, level, today = localDay()) {
   const seen = (zone) => !zone || adventure.zonesVues.includes(zone) || adventure.zone === zone
 
   const chapitres = CHAPTER_STARTS.map(([key, first], i) => {
@@ -106,6 +107,14 @@ export function journalOf(adventure, level) {
       nom: PLACE_NAMES[p.id] ?? p.id,
       atteint: adventure.lieux.includes(p.id),
     })),
+    corvees: DAILY_PEOPLE.map((id) => [id, dailyOf(adventure, id, today)])
+      .filter(([, daily]) => daily)
+      .map(([id, { chore, etat, count, need }]) => ({
+        qui: PEOPLE[id].nom,
+        titre: chore.titre,
+        etat,
+        progres: etat === 'en-cours' ? `${count}/${need} ${chore.texte}` : null,
+      })),
   }
 }
 

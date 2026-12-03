@@ -52,6 +52,13 @@ describe('the journal', () => {
     expect(j.lieux.map((l) => l.nom)).toContain('Le vieux chêne du Grand-Duc')
   })
 
+  it('lists today’s chores of the people met', () => {
+    const j = journalOf({ ...newAdventure(), rencontres: ['archibald', 'pintade'] }, 6, '2026-12-03')
+    expect(j.corvees.map((c) => c.qui)).toEqual(['Archibald', 'Mémé Pintade'])
+    expect(j.corvees[0]).toMatchObject({ etat: 'a-prendre', progres: null })
+    expect(journalOf(newAdventure(), 1, '2026-12-03').corvees).toEqual([])
+  })
+
   it('knows every chapter of the story', () => {
     expect(JOURNAL_CHAPTERS.every((key) => CHAPTERS[key])).toBe(true)
     expect(JOURNAL_CHAPTERS).toHaveLength(Object.keys(CHAPTERS).length)

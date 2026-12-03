@@ -1,5 +1,5 @@
 import { SKILLS, readAdventure } from '../game/progress.js'
-import { CHAPTERS } from '../game/quests.js'
+import { CHAPTERS, PEOPLE } from '../game/quests.js'
 import { createSaver } from '../game/saver.js'
 import { h } from '../ui/dom.js'
 import { cameraAt, pickScale } from './camera.js'
@@ -215,6 +215,13 @@ export function createGame({ hen, onSave, onLeave }) {
         break
       case 'quete-prete':
         hud.say('Quête accomplie ! Va chercher ta récompense.')
+        break
+      case 'corvee-prete':
+        hud.say(`Corvée du jour accomplie ! Va voir ${PEOPLE[event.qui].nom}.`)
+        break
+      case 'corvee-finie':
+        hud.announce('Corvée accomplie !', 'Reviens demain pour une nouvelle.')
+        saver.save(world.sim.snapshot())
         break
       case 'quete-finie':
         hud.announce(

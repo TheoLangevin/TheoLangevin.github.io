@@ -80,6 +80,7 @@ import {
 import { DECOS, MAX_DECOS } from '../config/farm.js'
 import { BOOSTS, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../config/boosts.js'
 import { SECRETS, SECRET_IDS } from '../config/secrets.js'
+import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
 import { foxTake, freshFarm, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { PITY, drawCoopPrize } from './wheel.js'
 import { addWorld, advanceWorlds, isOpen, validWorlds, worldPps, worldsFarmBonus } from './worlds.js'
@@ -178,6 +179,10 @@ const LATER_FIELDS = () => ({
   managers: {},
   secrets: [],
   counters: {},
+  research: { levels: {}, current: null },
+  relics: { owned: {}, worn: [] },
+  challenge: null,
+  challengesDone: [],
   platinum: [],
   cosmic: 0,
 })
@@ -254,6 +259,7 @@ export function validCoop(value) {
   if (!value.activeBoosts.every((b) => isMap(b) && BOOST.has(b.id) && num(b.until))) return false
   if (!isMap(value.managers) || !Object.entries(value.managers).every(([id, on]) => BUILDING.has(id) && typeof on === 'boolean')) return false
   if (!Array.isArray(value.secrets) || !value.secrets.every((id) => SECRET_IDS.has(id))) return false
+  if (!validLab(value)) return false
   if (!isMap(value.counters) || !Object.values(value.counters).every((n) => int(n, 1e9))) return false
   if (typeof value.wheelDay !== 'string' || (value.wheelDay && !/^\d{4}-\d{2}-\d{2}$/.test(value.wheelDay))) return false
   if (!validFarm(value.farm)) return false
@@ -341,6 +347,7 @@ function scaled(raw, scale) {
 export const activeDuos = (coop) => HEN_DUOS.filter((duo) => duo.hens.every((id) => coop.equipped.includes(id)))
 
 function henBonuses(coop) {
+  if (coop.challenge?.id === 'no-hens') return []
   const settled = settling(coop)
   return [
     ...coop.equipped.map((id) => scaled(HEN.get(id).bonus, levelScale(coop.hens[id]) * settled)),
@@ -389,7 +396,8 @@ export function globalMultiplier(coop) {
     (1 + worldsFarmBonus(coop)) *
     (1 + PLATINUM_BONUS * (coop.platinum?.length ?? 0)) *
     (1 + 0.05 * talent(coop, 'prod')) *
-    (1 + COSMIC.bonus * (coop.cosmic ?? 0))
+    (1 + COSMIC.bonus * (coop.cosmic ?? 0)) *
+    (1 + lasting(coop, 'prod'))
   )
 }
 
@@ -504,9 +512,124 @@ export function useBoost(coop, id, now) {
   }
   const active = (coop.activeBoosts ?? []).filter((b) => now < b.until)
   const running = active.find((b) => b.id === id)
-  const until = Math.max(running?.until ?? now, now) + boost.minutes * 60_000
+  const until = Math.max(running?.until ?? now, now) + boost.minutes * 60_000 * (1 + lasting(coop, 'boost'))
   const activeBoosts = running ? active.map((b) => (b.id === id ? { id, until } : b)) : [...active, { id, until }]
   return { coop: { ...coop, boosts, activeBoosts }, eggs: 0 }
+}
+
+/* ---------- Research, relics, challenges (config/lab.js) ---------- */
+
+const RESEARCH_BY = new Map(RESEARCH.map((r) => [r.id, r]))
+const RELIC = new Map(RELICS.map((r) => [r.id, r]))
+const CHALLENGE = new Map(CHALLENGES.map((x) => [x.id, x]))
+
+export const labLevel = (coop, id) => coop.research?.levels?.[id] ?? 0
+export const relicLevel = (coop, id) => coop.relics?.owned?.[id] ?? 0
+
+/** Relic sets fully worn. */
+export const wornSets = (coop) =>
+  Object.keys(RELIC_SETS).filter((set) => RELICS.filter((r) => r.set === set).every((r) => coop.relics?.worn?.includes(r.id)))
+
+/** What research, worn relics (and their sets) and won challenges add, for a key. */
+export function lasting(coop, key) {
+  let total = 0
+  for (const r of RESEARCH) total += (r[key] ?? 0) * labLevel(coop, r.id)
+  for (const id of coop.relics?.worn ?? []) total += (RELIC.get(id)?.[key] ?? 0) * (1 + 0.5 * (relicLevel(coop, id) - 1))
+  for (const set of wornSets(coop)) total += RELIC_SETS[set].bonus[key] ?? 0
+  if (key === 'prod') for (const id of coop.challengesDone ?? []) total += CHALLENGE.get(id)?.prod ?? 0
+  return total
+}
+
+export const researchCost = (coop, id) => Math.ceil(RESEARCH_BY.get(id).cost * RESEARCH_GROWTH ** labLevel(coop, id))
+export const researchHours = (coop, id) => {
+  const r = RESEARCH_BY.get(id)
+  return r.hours[Math.min(r.hours.length - 1, labLevel(coop, id))]
+}
+
+/** Starts a research (one at a time) with eggs. */
+export function startResearch(coop, id, now) {
+  const r = RESEARCH_BY.get(id)
+  if (!r || coop.research?.current || labLevel(coop, id) >= r.max || coop.eggs < researchCost(coop, id)) return null
+  return { ...coop, eggs: coop.eggs - researchCost(coop, id), research: { ...coop.research, current: { id, until: now + researchHours(coop, id) * 3_600_000 } } }
+}
+
+/** A research done at `now` goes up a level. Returns { coop, done } (done: the research, or null). */
+export function finishResearch(coop, now) {
+  const current = coop.research?.current
+  if (!current || now < current.until) return { coop, done: null }
+  const levels = { ...coop.research.levels, [current.id]: labLevel(coop, current.id) + 1 }
+  return { coop: { ...coop, research: { levels, current: null } }, done: RESEARCH_BY.get(current.id) }
+}
+
+/** Speeds the research up with golden feathers: one feather per hour left (rounded up). */
+export const rushCost = (coop, now) => (coop.research?.current ? Math.max(1, Math.ceil((coop.research.current.until - now) / 3_600_000)) : 0)
+export function rushResearch(coop, now) {
+  const cost = rushCost(coop, now)
+  if (!cost || freeFeathers(coop) < cost) return null
+  return finishResearch({ ...coop, featherSpent: (coop.featherSpent ?? 0) + cost, research: { ...coop.research, current: { ...coop.research.current, until: now } } }, now).coop
+}
+
+/** A relic an expedition may bring back. */
+export function rollRelic(trip, roll, rollRarity, rollPick) {
+  if (roll >= (RELIC_CHANCE[trip] ?? 0)) return null
+  let acc = 0
+  let rarity = 'common'
+  for (const [r, p] of Object.entries(RELIC_RARITY)) {
+    acc += p
+    if (rollRarity < acc) {
+      rarity = r
+      break
+    }
+  }
+  const pool = RELICS.filter((r) => r.rarity === rarity)
+  return pool[Math.min(pool.length - 1, Math.floor(rollPick * pool.length))]
+}
+
+/** A relic found: new, or one level up (up to RELIC_MAX_LEVEL). */
+export function addRelic(coop, id) {
+  const relics = coop.relics ?? { owned: {}, worn: [] }
+  const level = Math.min(RELIC_MAX_LEVEL, (relics.owned[id] ?? 0) + 1)
+  const worn = relics.worn.length < RELIC_SLOTS && !relics.worn.includes(id) ? [...relics.worn, id] : relics.worn
+  return { ...coop, relics: { owned: { ...relics.owned, [id]: level }, worn } }
+}
+
+/** Wears or takes off a relic owned. */
+export function toggleRelic(coop, id) {
+  const relics = coop.relics
+  if (!relics?.owned[id]) return coop
+  if (relics.worn.includes(id)) return { ...coop, relics: { ...relics, worn: relics.worn.filter((x) => x !== id) } }
+  if (relics.worn.length >= RELIC_SLOTS) return coop
+  return { ...coop, relics: { ...relics, worn: [...relics.worn, id] } }
+}
+
+/** How the challenge of this run stands: won (reward given), lost (out of time) or still on. */
+export function checkChallenge(coop) {
+  const ch = coop.challenge && CHALLENGE.get(coop.challenge.id)
+  if (!ch) return { coop, won: null, lost: null }
+  if (coop.total >= ch.goal) {
+    return { coop: { ...coop, challenge: null, challengesDone: [...(coop.challengesDone ?? []), ch.id], feathers: coop.feathers + ch.feathers }, won: ch, lost: null }
+  }
+  if (ch.hours && coop.played - coop.challenge.played > ch.hours * 3600) return { coop: { ...coop, challenge: null }, won: null, lost: ch }
+  return { coop, won: null, lost: null }
+}
+
+/** Gives up the challenge of this run (the run goes on, without the rule). */
+export const quitChallenge = (coop) => ({ ...coop, challenge: null })
+
+function validLab(value) {
+  const isMap = (m) => Boolean(m) && typeof m === 'object' && !Array.isArray(m)
+  const num = (n) => Number.isFinite(n) && n >= 0
+  const int = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max
+  const r = value.research
+  if (!isMap(r) || !isMap(r.levels)) return false
+  if (!Object.entries(r.levels).every(([id, n]) => RESEARCH_BY.has(id) && int(n, RESEARCH_BY.get(id).max))) return false
+  if (r.current !== null && !(isMap(r.current) && RESEARCH_BY.has(r.current.id) && num(r.current.until))) return false
+  const rel = value.relics
+  if (!isMap(rel) || !isMap(rel.owned) || !Array.isArray(rel.worn) || rel.worn.length > RELIC_SLOTS) return false
+  if (!Object.entries(rel.owned).every(([id, n]) => RELIC.has(id) && int(n, RELIC_MAX_LEVEL) && n >= 1)) return false
+  if (!rel.worn.every((id) => rel.owned[id])) return false
+  if (value.challenge !== null && !(isMap(value.challenge) && CHALLENGE.has(value.challenge.id) && num(value.challenge.played))) return false
+  return Array.isArray(value.challengesDone) && value.challengesDone.every((id) => CHALLENGE.has(id))
 }
 
 /* ---------- Secret achievements (config/secrets.js) ---------- */
@@ -618,19 +741,21 @@ export function tapValue(coop, now = 0, { lucky = false } = {}) {
     if (upgrade.tapPps) share += upgrade.tapPps
   }
   mult *= 1 + sum(henBonuses(coop), 'tap')
+  mult *= 1 + lasting(coop, 'tap')
   const value = (mult + production(coop) * share) * eventMultiplier(coop, now) * boostFactor(coop, now, 'tap')
   return lucky ? value * 20 : value
 }
 
 export const goldenTapChance = (coop) => sum(henBonuses(coop), 'goldenTap')
 export const goldenSpeed = (coop) =>
-  (1 + sum(henBonuses(coop), 'golden')) * (has(coop, 'golden-eye-2') ? 2 : has(coop, 'golden-eye') ? 1.5 : 1) * (1 + 0.05 * talent(coop, 'golden'))
+  (1 + sum(henBonuses(coop), 'golden')) * (has(coop, 'golden-eye-2') ? 2 : has(coop, 'golden-eye') ? 1.5 : 1) * (1 + 0.05 * talent(coop, 'golden')) * (1 + lasting(coop, 'golden'))
 export const frenzySeconds = (coop) =>
-  FRENZY_SECONDS + sum(henBonuses(coop), 'frenzy') + (has(coop, 'long-frenzy-2') ? 30 : has(coop, 'long-frenzy') ? 15 : 0)
+  FRENZY_SECONDS + sum(henBonuses(coop), 'frenzy') + (has(coop, 'long-frenzy-2') ? 30 : has(coop, 'long-frenzy') ? 15 : 0) + lasting(coop, 'frenzy')
 export const offlineCap = (coop) =>
-  Math.min(OFFLINE_MAX_HOURS * 3600, (has(coop, 'light-sleep-2') ? 16 * 3600 : has(coop, 'light-sleep') ? 12 * 3600 : OFFLINE_CAP) + talent(coop, 'offline') * 3600)
+  Math.min(OFFLINE_MAX_HOURS * 3600, (has(coop, 'light-sleep-2') ? 16 * 3600 : has(coop, 'light-sleep') ? 12 * 3600 : OFFLINE_CAP) + talent(coop, 'offline') * 3600) +
+  lasting(coop, 'offlineHours') * 3600
 export const offlineShare = (coop) =>
-  OFFLINE_SHARE + sum(henBonuses(coop), 'offline') + (has(coop, 'light-sleep-2') ? 0.2 : has(coop, 'light-sleep') ? 0.1 : 0)
+  OFFLINE_SHARE + sum(henBonuses(coop), 'offline') + (has(coop, 'light-sleep-2') ? 0.2 : has(coop, 'light-sleep') ? 0.1 : 0) + lasting(coop, 'offline')
 
 /* ---------- Earning ---------- */
 
@@ -641,7 +766,7 @@ export function tap(coop, n, now, rolls = [], share = 1) {
   const count = Math.max(0, Math.floor(n))
   const chance = goldenTapChance(coop)
   let earned = 0
-  for (let i = 0; i < count; i += 1) earned += tapValue(coop, now, { lucky: chance > 0 && (rolls[i] ?? 1) < chance })
+  if (coop.challenge?.id !== 'no-tap') for (let i = 0; i < count; i += 1) earned += tapValue(coop, now, { lucky: chance > 0 && (rolls[i] ?? 1) < chance })
   return { ...gain(coop, earned * share), taps: coop.taps + count }
 }
 
@@ -694,6 +819,7 @@ export const toMilestone = (count) => {
 
 export function buyBuildings(coop, id, n) {
   if (!BUILDING.has(id)) return coop
+  if (coop.challenge?.id === 'one-building' && Object.entries(coop.buildings).some(([b, count]) => count > 0 && b !== id)) return coop
   const count = n === 'max' ? affordable(coop, id) : n === 'palier' ? (toMilestone(owned(coop, id)) ?? 1) : n
   if (!(count >= 1)) return coop
   const cost = buildingCostN(id, owned(coop, id), count)
@@ -715,6 +841,7 @@ export function upgradeAvailable(coop, upgrade) {
 export const shopUpgrades = (coop) => COOP_UPGRADES.filter((u) => upgradeAvailable(coop, u)).sort((a, b) => a.cost - b.cost)
 
 export function buyUpgrade(coop, id) {
+  if (coop.challenge?.id === 'no-upgrades') return coop
   const upgrade = UPGRADE.get(id)
   if (!upgrade || !upgradeAvailable(coop, upgrade) || coop.eggs < upgrade.cost) return coop
   return { ...coop, eggs: coop.eggs - upgrade.cost, upgrades: [...coop.upgrades, id] }
@@ -951,7 +1078,8 @@ export const hatchCost = (coop) =>
       (1 + HATCH_GROWTH * henLevels(coop)) *
       (has(coop, 'cheap-hatch-2') ? 0.5 : has(coop, 'cheap-hatch') ? 0.7 : 1) *
       (1 - 0.03 * talent(coop, 'hatch')) *
-      (1 - Math.min(0.5, henSum(coop, 'hatch'))),
+      (1 - Math.min(0.5, henSum(coop, 'hatch'))) *
+      (1 - Math.min(0.5, lasting(coop, 'hatch'))),
   )
 
 /** Hatches an egg: with a ticket when there is one, else for eggs. */
@@ -1027,6 +1155,10 @@ export function refresh(coop, now = Date.now()) {
     next = receiveHen({ ...next, legendAt: now }, HEN.get(LEGEND_HEN)).coop
     next = { ...next, skins: next.skins.includes(LEGEND_DECOR) ? next.skins : [...next.skins, LEGEND_DECOR], skin: { ...next.skin, decor: LEGEND_DECOR } }
   }
+  const lab = finishResearch(next, now)
+  next = lab.coop
+  const challenge = checkChallenge(next)
+  next = challenge.coop
   const secrets = []
   for (const id of stateSecrets(next, now)) {
     const result = unlockSecret(next, id)
@@ -1039,7 +1171,7 @@ export function refresh(coop, now = Date.now()) {
   if (duos.length) next = { ...next, duos: [...(next.duos ?? []), ...duos.map((d) => d.id)] }
   const platinum = next.legendAt ? PLATINUM.filter((t) => !next.platinum.includes(t.id) && statOf(next, t.stat) >= t.at) : []
   if (platinum.length) next = { ...next, platinum: [...next.platinum, ...platinum.map((t) => t.id)] }
-  return { coop: next, trophies: earned, platinum, legend, duos, secrets }
+  return { coop: next, trophies: earned, platinum, legend, duos, secrets, research: lab.done, challengeWon: challenge.won, challengeLost: challenge.lost }
 }
 
 export const platinumProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)
@@ -1101,11 +1233,12 @@ export function swapFeathers(coop, kind, now) {
 /** Eggs laid in all moves needed for the next feather. */
 export const nextFeatherAt = (coop) => (feathersFor(coop.lifetime) + 1) ** 3 * FEATHER_BASE
 
-export function moveHouse(coop) {
+export function moveHouse(coop, challengeId = null) {
   const gained = featherGain(coop)
   if (gained < 1) return null
   const feathers = coop.feathers + gained
-  const moved = { ...coop, ...freshRun(coop.perks, coop.buildings), feathers, moves: coop.moves + 1, lastRun: coop.total }
+  const challenge = CHALLENGE.has(challengeId) && !coop.challengesDone?.includes(challengeId) ? { id: challengeId, played: coop.played } : null
+  const moved = { ...coop, ...freshRun(coop.perks, coop.buildings), feathers, moves: coop.moves + 1, lastRun: coop.total, challenge }
   return { coop: refresh(moved).coop, gained }
 }
 
@@ -1373,7 +1506,9 @@ export function claimExpedition(coop, hen, now) {
   if (!e || now < e.end) return null
   const rest = coop.expeditions.filter((x) => x.hen !== hen)
   const paid = pay({ ...coop, expeditions: rest }, placeOk(coop, e.place) ? e.place : 'farm', e.amount)
-  return { coop: { ...paid, tickets: paid.tickets + e.tickets, fragments: paid.fragments + e.fragments }, expedition: e }
+  const found = rollRelic(e.trip, Math.random(), Math.random(), Math.random())
+  const back = { ...paid, tickets: paid.tickets + e.tickets, fragments: paid.fragments + e.fragments }
+  return { coop: found ? addRelic(back, found.id) : back, expedition: e, relic: found }
 }
 
 /** FRAGMENTS_FOR_EGG fragments hatch an epic or legendary hen. */

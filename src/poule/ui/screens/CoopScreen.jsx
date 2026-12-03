@@ -46,6 +46,7 @@ import FarmEditor from '../coop/FarmEditor.jsx'
 import ContestSheet from '../coop/ContestSheet.jsx'
 import CoopWheel from '../coop/CoopWheel.jsx'
 import { BoostBar, Secrets } from '../coop/Boosts.jsx'
+import Lab, { ChallengePicker } from '../coop/Lab.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -62,7 +63,7 @@ const SECTIONS = [
   { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades'] },
   { id: 'hens', label: 'Poules', parts: ['hens', 'adventures'] },
   { id: 'goals', label: 'Objectifs', parts: ['goals', 'trophies'] },
-  { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins', 'prestige', 'secrets'] },
+  { id: 'more', label: 'Plus', parts: ['lab', 'estate', 'market', 'skins', 'prestige', 'secrets'] },
 ]
 const RARITY = new Map(HEN_RARITIES.map((r) => [r.id, r]))
 
@@ -99,6 +100,7 @@ export default function CoopScreen() {
     ...PARTS.filter((p) => p.tab && rules.unlocked(coop, p.id)).map((p) => ({ id: p.id, label: p.tab })),
     ...(rules.unlocked(coop, 'hens') ? [{ id: 'adventures', label: 'Aventures' }] : []),
     ...(Object.keys(coop.buildings).length > 0 && rules.unlocked(coop, 'upgrades') ? [{ id: 'estate', label: 'Domaine' }] : []),
+    ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'lab', label: '🔬 Labo' }] : []),
     { id: 'secrets', label: '🤫 Secrets' },
   ]
   // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
@@ -181,6 +183,7 @@ export default function CoopScreen() {
       {shown === 'prestige' && <Prestige coop={coop} />}
       {shown === 'estate' && <CoopEstate coop={coop} />}
       {shown === 'secrets' && <Secrets coop={coop} />}
+      {shown === 'lab' && <Lab coop={coop} now={now} />}
       <LegendFinale />
       <PortalOverlay />
       <Away />
@@ -708,6 +711,7 @@ function Prestige({ coop }) {
     useShallow((st) => ({ move: st.moveHouse, buy: st.buyPerk, buyTalent: st.buyTalent, buySkin: st.buySkin, wear: st.wearSkin, swap: st.swapFeathers })),
   )
   const [confirm, setConfirm] = useState(false)
+  const [challenge, setChallenge] = useState(null)
   const [view, setView] = useState('perks')
   const gain = rules.featherGain(coop)
   const free = rules.freeFeathers(coop)
@@ -867,7 +871,8 @@ function Prestige({ coop }) {
                 className="big big--buy"
                 onClick={() => {
                   setConfirm(false)
-                  s.move()
+                  s.move(challenge)
+                  setChallenge(null)
                 }}
               >
                 Déménager
@@ -880,6 +885,7 @@ function Prestige({ coop }) {
             Tes poules spéciales devront s’installer : leurs bonus repartent de 0 et reviennent quand le nouveau
             poulailler aura pondu {eggs(coop.total * SETTLE_SHARE)} œufs.
           </p>
+          <ChallengePicker coop={coop} value={challenge} onChange={setChallenge} />
         </Dialog>
       )}
     </>

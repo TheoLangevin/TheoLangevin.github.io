@@ -5,6 +5,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-labo',
+    date: '3 déc. 2026',
+    title: 'Le Labo : recherches, reliques et défis 🔬',
+    items: [
+      '🔬 Recherches (Ferme → Plus → Labo) : 8 progrès permanents (production, hors ligne, œufs dorés, toucher, couveuse, frénésie, durée des boosts). Ils prennent de vraies heures, même jeu fermé, et restent après un déménagement. Pressé ? Finis-les avec des plumes d’or.',
+      '🏺 Reliques : les expéditions en rapportent parfois (surtout les longues). Porte-en 3, fais-les monter de niveau, complète une série pour un gros bonus.',
+      '🏅 Défis de déménagement : déménage avec une règle (sans poules spéciales, sans toucher, un seul bâtiment, sans améliorations, contre la montre). Réussis-le pour des plumes et un bonus de production pour toujours.',
+    ],
+  },
+  {
     id: '2026-12-03-boosts',
     date: '3 déc. 2026',
     title: 'Boosts, gérantes et… secrets 🤫',

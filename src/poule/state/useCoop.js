@@ -40,8 +40,11 @@ export const useCoop = create((set, get) => {
 
   /** Applies a change, then trophies/reveals; tells about what is new. */
   function apply(next, { sync = false } = {}) {
-    const { coop, trophies, platinum, duos, secrets } = rules.refresh(rules.rollDay(next, Date.now()))
+    const { coop, trophies, platinum, duos, secrets, research, challengeWon, challengeLost } = rules.refresh(rules.rollDay(next, Date.now()))
     set({ coop })
+    if (research) pushNotice({ kind: 'achievement', title: `🔬 Recherche terminée : ${research.icon} ${research.label}`, detail: `Niveau ${coop.research.levels[research.id]}` })
+    if (challengeWon) pushNotice({ kind: 'achievement', title: `🏅 Défi réussi : ${challengeWon.label}`, detail: `+${challengeWon.feathers} plumes d’or · +${Math.round(challengeWon.prod * 100)} % de production pour toujours` })
+    if (challengeLost) pushNotice({ kind: 'break', title: `⏱️ Défi raté : ${challengeLost.label}`, detail: 'Le temps est écoulé. Retente-le au prochain déménagement !' })
     for (const secret of secrets ?? []) secretNotice(secret)
     for (const duo of duos ?? []) {
       pushNotice({ kind: 'achievement', title: `${duo.icon} Duo découvert : ${duo.label}`, detail: duo.detail })
@@ -53,7 +56,7 @@ export const useCoop = create((set, get) => {
     for (const trophy of trophies) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée du poulailler · +2 % de production' })
     }
-    if (sync || trophies.length || duos?.length || secrets?.length) keep(true)
+    if (sync || trophies.length || duos?.length || secrets?.length || research || challengeWon || challengeLost) keep(true)
     return coop
   }
 
@@ -326,6 +329,23 @@ export const useCoop = create((set, get) => {
       pushNotice({ kind: 'achievement', title: '🦊 Ouste ! Le renard détale', detail: `Il a laissé tomber ${eggLabel(result.found)} œufs` })
     },
 
+    /* ---------- Lab: research, relics, challenges ---------- */
+
+    startResearch(id) {
+      const next = rules.startResearch(get().coop, id, Date.now())
+      if (next) apply(next, { sync: true })
+    },
+    rushResearch() {
+      const next = rules.rushResearch(get().coop, Date.now())
+      if (next) apply(next, { sync: true })
+    },
+    toggleRelic(id) {
+      apply(rules.toggleRelic(get().coop, id), { sync: true })
+    },
+    quitChallenge() {
+      apply(rules.quitChallenge(get().coop), { sync: true })
+    },
+
     /* ---------- Boosts and managers ---------- */
 
     /** Uses a boost from the bag. */
@@ -555,6 +575,10 @@ export const useCoop = create((set, get) => {
       const e = result.expedition
       const extras = [e.tickets && `🎟️ ${e.tickets}`, e.fragments && `🧩 ${e.fragments}`].filter(Boolean).join(' · ')
       pushNotice({ kind: 'level', title: '🧭 Expédition de retour', detail: `+${eggLabel(e.amount)}${extras ? ` · ${extras}` : ''}` })
+      if (result.relic) {
+        const level = result.coop.relics.owned[result.relic.id]
+        pushNotice({ kind: 'achievement', title: `🏺 Relique trouvée : ${result.relic.icon} ${result.relic.label}`, detail: level > 1 ? `Niveau ${level} !` : 'Nouvelle relique (Plus → Labo)' })
+      }
     },
 
     hatchFragments() {
@@ -808,8 +832,8 @@ export const useCoop = create((set, get) => {
       })
     },
 
-    moveHouse() {
-      const result = rules.moveHouse(get().coop)
+    moveHouse(challengeId = null) {
+      const result = rules.moveHouse(get().coop, challengeId)
       if (!result) return
       usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 10 } })
       apply(result.coop, { sync: true })

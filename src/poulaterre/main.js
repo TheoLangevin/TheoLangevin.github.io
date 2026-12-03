@@ -1,5 +1,5 @@
 import { createFirebaseBackend } from './backend/firebaseBackend.js'
-import { createMemoryBackend } from './backend/memoryBackend.js'
+import { createMemoryBackend, fakePresence } from './backend/memoryBackend.js'
 import { createApp } from './ui/app.js'
 
 /**
@@ -9,5 +9,7 @@ import { createApp } from './ui/app.js'
 const local = ['localhost', '127.0.0.1'].includes(globalThis.location.hostname)
 const demo = local && new URLSearchParams(globalThis.location.search).has('demo')
 const backend = demo ? createMemoryBackend() : createFirebaseBackend()
+// Local demo only: a way for automated play tests to bring other hens into a zone.
+if (demo) globalThis.__poulaterreFake = fakePresence
 
 createApp(document.getElementById('app'), backend).start()

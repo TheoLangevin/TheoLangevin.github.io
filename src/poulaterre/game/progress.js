@@ -4,9 +4,10 @@
  * functions, no clock and no drawing: the simulation (world/sim.js) calls
  * them, the tests check them.
  */
+import { readNest } from './nest.js'
 import { DAILY, QUESTS } from './quests.js'
 
-export const MAX_LEVEL = 20
+export const MAX_LEVEL = 25
 
 /** Total XP needed to reach `level` (level 1 needs 0). Steps grow: 30, 85, 156, 240… */
 export function xpForLevel(level) {
@@ -84,20 +85,24 @@ export const TOTALS = Object.freeze([
   'buses',
   'chats',
   'chouettes',
+  'egouts',
+  'araignees',
   'oeufs',
   'goupil',
   'corbak',
   'fouine',
   'grandduc',
+  'brutus',
 ])
 
 /** Things found or done once, each kept as a list of ids. */
-const LISTS = ['plumes', 'pages', 'notes', 'almanach', 'leviers', 'rencontres', 'lieux', 'zonesVues']
+const LISTS = ['plumes', 'pages', 'notes', 'almanach', 'lettres', 'leviers', 'rencontres', 'lieux', 'zonesVues']
 const LIST_OF_EVENT = {
   plume: 'plumes',
   page: 'pages',
   note: 'notes',
   almanach: 'almanach',
+  lettre: 'lettres',
   levier: 'leviers',
   rencontre: 'rencontres',
   lieu: 'lieux',
@@ -105,7 +110,7 @@ const LIST_OF_EVENT = {
 }
 
 /** Quest goals counted from what was found, whenever it was found. */
-export const FOUND = Object.freeze(['plumes', 'pages', 'notes', 'almanach'])
+export const FOUND = Object.freeze(['plumes', 'pages', 'notes', 'almanach', 'lettres'])
 
 /** The adventure state of a new hen. */
 export const newAdventure = () => ({
@@ -118,11 +123,19 @@ export const newAdventure = () => ({
   pages: [], // grimoire pages found (ids)
   notes: [], // notes of the Fermier found (ids)
   almanach: [], // pages of the Fermier's almanac found (ids)
+  lettres: [], // letters of the Fermier found (ids)
   leviers: [], // levers pulled in the Silo (ids zone:l1…)
   rencontres: [], // people met (ids)
   lieux: [], // places reached (ids)
   zonesVues: [], // zones already visited (ids): the chapter card shows once
   titre: null,
+  temps: 0, // seconds played with the world on screen, in whole minutes (counted since 3 Dec 2026)
+  // The nest (game/nest.js): eggs laid, when they were last counted, the egg being brooded, the chicks, the one following.
+  oeufs: 0,
+  ponte: null,
+  couvee: null,
+  poussins: [],
+  compagnon: null,
   jour: null, // the day's chores: { date: 'YYYY-MM-DD', quetes: { [person]: { etat: 'en-cours' | 'faite', debut } } }
   zone: 'basse-cour', // where the hen stands…
   pos: null, // …and on which tile { x, y }
@@ -153,6 +166,8 @@ export function readAdventure(saved) {
     totaux,
     ...Object.fromEntries(LISTS.map((key) => [key, ids(data[key])])),
     titre: typeof data.titre === 'string' ? data.titre : null,
+    temps: Number.isInteger(data.temps) && data.temps >= 0 ? Math.min(data.temps, 1e9) : 0,
+    ...readNest(data),
     jour: readDay(data.jour),
     zone: typeof data.zone === 'string' ? data.zone : 'basse-cour',
     pos: Number.isInteger(data.pos?.x) && Number.isInteger(data.pos?.y) ? { x: data.pos.x, y: data.pos.y } : null,
@@ -199,7 +214,7 @@ export function acceptQuest(adventure) {
 
 /**
  * Something happened in the world: a counted thing ({ type: one of TOTALS })
- * or a thing found or done once ({ type: 'plume' | 'page' | 'note' | 'almanach' | 'levier' |
+ * or a thing found or done once ({ type: 'plume' | 'page' | 'note' | 'almanach' | 'lettre' | 'levier' |
  * 'rencontre' | 'lieu' | 'zone', id }). Returns the new adventure; the quest
  * turns 'a-rendre' when its goal is met.
  */
@@ -292,3 +307,10 @@ export function completeDaily(adventure, person, today) {
 
 /** The people with a chore today, met or not, in story order. */
 export const DAILY_PEOPLE = Object.freeze(Object.keys(DAILY))
+
+/** « 42 min », « 3 h 05 ». */
+export function playtimeLabel(seconds) {
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes} min`
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
+}

@@ -644,3 +644,161 @@ export const ALMANAC = sprite([
   'pppppppp',
 ])
 export const ALMANAC_PALETTE = Object.freeze({ p: '#4a3a2a', G: '#e8dcb8', y: '#e0b020', b: '#8a6a4a' })
+
+// ---- Season 2 · Chapter V: L'Ombre du Fermier -----------------------------------
+
+/** The Fermier, in his straw hat, with his lantern: walking, and mid-stride. */
+export const FERMIER = sprite([
+  '.....hhhhh......',
+  '....hHHHHHh.....',
+  '..hhhhhhhhhhh...',
+  '....ossssso.....',
+  '....osesssso....',
+  '....osssssno....',
+  '....obbbbbo.....',
+  '.....obbbo......',
+  '...ocuuuuco.....',
+  '..occuuuucco....',
+  '..ocuuuuuuco....',
+  '..ocuuuuuucso...',
+  '..ocuuuuuuc.l...',
+  '..osuuuuuuo.lll.',
+  '...ouuuuuuo.lYl.',
+  '...ouuuuuuo.lYl.',
+  '...ouuuuuuo.lll.',
+  '...ouuuuuuo.....',
+  '...ouuuouuo.....',
+  '...ouuo.ouuo....',
+  '...ouuo..ouo....',
+  '...ouuo..ouo....',
+  '...obbo..obbo...',
+  '..obbbo..obbbo..',
+  '..oooo...oooo...',
+])
+export const FERMIER_STEP = sprite([
+  '.....hhhhh......',
+  '....hHHHHHh.....',
+  '..hhhhhhhhhhh...',
+  '....ossssso.....',
+  '....osesssso....',
+  '....osssssno....',
+  '....obbbbbo.....',
+  '.....obbbo......',
+  '...ocuuuuco.....',
+  '..occuuuucco....',
+  '..ocuuuuuuco....',
+  '..ocuuuuuucso...',
+  '..ocuuuuuuc.l...',
+  '..osuuuuuuo.lll.',
+  '...ouuuuuuo.lYl.',
+  '...ouuuuuuo.lYl.',
+  '...ouuuuuuo.lll.',
+  '...ouuuuuuo.....',
+  '...ouuuouuo.....',
+  '...ouuo.ouuo....',
+  '..ouuo...ouo....',
+  '..ouuo....ouo...',
+  '..obbo....obbo..',
+  '.obbbo....obbbo.',
+  '.oooo.....oooo..',
+])
+export const FERMIER_PALETTE = Object.freeze({ h: '#d8b060', H: '#b08a40', o: '#2a1a10', s: '#e8b890', e: '#140f0f', n: '#d08870', b: '#9a948c', c: '#c0392b', u: '#3a5a8a', l: '#3a3a44', Y: '#ffd34a' })
+
+/** Mistigri, the retired house cat, sitting with his eyes half shut. */
+export const MISTIGRI = sprite([
+  '....o..o....',
+  '....oooo....',
+  '...oyyyyo...',
+  '...okykyo...',
+  '...oyynyo...',
+  '....oyyo....',
+  '...oyyyyo...',
+  '..oyYyyYyo..',
+  '..oyyYyyyo..',
+  '..oyyyyyyoo.',
+  '..oyyyyyyoyo',
+  '...oooooooo.',
+])
+export const MISTIGRI_PALETTE = Object.freeze({ o: '#3a2010', y: '#e08a3a', Y: '#b0602a', k: '#3a2010', n: '#e8a0a8' })
+
+/** A sewer rat of the cellar: the field rat's shape, darker. */
+export const SEWER_RAT_PALETTE = Object.freeze({ ...RAT_PALETTE, k: '#141212', g: '#57524c', G: '#77726b', p: '#c08088', n: '#c08088', t: '#b87a84' })
+
+/** A cellar spider, legs one way and the other. */
+export const SPIDER = sprite([
+  '.o...oooo...o.',
+  '..o.obbbbo.o..',
+  'oo.obbbbbbo.oo',
+  '..obbebbebbo..',
+  'oo.obbbbbbo.oo',
+  '..o.obbbbo.o..',
+  '.o...oooo...o.',
+])
+export const SPIDER_STEP = sprite([
+  'o....oooo....o',
+  '.o..obbbbo..o.',
+  '..oobbbbbboo..',
+  'oo.obebbebo.oo',
+  '..oobbbbbboo..',
+  '.o..obbbbo..o.',
+  'o....oooo....o',
+])
+export const SPIDER_PALETTE = Object.freeze({ o: '#14101a', b: '#3a2e48', e: '#e83a3a' })
+
+/** Brutus, the Fermier's (very long) dog, with his spiked collar. */
+export const BRUTUS = sprite([
+  '..............oo....',
+  '.............obbo...',
+  '............obbbbo..',
+  '...........obbebbbo.',
+  '...........obbbbbbbn',
+  '.o.........obwwwbbo.',
+  'obo......oocscscoo..',
+  '.obooooooobbbbbbbo..',
+  '..obbbbbbbbbbbbbbo..',
+  '..obbbbbbbbbbbbbbo..',
+  '..obdbbbbbbbbbdbbo..',
+  '..obbo.......obbo...',
+  '..obbo.......obbo...',
+  '..oooo.......oooo...',
+])
+export const BRUTUS_RUN = sprite([
+  '..............oo....',
+  '.............obbo...',
+  '............obbbbo..',
+  '...........obbebbbo.',
+  '...........obbbbbbbn',
+  '.o.........obwwwbbo.',
+  'obo......oocscscoo..',
+  '.obooooooobbbbbbbo..',
+  '..obbbbbbbbbbbbbbo..',
+  '..obbbbbbbbbbbbbbo..',
+  '..obdbbbbbbbbbdbbo..',
+  '...obbo.....obbo....',
+  '...obbo.....obbo....',
+  '...oooo.....oooo....',
+])
+export const BRUTUS_PALETTE = Object.freeze({ o: '#2a1a10', b: '#a06a3a', w: '#f6efe4', e: '#140f0f', n: '#1a1010', c: '#3a3a44', s: '#d8d8e0', d: '#7a4a28' })
+
+/** A letter of the Fermier, with a red stamp. */
+export const LETTER = sprite([
+  'ooooooooo',
+  'oWWWWWWWo',
+  'oWoWWWoWo',
+  'oWWoWoWWo',
+  'oWWWoWWWo',
+  'oWWWWWRWo',
+  'ooooooooo',
+])
+export const LETTER_PALETTE = Object.freeze({ o: '#6a5a4a', W: '#f4ecd8', R: '#c0392b' })
+
+// ---- The nest ---------------------------------------------------------------------
+
+/** A chick, standing and mid-step (b body, d wing; colours per kind of chick, game/nest.js). */
+const CHICK_BODY = ['....bb..', '...bbeby', '...bbbb.', '.dbbbbb.', 'ddbbbbbd', '.dddddd.']
+export const CHICK = sprite([...CHICK_BODY, '..y..y..'])
+export const CHICK_STEP = sprite([...CHICK_BODY, '.y...y..'])
+export const chickPalette = (couleurs) => Object.freeze({ ...couleurs, e: '#140f0f', y: '#e08a20' })
+
+/** An egg in the nest, for the HUD. */
+export const NEST_EGG = EGG_SPRITE

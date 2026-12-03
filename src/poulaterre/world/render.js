@@ -4,10 +4,15 @@ import {
   BAT,
   BAT_FLAP,
   BAT_PALETTE,
+  BRUTUS,
+  BRUTUS_PALETTE,
+  BRUTUS_RUN,
   BUZZARD,
   BUZZARD_FLAP,
   BUZZARD_PALETTE,
   CAT,
+  CHICK,
+  CHICK_STEP,
   CAT_PALETTE,
   CAT_STEP,
   CORBAK,
@@ -22,6 +27,9 @@ import {
   EGG_SPRITE,
   FEATHER,
   FEATHER_PALETTE,
+  FERMIER,
+  FERMIER_PALETTE,
+  FERMIER_STEP,
   FOX,
   FOX_PALETTE,
   FOX_STRIDE,
@@ -40,9 +48,13 @@ import {
   GRANDDUC_PALETTE,
   GRILLE,
   GRILLE_PALETTE,
+  LETTER,
+  LETTER_PALETTE,
   LEVER,
   LEVER_DONE_PALETTE,
   LEVER_PALETTE,
+  MISTIGRI,
+  MISTIGRI_PALETTE,
   MOUSE,
   MOUSE_PALETTE,
   MOUSE_STEP,
@@ -64,13 +76,19 @@ import {
   ROOSTER_PALETTE,
   SCARECROW,
   SCARECROW_PALETTE,
+  SEWER_RAT_PALETTE,
+  SPIDER,
+  SPIDER_PALETTE,
+  SPIDER_STEP,
   WEASEL,
   WEASEL_PALETTE,
   WEASEL_RUN,
+  chickPalette,
   flashPalette,
 } from '../art/creatures.js'
 import { HEN, HEN_STRIDE, henPalette } from '../art/hen.js'
 import { spriteImage } from '../art/spriteCache.js'
+import { CHICKS } from '../game/nest.js'
 import { currentQuest, dailyOf } from '../game/progress.js'
 import { PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { TILE, tilesOf } from './tileMap.js'
@@ -109,6 +127,9 @@ const CREATURE_ART = {
   chat: [CAT, CAT_STEP, CAT_PALETTE],
   chouette: [OWL, OWL_FLAP, OWL_PALETTE],
   grandduc: [GRANDDUC, GRANDDUC_FLY, GRANDDUC_PALETTE],
+  egout: [RAT, RAT_STEP, SEWER_RAT_PALETTE],
+  araignee: [SPIDER, SPIDER_STEP, SPIDER_PALETTE],
+  brutus: [BRUTUS, BRUTUS_RUN, BRUTUS_PALETTE],
 }
 const PEOPLE_ART = {
   archibald: [ROOSTER, ROOSTER_PALETTE],
@@ -117,6 +138,7 @@ const PEOPLE_ART = {
   pepin: [PEPIN, PEPIN_PALETTE],
   gaston: [GASTON, GASTON_PALETTE],
   barnabe: [GOAT, GOAT_PALETTE],
+  mistigri: [MISTIGRI, MISTIGRI_PALETTE],
 }
 
 /** How far light reaches in a dark zone, in tiles. */
@@ -153,14 +175,33 @@ export function createRenderer({ layers, plumage, map }) {
   const feather = spriteImage(FEATHER, FEATHER_PALETTE)
   const page = spriteImage(PAGE, PAGE_PALETTE)
   const note = spriteImage(NOTE, NOTE_PALETTE)
-  const findImages = { plume: feather, page, note, almanach: spriteImage(ALMANAC, ALMANAC_PALETTE) }
+  const findImages = {
+    plume: feather,
+    page,
+    note,
+    almanach: spriteImage(ALMANAC, ALMANAC_PALETTE),
+    lettre: spriteImage(LETTER, LETTER_PALETTE),
+  }
+  const fermierFrames = [spriteImage(FERMIER, FERMIER_PALETTE), spriteImage(FERMIER_STEP, FERMIER_PALETTE)]
+  const chickFrames = Object.fromEntries(
+    CHICKS.map((kind) => [kind.id, [spriteImage(CHICK, chickPalette(kind.couleurs)), spriteImage(CHICK_STEP, chickPalette(kind.couleurs))]]),
+  )
   const egg = spriteImage(EGG_SPRITE, EGG_PALETTE)
   const lever = [spriteImage(LEVER, LEVER_PALETTE), spriteImage(LEVER, LEVER_DONE_PALETTE)]
   const grille = spriteImage(GRILLE, GRILLE_PALETTE)
 
+  /** Frames of other hens, by plumage. */
+  const plumageFrames = new Map()
+  const framesOf = (couleur) => {
+    if (!plumageFrames.has(couleur)) {
+      plumageFrames.set(couleur, [spriteImage(HEN, henPalette(couleur)), spriteImage(HEN_STRIDE, henPalette(couleur))])
+    }
+    return plumageFrames.get(couleur)
+  }
+
   return function draw(ctx, view, scene) {
     const { scale, ratio, offset } = view
-    const { state, clock, floats, marker, fainted, exitsOpen } = scene
+    const { state, clock, floats, marker, fainted, exitsOpen, others = [] } = scene
     const time = state.time
 
     /** World (tile units) → device pixels. */
@@ -203,6 +244,19 @@ export function createRenderer({ layers, plumage, map }) {
       ctx.strokeText(text, x, y)
       ctx.fillStyle = color
       ctx.fillText(text, x, y)
+    }
+
+    /** The path of the Fermier's lantern light: a wedge from his hand, as wide as he sees. */
+    function wedge(target, f) {
+      const w = f.walker.state
+      const c = at(w.x, w.y - 0.4)
+      const r = f.vue * TILE * scale
+      const facing = Math.atan2(f.dir.y, f.dir.x)
+      const half = ((f.angle / 2) * Math.PI) / 180
+      target.beginPath()
+      target.moveTo(c.x, c.y)
+      target.arc(c.x, c.y, r, facing - half, facing + half)
+      target.closePath()
     }
 
     function bar(x, y, part, color) {
@@ -293,6 +347,27 @@ export function createRenderer({ layers, plumage, map }) {
 
     for (const creature of state.creatures) {
       if (creature.mode === 'mort') continue
+      if (creature.dive && creature.spec.plongeon.style === 'charge') {
+        // On the ground: he growls in place (shaking), then rushes along his line at the end.
+        const d = creature.dive
+        const t = Math.min(1, (time - d.start) / (d.at - d.start))
+        const u = Math.max(0, (t - 0.75) / 0.25)
+        const x = d.from.x + (d.x - d.from.x) * u
+        const y = d.from.y + (d.y - d.from.y) * u
+        things.push({
+          y,
+          draw: () => {
+            const frames = creatureFrames[creature.spec.sprite]
+            const set = u === 0 && Math.floor(clock * 10) % 2 ? frames.flash : frames.normal
+            shadow(x, y + 0.3, 12)
+            stand(set[u > 0 ? Math.floor(clock * 12) % 2 : 0], x, y + 0.3, {
+              facing: d.x < d.from.x ? -1 : 1,
+              dx: u === 0 ? (Math.floor(clock * 20) % 2 ? 1 : -1) : 0,
+            })
+          },
+        })
+        continue
+      }
       if (creature.dive) {
         // In the air: from where it took off to where it will fall, high in the middle.
         const d = creature.dive
@@ -328,6 +403,50 @@ export function createRenderer({ layers, plumage, map }) {
       })
     }
 
+    const fermier = state.fermier
+    if (fermier) {
+      things.push({
+        y: fermier.walker.state.y,
+        draw: () => {
+          const w = fermier.walker.state
+          const striding = w.moving && Math.floor(w.distance * 3) % 2 === 1
+          shadow(w.x, w.y + 0.3, 12)
+          stand(fermierFrames[striding ? 1 : 0], w.x, w.y + 0.3, { facing: fermier.dir.x < -0.1 ? -1 : 1 })
+        },
+      })
+    }
+
+    const chick = state.poussin
+    if (chick) {
+      things.push({
+        y: chick.walker.state.y,
+        draw: () => {
+          const w = chick.walker.state
+          const stepping = w.moving && Math.floor(w.distance * 6) % 2 === 1
+          const pecking = time - chick.strikeAt < 0.15
+          shadow(w.x, w.y + 0.25, 6)
+          stand(chickFrames[chick.type][stepping ? 1 : 0], w.x, w.y + 0.25, {
+            facing: w.facing,
+            lift: pecking ? -1 : w.moving ? 0 : Math.floor(clock / 0.5) % 2,
+            dx: pecking ? 1 : 0,
+            alpha: fainted ? 0.5 : 1,
+          })
+        },
+      })
+    }
+
+    // The other hens of the zone (world/presence.js), a little see-through so the player's own stands out.
+    for (const other of others) {
+      things.push({
+        y: other.y,
+        draw: () => {
+          const striding = other.moving && Math.floor(clock * 6) % 2 === 1
+          shadow(other.x, other.y + 0.3, 10)
+          stand(framesOf(other.couleur)[striding ? 1 : 0], other.x, other.y + 0.3, { facing: other.facing, alpha: 0.9 })
+        },
+      })
+    }
+
     const hen = state.hen
     things.push({
       y: hen.walker.state.y,
@@ -339,9 +458,9 @@ export function createRenderer({ layers, plumage, map }) {
         shadow(w.x, w.y + 0.3, 10)
         stand(henFrames[striding ? 1 : 0], w.x, w.y + 0.3, {
           facing: w.facing,
-          lift: pecking ? -2 : lift,
+          lift: hen.hidden ? -4 : pecking ? -2 : lift,
           dx: pecking ? 2 : 0,
-          alpha: fainted ? 0.45 : 1,
+          alpha: fainted ? 0.45 : hen.hidden ? 0.55 : 1,
         })
       },
     })
@@ -411,7 +530,8 @@ export function createRenderer({ layers, plumage, map }) {
       for (const p of state.people) {
         if (p.id === 'gaston') lights.push({ x: p.x, y: p.y, r: LIGHT.gaston + 0.25 * Math.sin(clock * 3) })
       }
-      for (const b of state.blasts) if (b.kind !== 'tornade') lights.push({ x: b.x, y: b.y, r: LIGHT.explosion })
+      for (const b of state.blasts) if (b.kind === 'oeuf') lights.push({ x: b.x, y: b.y, r: LIGHT.explosion })
+      if (fermier) lights.push({ x: fermier.walker.state.x, y: fermier.walker.state.y - 0.4, r: 1.2 })
       if (veil.width !== view.width || veil.height !== view.height) {
         veil.width = view.width
         veil.height = view.height
@@ -438,11 +558,25 @@ export function createRenderer({ layers, plumage, map }) {
           night.fill()
         }
       }
+      if (fermier) {
+        night.globalAlpha = 0.85
+        wedge(night, fermier)
+        night.fill()
+      }
       night.globalAlpha = 1
       night.globalCompositeOperation = 'source-over'
       ctx.drawImage(veil, 0, 0)
     }
     const seen = (x, y) => !veil || lights.some((l) => Math.hypot(l.x - x, l.y - y) < l.r * darkness.portee)
+
+    // The Fermier's lantern: a warm wedge on the floor, where a hen outside a basket gets caught.
+    if (fermier) {
+      ctx.globalAlpha = 0.16 + 0.03 * Math.sin(clock * 6)
+      ctx.fillStyle = '#ffd34a'
+      wedge(ctx, fermier)
+      ctx.fill()
+      ctx.globalAlpha = 1
+    }
 
     // Where a diving boss will fall: a shadow that grows, always visible, even at night.
     for (const creature of state.creatures) {
@@ -450,6 +584,19 @@ export function createRenderer({ layers, plumage, map }) {
       const d = creature.dive
       const t = Math.min(1, (time - d.start) / (d.at - d.start))
       const c = at(d.x, d.y + 0.2)
+      if (creature.spec.plongeon.style === 'charge') {
+        const o = at(d.from.x, d.from.y + 0.2)
+        ctx.globalAlpha = Math.floor(clock * 8) % 2 ? 0.85 : 0.45
+        ctx.strokeStyle = '#ff4a3a'
+        ctx.lineWidth = Math.max(3, 3 * scale)
+        ctx.setLineDash([4 * scale, 3 * scale])
+        ctx.beginPath()
+        ctx.moveTo(o.x, o.y)
+        ctx.lineTo(c.x, c.y)
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.globalAlpha = 1
+      }
       const rx = Math.round((4 + t * 14) * scale)
       const ry = Math.round(rx * 0.45)
       ctx.globalAlpha = 0.35 + 0.35 * t
@@ -493,10 +640,16 @@ export function createRenderer({ layers, plumage, map }) {
       const open = exitsOpen?.[exit.char] ?? true
       label(open ? exit.panneau : `${exit.panneau} (fermé)`, spot.x, spot.y, open ? '#f6efe4' : '#ffb4a0', 12)
     }
+    for (const other of others) {
+      if (!seen(other.x, other.y)) continue
+      const feet = at(other.x, other.y + 0.3)
+      label(`${other.nom} · ${other.niveau}`, feet.x, feet.y - (HEN.height + 3) * scale, '#cfe8ff', 12)
+    }
     {
       const w = hen.walker.state
       const feet = at(w.x, w.y + 0.3)
       label(hen.nom, feet.x, feet.y - (HEN.height + 3) * scale)
+      if (hen.hidden) label('cachée', feet.x, feet.y + 14 * ratio, '#c8e6ff', 11)
       if (fainted) label('Zzz…', feet.x + 10 * scale, feet.y - (HEN.height - 2) * scale, '#fff6dc', 12)
     }
 

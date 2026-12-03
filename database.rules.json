@@ -16,7 +16,7 @@
           ".validate": "newData.isString() && newData.val().matches(/^(rousse|blanche|noire|doree|bleue|fauve)$/)"
         },
         "niveau": {
-          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 20 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() >= data.val()))"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 25 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() >= data.val()))"
         },
         "xp": {
           ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() <= 1000000 && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= data.val()))"
@@ -43,6 +43,51 @@
         ".read": "auth != null",
         ".write": "auth != null && (!data.exists() || data.val() === auth.uid)",
         ".validate": "newData.val() === auth.uid && newData.parent().parent().child('joueurs').child(auth.uid).child('nom').val().toLowerCase() === $cle"
+      }
+    },
+    "zones": {
+      "$zone": {
+        ".validate": "$zone.matches(/^(basse-cour|champs|silo-1|silo-2|silo-3|ferme|maison|cave)$/)",
+        "presents": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['nom', 'couleur', 'niveau', 'x', 'y', 'gx', 'gy', 't']) && (!data.exists() || now - data.child('t').val() >= 250)",
+            "nom": {
+              ".validate": "newData.isString() && newData.val() === root.child('joueurs').child(auth.uid).child('nom').val()"
+            },
+            "couleur": {
+              ".validate": "newData.isString() && newData.val() === root.child('joueurs').child(auth.uid).child('couleur').val()"
+            },
+            "niveau": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 25"
+            },
+            "titre": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "x": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 64"
+            },
+            "y": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 64"
+            },
+            "gx": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 64"
+            },
+            "gy": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 64"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          }
+        },
+        "$autre": {
+          ".validate": false
+        }
       }
     }
   }

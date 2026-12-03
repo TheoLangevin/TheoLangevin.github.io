@@ -307,7 +307,7 @@ describe('the Grand-Duc', () => {
     const [pv, his] = [sim.state.hen.pv, duc.pv]
     const landing = run(sim, 3, () => !duc.dive)
     expect(duc.pv).toBe(his)
-    expect(landing).toContainEqual({ type: 'atterrissage', touche: true })
+    expect(landing).toContainEqual({ type: 'atterrissage', kind: 'grandduc', touche: true })
     expect(sim.state.hen.pv).toBe(pv - duc.spec.plongeon.degats)
     expect(duc.walker.state).toMatchObject(target)
   })
@@ -319,7 +319,7 @@ describe('the Grand-Duc', () => {
     const me = sim.state.hen.walker.state
     sim.tap({ x: me.x < 6 ? me.x + 3.5 : me.x - 3.5, y: me.y })
     const landing = run(sim, 3, () => !duc.dive)
-    expect(landing).toContainEqual({ type: 'atterrissage', touche: false })
+    expect(landing).toContainEqual({ type: 'atterrissage', kind: 'grandduc', touche: false })
   })
 })
 
@@ -346,5 +346,95 @@ describe('daily chores, in a zone', () => {
     expect(sim.drainEvents().map((e) => e.type)).toContain('corvee-finie')
     expect(sim.state.hen.xp).toBe(xp + 70)
     expect(sim.turnInDaily('archibald')).toBeNull()
+  })
+})
+
+describe('play time, in a zone', () => {
+  it('counts on screen and saves whole minutes on top of what was played before', () => {
+    const sim = start({ adventure: { ...newAdventure(), temps: 600 } })
+    sim.countTime(59)
+    expect(readAdventure(sim.snapshot().aventure).temps).toBe(600)
+    sim.countTime(2)
+    expect(readAdventure(sim.snapshot().aventure).temps).toBe(660)
+    expect(sim.playtime()).toBe(661)
+  })
+})
+
+/** A small hall: spawn s, a basket 3, and the Fermier walking from the west to the east and back. */
+const hall = () =>
+  createTileMap({
+    id: 'hall-de-test',
+    sol: 'plancher',
+    decor: 'maison',
+    cachettes: '3',
+    fermier: { chemin: [[2, 3], [10, 3]], vitesse: 1.7, vue: 3.2, angle: 80, pause: 1 },
+    rows: ['WWWWWWWWWWWWW', 'W.s.........W', 'W...........W', 'W...........W', 'W......3....W', 'WWWWWWWWWWWWW'],
+  })
+
+describe('the Fermier on his rounds', () => {
+  it('puts a hen he sees back at the front door', () => {
+    const sim = start({ map: hall() })
+    sim.state.hen.walker.place(9.5, 3.5) // right on his way east
+    const events = run(sim, 12, () => sim.state.fermier.caughtAt > 0)
+    expect(events.map((e) => e.type)).toContain('attrapee')
+    expect(sim.state.hen.walker.state).toMatchObject({ x: 2.5, y: 1.5 })
+  })
+
+  it('walks past a hen hidden in a basket', () => {
+    const sim = start({ map: hall() })
+    sim.state.hen.walker.place(7.5, 4.5)
+    const events = run(sim, 20)
+    expect(sim.state.hen.hidden).toBe(true)
+    expect(events.map((e) => e.type)).not.toContain('attrapee')
+  })
+
+  it('does not see behind him', () => {
+    const sim = start({ map: hall() })
+    const f = sim.state.fermier
+    f.dir = { x: 1, y: 0 }
+    f.walker.place(6.5, 3.5)
+    f.waitUntil = 1e9 // he stays put, looking east
+    sim.state.hen.walker.place(3.5, 3.5)
+    expect(run(sim, 3).map((e) => e.type)).not.toContain('attrapee')
+    sim.state.hen.walker.place(8.5, 3.5)
+    expect(run(sim, 1).map((e) => e.type)).toContain('attrapee')
+  })
+})
+
+describe('the nest, in a zone', () => {
+  const t0 = Date.UTC(2026, 11, 3, 12)
+
+  it('says what was laid while the player was away, and broods an egg', () => {
+    let clock = t0 + 95 * 60 * 1000
+    const sim = createSim({
+      map: yard,
+      hen: { nom: 'Cocotte', xp: 0, graines: 0 },
+      adventure: { ...newAdventure(), zone: 'cour-de-test', ponte: t0 },
+      rng: () => 0.5,
+      now: () => clock,
+    })
+    expect(sim.drainEvents()).toContainEqual({ type: 'ponte', pondus: 3 })
+    expect(sim.brood()).toEqual({ ok: true })
+    expect(sim.state.adventure.oeufs).toBe(2)
+    clock += 21 * 60 * 1000
+    const events = run(sim, 6)
+    const born = events.find((e) => e.type === 'eclosion')
+    expect(born.poussin).toMatchObject({ id: 'c1' })
+    expect(sim.state.poussin).toMatchObject({ id: 'c1' })
+  })
+
+  it('has the chick follow the hen and peck at her foe', () => {
+    const chick = { id: 'c1', type: 'jaune', nom: 'Pioupiou' }
+    const adventure = { ...newAdventure(), ponte: t0, poussins: [chick], compagnon: 'c1' }
+    const sim = start({ adventure })
+    expect(sim.state.poussin).toMatchObject({ nom: 'Pioupiou' })
+    const fox = cub(sim)
+    sim.tap({ x: fox.walker.state.x, y: fox.walker.state.y - 0.3 })
+    run(sim, 20, () => fox.mode === 'mort')
+    expect(fox.mode).toBe('mort')
+    expect(sim.state.poussin.strikeAt).toBeGreaterThan(0)
+    sim.follow(null)
+    expect(sim.state.poussin).toBeNull()
+    expect(sim.state.adventure.compagnon).toBeNull()
   })
 })

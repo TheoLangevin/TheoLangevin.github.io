@@ -15,9 +15,10 @@ import {
   skillById,
   writeAdventure,
 } from '../game/progress.js'
-import { ALMANAC, NOTES, PAGES } from '../game/quests.js'
+import { hatch, layEggs, startBrooding } from '../game/nest.js'
+import { ALMANAC, LETTERS, NOTES, PAGES } from '../game/quests.js'
 import { CREATURES } from './creatures.js'
-import { findPath, routeTo, smoothPath } from './path.js'
+import { clearLine, findPath, routeTo, smoothPath } from './path.js'
 import { tilesOf } from './tileMap.js'
 import { createWalker } from './walker.js'
 
@@ -32,7 +33,7 @@ import { createWalker } from './walker.js'
  * changes…). Positions are in tile units, a tile's centre being x + 0.5.
  * `rng` is injectable so tests are repeatable; `canLeave(char, adventure)`
  * says whether an exit is open ({ ok, raison }); `today` ('YYYY-MM-DD')
- * picks the daily chores.
+ * picks the daily chores; `now()` (milliseconds) lays eggs and hatches chicks.
  */
 
 export { CREATURES }
@@ -50,6 +51,8 @@ export const HEN = Object.freeze({
 export const PILE_RESPAWN = 25
 export const EGG = Object.freeze({ portee: 5, vol: 0.45, rayon: 1.6 })
 export const TORNADO = Object.freeze({ rayon: 1.8, force: 1.3 })
+/** The chick at the hen's side: how fast it trots, how close it pecks, how often, and how hard (a share of her attack). */
+export const CHICK = Object.freeze({ vitesse: 4.2, portee: 1.2, cadence: 1.5, force: 0.3 })
 const REACH = 1.0 // tiles from the hen for a creature to bite
 const TALK = 1.6 // tiles from someone (or a lever) to talk to them (or pull it)
 
@@ -59,8 +62,14 @@ const FINDS = {
   page: { liste: 'pages', total: () => PAGES.length, textes: PAGES },
   note: { liste: 'notes', total: () => NOTES.length, textes: NOTES },
   almanach: { liste: 'almanach', total: () => ALMANAC.length, textes: ALMANAC },
+  lettre: { liste: 'lettres', total: () => LETTERS.length, textes: LETTERS },
 }
-const FIND_NAMES = { page: 'Page du grimoire', note: 'Note du Fermier', almanach: 'Page de l’Almanach' }
+const FIND_NAMES = {
+  page: 'Page du grimoire',
+  note: 'Note du Fermier',
+  almanach: 'Page de l’Almanach',
+  lettre: 'Lettre du Fermier',
+}
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const centre = (tile) => ({ x: tile.x + 0.5, y: tile.y + 0.5 })
@@ -72,6 +81,7 @@ export function createSim({
   rng = Math.random,
   canLeave = () => ({ ok: true }),
   today = localDay(),
+  now = () => Date.now(),
 }) {
   const zone = map.zone
   const spawn = centre(map.spawn)
@@ -101,6 +111,7 @@ export function createSim({
       buffUntil: 0,
       safe: { x: Math.floor(start.x), y: Math.floor(start.y) }, // last tile that is not an exit
       leaving: false,
+      hidden: false, // in a basket, where the Fermier cannot see her
       bouncedAt: -99,
     },
     piles: Object.entries(zone.piles ?? {}).flatMap(([char, spec]) =>
@@ -131,8 +142,21 @@ export function createSim({
     }),
     grilles: tilesOf(zone, '|').map((tile) => ({ ...centre(tile), tile })),
     grillesOpen: true,
+    // The Fermier on his rounds (zone.fermier): he puts back at the door any hen he sees outside a basket.
+    fermier: zone.fermier
+      ? {
+          ...zone.fermier,
+          walker: createWalker({ ...centre({ x: zone.fermier.chemin[0][0], y: zone.fermier.chemin[0][1] }), speed: zone.fermier.vitesse }),
+          next: 1,
+          waitUntil: 0,
+          dir: { x: 0, y: 1 },
+          last: centre({ x: zone.fermier.chemin[0][0], y: zone.fermier.chemin[0][1] }),
+          caughtAt: -99,
+        }
+      : null,
+    poussin: null, // the chick following the hen (game/nest.js), see follow()
     eggs: [],
-    blasts: [], // { x, y, at, kind: 'oeuf' | 'tornade' }
+    blasts: [], // { x, y, at, kind: 'oeuf' | 'tornade' | 'plongeon' }
     cooldowns: Object.fromEntries(SKILLS.map((skill) => [skill.id, 0])),
   }
   state.piles.forEach((pile, i) => (pile.id = i))
@@ -142,6 +166,9 @@ export function createSim({
   const events = []
   const emit = (event) => events.push(event)
   const hen = state.hen
+  /** Seconds played since this zone was entered (the saved total is in the adventure). */
+  let played = 0
+  const playtime = () => (savedAdventure.temps ?? 0) + played
 
   function makeCreature(id, kind, tile) {
     const spec = CREATURES[kind]
@@ -215,6 +242,59 @@ export function createSim({
   function gainGrains(amount, at) {
     hen.graines += amount
     float({ x: at.x, y: at.y + 0.4 }, `+${amount} graine${amount > 1 ? 's' : ''}`, 'graine')
+  }
+
+  // ---- The nest ----------------------------------------------------------------
+
+  /** A chick at the hen's side, for the chick the adventure says follows her. */
+  function makeChick() {
+    const chosen = state.adventure.poussins.find((p) => p.id === state.adventure.compagnon)
+    if (!chosen) return null
+    const me = henPos()
+    return { ...chosen, walker: createWalker({ x: me.x - 0.6, y: me.y + 0.2, speed: CHICK.vitesse }), thinkAt: 0, attackAt: 0, strikeAt: -99 }
+  }
+
+  /** Eggs laid since last time, and the brooded egg hatching when its time has come. */
+  function checkNest() {
+    const laid = layEggs(state.adventure, now())
+    if (laid.adventure !== state.adventure) setAdventure(laid.adventure)
+    if (laid.pondus) emit({ type: 'ponte', pondus: laid.pondus })
+    const born = hatch(state.adventure, now(), rng)
+    if (born.poussin) {
+      setAdventure(born.adventure)
+      emit({ type: 'eclosion', poussin: born.poussin })
+      if (!state.poussin) state.poussin = makeChick()
+    }
+  }
+
+  function updateChick(dt) {
+    const chick = state.poussin
+    chick.walker.update(dt)
+    const me = henPos()
+    const c = chick.walker.state
+    if (distance(c, me) > 8) chick.walker.place(me.x - 0.6, me.y + 0.2)
+    const foe = hen.target?.kind === 'creature' ? state.creatures.find((x) => x.id === hen.target.id) : null
+    if (foe && reachable(foe) && distance(foe.walker.state, me) < 4) {
+      // Into the fight: peck what the hen pecks.
+      if (distance(c, foe.walker.state) <= CHICK.portee) {
+        chick.walker.stop()
+        chick.walker.face(foe.walker.state)
+        if (state.time >= chick.attackAt) {
+          chick.attackAt = state.time + CHICK.cadence
+          chick.strikeAt = state.time
+          strike(foe, Math.max(1, Math.round(stats().attaque * CHICK.force)))
+        }
+      } else if (state.time >= chick.thinkAt) {
+        chick.thinkAt = state.time + 0.4
+        walkTo(chick.walker, foe.walker.state, 1)
+      }
+      return
+    }
+    // Otherwise, trot along behind her.
+    if (distance(c, me) > 1.3 && state.time >= chick.thinkAt) {
+      chick.thinkAt = state.time + 0.5
+      walkTo(chick.walker, { x: me.x - 0.7 * (me.facing ?? 1), y: me.y + 0.2 }, 1)
+    }
   }
 
   // ---- Fighting --------------------------------------------------------------
@@ -318,7 +398,7 @@ export function createSim({
       state.blasts.push({ x, y, at: state.time, kind: 'plongeon' })
       const hit = !fainted() && distance(henPos(), { x, y }) <= plongeon.rayon
       if (hit) hurtHen(plongeon.degats, creature)
-      emit({ type: 'atterrissage', touche: hit })
+      emit({ type: 'atterrissage', kind: creature.kind, touche: hit })
       return true
     }
     if (!creature.diveAt) creature.diveAt = state.time + plongeon.tous
@@ -328,6 +408,52 @@ export function createSim({
     creature.dive = { x: her.x, y: her.y, from: { x: creature.walker.state.x, y: creature.walker.state.y }, start: state.time, at: state.time + plongeon.delai }
     emit({ type: 'plongeon', kind: creature.kind })
     return true
+  }
+
+  // ---- The Fermier ------------------------------------------------------------
+
+  /** Whether the Fermier sees a point: close by, or in front of him, in his lantern's reach, nothing in between. */
+  function fermierSees(f, point) {
+    const w = f.walker.state
+    const dx = point.x - w.x
+    const dy = point.y - w.y
+    const gap = Math.hypot(dx, dy)
+    if (gap < 0.9) return true
+    if (gap > f.vue) return false
+    if ((dx * f.dir.x + dy * f.dir.y) / gap < Math.cos(((f.angle / 2) * Math.PI) / 180)) return false
+    return clearLine(map, w, point, 0)
+  }
+
+  function updateFermier(dt) {
+    const f = state.fermier
+    f.walker.update(dt)
+    const w = f.walker.state
+    const moved = Math.hypot(w.x - f.last.x, w.y - f.last.y)
+    if (moved > 1e-4) f.dir = { x: (w.x - f.last.x) / moved, y: (w.y - f.last.y) / moved }
+    f.last = { x: w.x, y: w.y }
+    if (!w.moving) {
+      const [tx, ty] = f.chemin[f.next]
+      if (!f.waitUntil) f.waitUntil = state.time + f.pause
+      else if (state.time >= f.waitUntil) {
+        f.waitUntil = 0
+        f.next = (f.next + 1) % f.chemin.length
+        walkTo(f.walker, centre({ x: tx, y: ty }), 0)
+      } else if (state.time >= f.waitUntil - f.pause / 2) {
+        // Halfway through his pause he turns toward where he goes next.
+        const gap = Math.hypot(tx + 0.5 - w.x, ty + 0.5 - w.y)
+        if (gap > 0.01) f.dir = { x: (tx + 0.5 - w.x) / gap, y: (ty + 0.5 - w.y) / gap }
+      }
+    }
+    if (fainted() || hen.leaving || hen.hidden || state.time - f.caughtAt < 2.5) return
+    if (!fermierSees(f, henPos())) return
+    // Caught: back at the front door, nothing lost but some pride.
+    f.caughtAt = state.time
+    hen.target = null
+    hen.peck = null
+    hen.walker.place(spawn.x, spawn.y)
+    hen.safe = tileOf(spawn)
+    float(spawn, 'Attrapée !', 'blessure')
+    emit({ type: 'attrapee' })
   }
 
   // ---- Updates ---------------------------------------------------------------
@@ -442,6 +568,7 @@ export function createSim({
     } else {
       hen.safe = here
     }
+    hen.hidden = Boolean(zone.cachettes) && map.at(here.x, here.y) === zone.cachettes
 
     for (const find of state.finds) {
       if (find.taken || distance(me, find) > 0.6) continue
@@ -663,6 +790,10 @@ export function createSim({
     return reward
   }
 
+  // The chick at her side, and what the nest did while the player was away.
+  state.poussin = makeChick()
+  checkNest()
+
   return {
     state,
     map,
@@ -670,6 +801,9 @@ export function createSim({
     update(dt) {
       state.time += dt
       updateHen(dt)
+      if (state.poussin && !fainted()) updateChick(dt)
+      if (Math.floor(state.time / 5) !== Math.floor((state.time - dt) / 5)) checkNest()
+      if (state.fermier) updateFermier(dt)
       for (const creature of state.creatures) updateCreature(creature, dt)
       updateEggs()
     },
@@ -695,6 +829,32 @@ export function createSim({
       return reward
     },
 
+    /** Broods an egg: { ok } or { ok: false, raison }. */
+    brood() {
+      const result = startBrooding(state.adventure, now())
+      if (!result.ok) return result
+      setAdventure(result.adventure)
+      emit({ type: 'couvee' })
+      return { ok: true }
+    },
+
+    /** Chooses the chick that follows the hen (null: none). */
+    follow(id) {
+      if (id !== null && !state.adventure.poussins.some((p) => p.id === id)) return
+      setAdventure({ ...state.adventure, compagnon: id })
+      state.poussin = makeChick()
+    },
+
+    now,
+
+    /** Time passes on screen, even while the player reads (the world itself waits). */
+    countTime(dt) {
+      played += dt
+    },
+
+    /** Seconds played in all. */
+    playtime,
+
     /** Events since the last call (floating texts, level ups, dialogues, exits…). */
     drainEvents: () => events.splice(0),
 
@@ -713,7 +873,13 @@ export function createSim({
         niveau: hen.niveau,
         xp: hen.xp,
         graines: hen.graines,
-        aventure: writeAdventure({ ...state.adventure, zone: zone.id, pos: hen.leaving ? hen.safe : tileOf(at) }),
+        // Play time in whole minutes, so a hen standing still is not saved again every few seconds.
+        aventure: writeAdventure({
+          ...state.adventure,
+          temps: Math.floor(playtime() / 60) * 60,
+          zone: zone.id,
+          pos: hen.leaving ? hen.safe : tileOf(at),
+        }),
       }
     },
   }

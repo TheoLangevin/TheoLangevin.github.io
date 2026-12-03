@@ -1,11 +1,13 @@
 import { SKILLS, readAdventure } from '../game/progress.js'
+import { chickKind } from '../game/nest.js'
 import { CHAPTERS, PEOPLE } from '../game/quests.js'
 import { createSaver } from '../game/saver.js'
 import { h } from '../ui/dom.js'
 import { cameraAt, pickScale } from './camera.js'
 import { createHud } from './hud.js'
+import { createPresence } from './presence.js'
 import { createRenderer } from './render.js'
-import { createSim } from './sim.js'
+import { HEN, createSim } from './sim.js'
 import { TILE, createTileMap, tilesOf } from './tileMap.js'
 import { zoneLayer } from './tiles.js'
 import { exitOpen, zoneById } from './zones.js'
@@ -14,6 +16,10 @@ import { exitOpen, zoneById } from './zones.js'
 const FRAME = 1 / 30
 /** Seconds between two automatic saves while something changes. */
 const SAVE_EVERY = 8
+/** Milliseconds between two messages about where the hen walks (others recompute the way between). */
+const SEND_EVERY = 1000
+/** Seconds without a tap before the hen leaves the zone's presence (a phone left on the table costs nothing). */
+const IDLE = 5 * 60
 /** CSS pixels the HUD covers at the top and the bottom: the camera may go that far past the map's edges, so nothing hides under it. */
 const HUD_TOP = 150
 const HUD_BOTTOM = 96
@@ -31,6 +37,7 @@ const VICTORIES = {
   corbak: ['Corbak le Noir est vaincu !', 'Il lâche une clé rouillée et s’envole en croassant des injures.'],
   fouine: ['Dame Fouine est vaincue !', 'Elle lâche la moitié d’un grain doré et file dans un nuage de farine.'],
   grandduc: ['Le Grand-Duc est vaincu !', 'Il lâche quelque chose de doré et disparaît dans la nuit en hululant.'],
+  brutus: ['Brutus est vaincu !', 'Il se roule sur le dos et réclame des caresses. Le livre de recettes est à toi.'],
 }
 
 const AGGRO = {
@@ -38,12 +45,15 @@ const AGGRO = {
   corbak: 'Corbak le Noir fond sur toi en croassant !',
   fouine: 'Dame Fouine retrousse ses babines farineuses. En garde !',
   grandduc: 'Le Grand-Duc ouvre ses yeux orange. Il t’a vue.',
+  brutus: 'Brutus se lève. Il est long. Très long. Et il n’a pas l’air content.',
 }
 
 const PLACES = {
   coeur: 'Te voici au cœur du labyrinthe, face au Grand Épouvantail.',
   sommet: 'Le sommet du Silo. La lune passe par la lucarne. Ça sent la farine… et la fouine.',
   nid: 'Le vieux chêne du Grand-Duc. Des plumes partout, des boutons, des cuillères… et une odeur de souris pas fraîche.',
+  cuisine: 'La cuisine du Fermier. Ça sent la soupe, le vieux pain… et le complot.',
+  livre: 'Le livre de recettes du Fermier, posé sur un tonneau. Page 47 : « Poule au pot ». Brr.',
 }
 
 /**
@@ -51,9 +61,12 @@ const PLACES = {
  * drawn by render.js, with the HUD (hud.js) on top. `hen` is the saved hen
  * (nom, couleur, xp, graines, aventure). `onSave(snapshot)` writes progress
  * to the account and returns a promise; `onLeave(snapshot)` goes back to the
- * hen screen. Call start() once the element is in the page, dispose() when done.
+ * hen screen. `online` ({ join(zone, onChange), serverTime() }, or null) shows
+ * the other hens of the zone, live: the player's own hen is sent as a route
+ * (where she stands, where she goes), at most once a second. Call start()
+ * once the element is in the page, dispose() when done.
  */
-export function createGame({ hen, onSave, onLeave }) {
+export function createGame({ hen, onSave, onLeave, online = null }) {
   /** A zone with its map, painted layers, drawing and simulation. */
   function buildWorld(adventure, xp, graines) {
     const zone = zoneById(adventure.zone)
@@ -69,6 +82,7 @@ export function createGame({ hen, onSave, onLeave }) {
   }
 
   let world = buildWorld(readAdventure(hen.aventure), hen.xp, hen.graines)
+  let presence = createPresence({ map: world.map, speed: HEN.vitesse })
   const saver = createSaver(onSave)
   saver.alreadySaved(world.sim.snapshot())
   const finePointer = globalThis.matchMedia?.('(pointer: fine)').matches ?? false
@@ -99,6 +113,72 @@ export function createGame({ hen, onSave, onLeave }) {
   let lastSave = 0
   let travelling = false
 
+  // ---- The other hens ------------------------------------------------------------
+
+  let link = null // { zone, handle } while the hen is in the zone's presence
+  let joining = false
+  let lastSent = { at: -1e9, gx: NaN, gy: NaN, moving: false }
+  let lastTapAt = 0
+  let known = new Set()
+
+  function connect() {
+    if (!online || link || joining || document.hidden) return
+    const zone = world.zone.id
+    joining = true
+    online
+      .join(zone, (presents) => {
+        if (world.zone.id !== zone) return
+        presence.hear(presents)
+        // Say hello to newcomers.
+        const now = new Set(presents.keys())
+        for (const uid of now) if (!known.has(uid) && presents.get(uid)?.nom) hud.say(`${presents.get(uid).nom} arrive par ici !`)
+        known = now
+      })
+      .then((handle) => {
+        joining = false
+        if (world.zone.id !== zone || document.hidden) return handle.leave().catch(() => {})
+        link = { zone, handle }
+        lastSent = { at: -1e9, gx: NaN, gy: NaN, moving: false }
+      })
+      .catch((error) => {
+        joining = false
+        online = null // rules not published, offline…: play alone, quietly
+        console.warn('Poulaterre : les autres poules ne sont pas joignables.', error)
+      })
+  }
+
+  function disconnect() {
+    if (link) link.handle.leave().catch(() => {})
+    link = null
+    known = new Set()
+    presence.hear(new Map())
+  }
+
+  /** Sends where the hen walks, when it changed and at most once a second. */
+  function shareRoute() {
+    if (!link) return
+    const w = world.sim.state.hen.walker.state
+    const goal = w.moving && w.goal ? w.goal : { x: w.x, y: w.y }
+    const changed = !(Math.hypot(goal.x - lastSent.gx, goal.y - lastSent.gy) < 0.5) || (lastSent.moving && !w.moving)
+    const at = performance.now()
+    if (!changed || at - lastSent.at < SEND_EVERY) return
+    lastSent = { at, gx: goal.x, gy: goal.y, moving: w.moving }
+    const round = (n) => Math.round(n * 100) / 100
+    const { adventure } = world.sim.state
+    link.handle
+      .send({
+        nom: hen.nom,
+        couleur: hen.couleur,
+        niveau: world.sim.state.hen.niveau,
+        titre: adventure.titre ?? '',
+        x: round(w.x),
+        y: round(w.y),
+        gx: round(goal.x),
+        gy: round(goal.y),
+      })
+      .catch((error) => console.warn('Poulaterre : position non envoyée.', error))
+  }
+
   function resize() {
     ratio = globalThis.devicePixelRatio || 1
     canvas.width = Math.max(1, Math.round(element.clientWidth * ratio))
@@ -126,11 +206,13 @@ export function createGame({ hen, onSave, onLeave }) {
     const exitsOpen = Object.fromEntries(
       Object.keys(zone.exits ?? {}).map((char) => [char, exitOpen(zone.id, char, sim.state.adventure).ok]),
     )
+    const others = link ? presence.at(online.serverTime()) : []
     draw(
       ctx,
       { scale, ratio, offset, width: canvas.width, height: canvas.height },
-      { state: sim.state, clock, floats, marker, fainted: sim.fainted(), exitsOpen },
+      { state: sim.state, clock, floats, marker, fainted: sim.fainted(), exitsOpen, others },
     )
+    hud.setOnline(others.length)
     hud.update()
   }
 
@@ -157,9 +239,12 @@ export function createGame({ hen, onSave, onLeave }) {
     const arrival = tilesOf(target, target.arrivals?.[from] ?? 's')[0] ?? null
     const adventure = { ...readAdventure(snapshot.aventure), zone: target.id, pos: arrival }
     curtain.classList.add('closed')
+    disconnect()
     setTimeout(() => {
       hud.closeDialog()
       world = buildWorld(adventure, snapshot.xp, snapshot.graines)
+      presence = createPresence({ map: world.map, speed: HEN.vitesse })
+      connect()
       marker = null
       floats = []
       announceZone()
@@ -194,6 +279,7 @@ export function createGame({ hen, onSave, onLeave }) {
       case 'page':
       case 'note':
       case 'almanach':
+      case 'lettre':
         hud.showReading(event.type, event.numero, event.texte)
         saver.save(world.sim.snapshot())
         break
@@ -205,16 +291,37 @@ export function createGame({ hen, onSave, onLeave }) {
         hud.announce('Une grille se lève !', 'Dans un long grincement, le chemin de l’échelle s’ouvre.')
         break
       case 'plongeon':
-        hud.say('Le Grand-Duc prend son envol… Écarte-toi de son ombre !')
+        hud.say(
+          event.kind === 'brutus'
+            ? 'Brutus gronde et baisse la tête… Écarte-toi de la ligne rouge !'
+            : 'Le Grand-Duc prend son envol… Écarte-toi de son ombre !',
+        )
         break
       case 'atterrissage':
-        if (!event.touche) hud.say('Raté ! Frappe pendant qu’il est au sol !')
+        if (!event.touche) hud.say(event.kind === 'brutus' ? 'Il fonce dans le vide ! Frappe-le !' : 'Raté ! Frappe pendant qu’il est au sol !')
+        break
+      case 'attrapee':
+        hud.say('Le Fermier t’a vue ! « Encore une poule ! » Il te repose dehors, devant la porte.')
         break
       case 'rage':
         if (event.kind === 'fouine') hud.say('Dame Fouine entre dans une rage farineuse ! Elle frappe plus vite.')
         break
       case 'quete-prete':
         hud.say('Quête accomplie ! Va chercher ta récompense.')
+        break
+      case 'ponte':
+        hud.announce(
+          event.pondus > 1 ? `${event.pondus} œufs pondus !` : 'Un œuf pondu !',
+          'Ils t’attendent au nid : journal, onglet Nid.',
+        )
+        saver.save(world.sim.snapshot())
+        break
+      case 'eclosion':
+        hud.announce('Un poussin est né !', `${event.poussin.nom}, ${chickKind(event.poussin.type).nom.toLowerCase()}.`)
+        saver.save(world.sim.snapshot())
+        break
+      case 'couvee':
+        saver.save(world.sim.snapshot())
         break
       case 'corvee-prete':
         hud.say(`Corvée du jour accomplie ! Va voir ${PEOPLE[event.qui].nom}.`)
@@ -269,6 +376,8 @@ export function createGame({ hen, onSave, onLeave }) {
     if (!event.isPrimary || event.button > 0 || travelling) return
     event.preventDefault()
     hud.closeDialog()
+    lastTapAt = clock
+    connect()
     const box = canvas.getBoundingClientRect()
     const x = ((event.clientX - box.left) * ratio + offset.x) / scale / TILE
     const y = ((event.clientY - box.top) * ratio + offset.y) / scale / TILE
@@ -281,12 +390,15 @@ export function createGame({ hen, onSave, onLeave }) {
     const dt = Math.min(0.5, (now - last) / 1000)
     last = now
     clock += dt
+    world.sim.countTime(dt)
     // The world waits while the player reads a dialogue or a page of the grimoire.
     if (!hud.isReading()) {
       const { sim } = world
       sim.update(dt)
       for (const event of sim.drainEvents()) handle(event)
     }
+    if (link && clock - lastTapAt > IDLE) disconnect()
+    shareRoute()
     if (clock - lastSave > SAVE_EVERY) {
       lastSave = clock
       saver.save(world.sim.snapshot())
@@ -311,8 +423,12 @@ export function createGame({ hen, onSave, onLeave }) {
   const onVisibility = () => {
     if (document.hidden) {
       pause()
+      disconnect()
       saver.save(world.sim.snapshot())
-    } else play()
+    } else {
+      play()
+      if (clock - lastTapAt <= IDLE) connect()
+    }
   }
   const resizeObserver = new ResizeObserver(resize)
 
@@ -325,6 +441,9 @@ export function createGame({ hen, onSave, onLeave }) {
       },
       get zone() {
         return world.zone.id
+      },
+      get others() {
+        return link ? presence.at(online.serverTime()) : []
       },
       toScreen: (x, y) => ({
         x: (x * TILE * scale - offset.x) / ratio,
@@ -345,10 +464,12 @@ export function createGame({ hen, onSave, onLeave }) {
       announceZone()
       document.fonts?.load(`600 13px "Pixelify Sans"`).then(render, () => {})
       play()
+      connect()
     },
 
     dispose() {
       pause()
+      disconnect()
       hud.dispose()
       resizeObserver.disconnect()
       canvas.removeEventListener('pointerdown', onPointerDown)

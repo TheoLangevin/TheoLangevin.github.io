@@ -15,6 +15,7 @@ import {
   levelForXp,
   localDay,
   newAdventure,
+  playtimeLabel,
   questProgress,
   readAdventure,
   recordEvent,
@@ -47,12 +48,13 @@ describe('levels', () => {
     expect(henStats(5)).toEqual({ pvMax: 44, attaque: 9 })
     expect(henStats(15)).toEqual({ pvMax: 104, attaque: 24 })
     expect(henStats(20)).toEqual({ pvMax: 134, attaque: 31 })
+    expect(henStats(25)).toEqual({ pvMax: 164, attaque: 39 })
   })
 
-  it('go up to 20 since the Ferme Abandonnée', () => {
-    expect(MAX_LEVEL).toBe(20)
-    expect(levelForXp(xpForLevel(16))).toBe(16)
-    expect(levelForXp(xpForLevel(20) - 1)).toBe(19)
+  it('go up to 25 since the Fermier came back', () => {
+    expect(MAX_LEVEL).toBe(25)
+    expect(levelForXp(xpForLevel(21))).toBe(21)
+    expect(levelForXp(xpForLevel(25) - 1)).toBe(24)
   })
 })
 
@@ -147,14 +149,29 @@ describe('quests', () => {
     expect(checkQuest(acceptQuest(adventure), 16).etat).toBe('a-rendre')
   })
 
-  it('end with the Grain Sacré brought back to Archibald, and the last title', () => {
-    let adventure = { ...newAdventure(), quete: QUESTS.length - 1, rencontres: ['archibald', 'barnabe'] }
-    expect(currentQuest(adventure)).toMatchObject({ id: 'retour-du-grain', donneur: 'barnabe', rendu: 'archibald' })
+  it('bring the Grain Sacré back to Archibald, who then sends the hen to the Fermier’s house', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'retour-du-grain'), rencontres: ['archibald', 'barnabe'] }
+    expect(currentQuest(adventure)).toMatchObject({ donneur: 'barnabe', rendu: 'archibald' })
     // Archibald was met long ago: the quest only asks to walk back to him.
     adventure = checkQuest(acceptQuest(adventure), 18)
     expect(adventure.etat).toBe('a-rendre')
     const { adventure: done, reward } = completeQuest(adventure)
     expect(reward.titre).toBe('Reine du Grain Sacré')
+    expect(currentQuest(done)).toMatchObject({ id: 'lumiere-chez-le-fermier', donneur: 'archibald', rendu: 'mistigri' })
+  })
+
+  it('count the Fermier’s letters found anywhere in his house', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.findIndex((q) => q.id === 'courrier') }
+    for (const id of ['m2', 'm4', 'm1', 'm5']) adventure = recordEvent(adventure, { type: 'lettre', id }, 20)
+    expect(checkQuest(acceptQuest(adventure), 20).etat).toBe('a-rendre')
+  })
+
+  it('end after Brutus, with the fifth title', () => {
+    let adventure = { ...newAdventure(), quete: QUESTS.length - 1 }
+    expect(currentQuest(adventure).id).toBe('brutus')
+    adventure = recordEvent(acceptQuest(adventure), { type: 'brutus' }, 22)
+    const { adventure: done, reward } = completeQuest(adventure)
+    expect(reward.titre).toBe('Ennemie de la Casserole')
     expect(currentQuest(done)).toBeNull()
     expect(completeQuest(done).reward).toBeNull()
   })
@@ -240,5 +257,19 @@ describe('daily chores', () => {
       }
     }
     expect(localDay(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+})
+
+describe('play time', () => {
+  it('reads as minutes, then hours and minutes', () => {
+    expect(playtimeLabel(0)).toBe('0 min')
+    expect(playtimeLabel(42 * 60 + 59)).toBe('42 min')
+    expect(playtimeLabel(3 * 3600 + 5 * 60)).toBe('3 h 05')
+  })
+
+  it('is kept in the saved adventure, and garbage reads as nothing played', () => {
+    expect(readAdventure(writeAdventure({ ...newAdventure(), temps: 7200 })).temps).toBe(7200)
+    expect(readAdventure(JSON.stringify({ temps: -3 })).temps).toBe(0)
+    expect(readAdventure(JSON.stringify({ temps: 'beaucoup' })).temps).toBe(0)
   })
 })

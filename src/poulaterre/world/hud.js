@@ -1,5 +1,16 @@
-import { DAILY_PEOPLE, MAX_LEVEL, SKILLS, currentQuest, dailyOf, henStats, questProgress, xpForLevel } from '../game/progress.js'
+import {
+  DAILY_PEOPLE,
+  MAX_LEVEL,
+  SKILLS,
+  currentQuest,
+  dailyOf,
+  henStats,
+  playtimeLabel,
+  questProgress,
+  xpForLevel,
+} from '../game/progress.js'
 import { journalOf } from '../game/journal.js'
+import { BROODING, CHICKS, LAYING, chickKind, nextEggIn, waitLabel } from '../game/nest.js'
 import { EPILOGUE, PEOPLE, giverOf, receiverOf } from '../game/quests.js'
 import { h } from '../ui/dom.js'
 
@@ -18,6 +29,10 @@ export function createHud({ getSim, finePointer, onLeave }) {
     acceptQuest: () => getSim().acceptQuest(),
     turnInQuest: () => getSim().turnInQuest(),
     acceptDaily: (qui) => getSim().acceptDaily(qui),
+    playtime: () => getSim().playtime(),
+    brood: () => getSim().brood(),
+    follow: (id) => getSim().follow(id),
+    now: () => getSim().now(),
     turnInDaily: (qui) => getSim().turnInDaily(qui),
   }
   const memo = new Map()
@@ -38,6 +53,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
   const choreText = h('small', { class: 'hud-chore' })
   const quest = h('button', { class: 'hud-quest', type: 'button', onclick: () => showQuestDialog(null) }, questText, choreText)
   const toast = h('p', { class: 'hud-toast', role: 'status' })
+  const online = h('p', { class: 'hud-online', hidden: true })
   const hint = h(
     'p',
     { class: 'world-hint' },
@@ -86,6 +102,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
         { class: 'world-buttons' },
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => onLeave() }, 'Poulailler'),
         h('button', { class: 'btn btn-small', type: 'button', onclick: () => showJournal() }, 'Journal'),
+        online,
       ),
     ),
     quest,
@@ -272,6 +289,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
     const [title, button] = {
       note: [`Carnet du Fermier · note ${numero}`, 'Refermer le carnet'],
       almanach: [`Almanach du Fermier · page ${numero}`, 'Refermer l’almanach'],
+      lettre: [`Courrier du Fermier · lettre ${numero}`, 'Reposer la lettre'],
     }[kind] ?? [`Grimoire du Grain Sacré · page ${numero}`, 'Refermer le grimoire']
     openDialog(title, [`« ${texte} »`], [[button, closeDialog, true]])
   }
@@ -282,15 +300,71 @@ export function createHud({ getSim, finePointer, onLeave }) {
   const QUEST_STATES = { 'a-prendre': 'à accepter', 'a-rendre': 'à rendre' }
   const CHORE_STATES = { 'a-prendre': 'à demander', 'a-rendre': 'à rendre' }
 
-  /** The hen's journal (game/journal.js), one tab at a time: quests, grimoire, notebook, finds. */
+  /** The nest tab: eggs, the egg being brooded, the chicks and which one follows. */
+  function nestBody() {
+    const { adventure } = sim.state
+    const now = sim.now()
+    const next = nextEggIn(adventure, now)
+    const act = (fn) => () => {
+      const result = fn()
+      if (result && !result.ok) say(result.raison)
+      showJournal('nid')
+    }
+    return [
+      h(
+        'p',
+        {},
+        h('strong', {}, 'Œufs : '),
+        `${adventure.oeufs}/${LAYING.max}`,
+        h('small', {}, next === null ? ' · nid plein' : ` · prochain œuf dans ${waitLabel(next)}`),
+      ),
+      adventure.couvee
+        ? h('p', {}, h('strong', {}, 'Un œuf couve. '), `Éclosion dans ${waitLabel(adventure.couvee.fin - now)}.`)
+        : h(
+            'div',
+            { class: 'hud-dialog-buttons' },
+            h(
+              'button',
+              { class: 'btn btn-main', type: 'button', onclick: act(() => sim.brood()) },
+              `Couver un œuf (${waitLabel(BROODING)})`,
+            ),
+          ),
+      h(
+        'p',
+        { class: 'journal-missing' },
+        `Chances à l’éclosion : ${CHICKS.map((k) => `${k.nom.replace('Poussin ', '')} ${k.chance} %`).join(', ')}.`,
+      ),
+      adventure.poussins.length
+        ? h(
+            'ul',
+            { class: 'journal-list journal-chicks' },
+            adventure.poussins.map((p) =>
+              h(
+                'li',
+                { class: p.id === adventure.compagnon ? 'done' : null },
+                `${p.nom} `,
+                h('small', {}, `${chickKind(p.type).nom.toLowerCase()} `),
+                p.id === adventure.compagnon
+                  ? h('button', { class: 'journal-tab', type: 'button', onclick: act(() => sim.follow(null)) }, 'Laisser au nid')
+                  : h('button', { class: 'journal-tab', type: 'button', onclick: act(() => sim.follow(p.id)) }, 'Me suivre'),
+              ),
+            ),
+          )
+        : h('p', {}, 'Pas encore de poussin. Couve un œuf : il éclot en vingt minutes, même si tu fermes le jeu.'),
+    ]
+  }
+
+  /** The hen's journal (game/journal.js), one tab at a time: quests, nest, grimoire, notebook, finds. */
   function showJournal(tab = 'quetes') {
     const { adventure, hen } = sim.state
     const j = journalOf(adventure, hen.niveau, sim.state.today)
     const tabs = [
       ['quetes', 'Quêtes'],
+      ['nid', 'Nid'],
       j.grimoire && ['grimoire', 'Grimoire'],
       j.carnet && ['carnet', 'Carnet'],
       j.almanach && ['almanach', 'Almanach'],
+      j.courrier && ['courrier', 'Courrier'],
       ['trouvailles', 'Trouvailles'],
     ].filter(Boolean)
 
@@ -302,9 +376,11 @@ export function createHud({ getSim, finePointer, onLeave }) {
     ]
 
     let body
-    if (tab === 'grimoire' && j.grimoire) body = readings(j.grimoire, 'Page', 'page')
+    if (tab === 'nid') body = nestBody()
+    else if (tab === 'grimoire' && j.grimoire) body = readings(j.grimoire, 'Page', 'page')
     else if (tab === 'carnet' && j.carnet) body = readings(j.carnet, 'Note', 'note')
     else if (tab === 'almanach' && j.almanach) body = readings(j.almanach, 'Page', 'page')
+    else if (tab === 'courrier' && j.courrier) body = readings(j.courrier, 'Lettre', 'lettre')
     else if (tab === 'trouvailles') {
       body = [
         h(
@@ -318,6 +394,7 @@ export function createHud({ getSim, finePointer, onLeave }) {
       ]
     } else {
       body = [
+        h('p', {}, h('strong', {}, 'Temps de jeu : '), playtimeLabel(sim.playtime())),
         j.titres.length ? h('p', {}, h('strong', {}, 'Titres : '), j.titres.map((t) => `« ${t} »`).join(', ')) : null,
         ...j.chapitres.map((chapter) =>
           h(
@@ -404,7 +481,8 @@ export function createHud({ getSim, finePointer, onLeave }) {
     const max = hen.niveau >= MAX_LEVEL
     set('xp', (v) => (xpText.textContent = v), max ? 'XP max' : `XP ${hen.xp - floor}/${ceiling - floor}`)
     set('xpFill', (v) => (xpFill.style.width = `${v}%`), max ? 100 : Math.floor((100 * (hen.xp - floor)) / (ceiling - floor)))
-    set('grains', (v) => (grains.textContent = v), `Graines : ${hen.graines}`)
+    const eggs = state.adventure.oeufs
+    set('grains', (v) => (grains.textContent = v), eggs ? `Graines : ${hen.graines} · Œufs : ${eggs}` : `Graines : ${hen.graines}`)
 
     const adventure = state.adventure
     const q = currentQuest(adventure)
@@ -454,6 +532,12 @@ export function createHud({ getSim, finePointer, onLeave }) {
     showQuestDialog,
     showReading,
     showJournal,
+    /** How many other hens are in the zone right now. */
+    setOnline: (n) =>
+      set('online', (v) => {
+        online.hidden = v === 0
+        online.textContent = v === 1 ? '+1 poule ici' : `+${v} poules ici`
+      }, n),
     closeDialog,
     /** True while a dialogue is open: the world waits for the player to read. */
     isReading: () => !dialog.hidden,

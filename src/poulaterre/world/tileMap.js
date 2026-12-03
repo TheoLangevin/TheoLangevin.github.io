@@ -68,6 +68,19 @@ export const LEGEND = Object.freeze({
   k: { name: 'repaire de chat', walk: true },
   q: { name: 'perchoir de chouette', walk: true },
   I: { name: 'vieux chêne du Grand-Duc', walk: true },
+  // Season 2: the Fermier's house and cellar.
+  1: { name: 'maison du Fermier', walk: false },
+  2: { name: 'table', walk: false },
+  3: { name: 'panier', walk: true },
+  4: { name: 'cuisinière', walk: false },
+  5: { name: 'buffet', walk: false },
+  6: { name: 'lit', walk: false },
+  7: { name: 'fauteuil', walk: false },
+  8: { name: 'bibliothèque', walk: false },
+  9: { name: 'escalier de la cave', walk: true },
+  0: { name: 'Mistigri', walk: false },
+  b: { name: 'lettre du Fermier', walk: true },
+  d: { name: 'point d’arrivée', walk: true },
 })
 
 /** Every tile holding `char`, as [{ x, y }], in reading order. */
@@ -109,7 +122,7 @@ export function createTileMap(zone) {
   const walkable = (x, y) => Boolean(LEGEND[at(x, y)]?.walk) && !closed.has(`${x},${y}`)
   const spawn = tilesOf(zone, 's')[0] ?? null
   const buildings = Object.fromEntries(
-    ['P', 'S', 'R', 'Y'].map((char) => [char, boxOf(rows, char)]).filter(([, box]) => box),
+    ['P', 'S', 'R', 'Y', '1'].map((char) => [char, boxOf(rows, char)]).filter(([, box]) => box),
   )
   return { zone, width, height, at, walkable, closed, spawn, buildings, building: buildings.P ?? null }
 }

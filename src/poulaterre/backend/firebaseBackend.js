@@ -21,6 +21,7 @@ export function createFirebaseBackend() {
   let auth = null
   let db = null
   let rtdb = null
+  let clockOffset = 0 // the server's time minus the device's, as Firebase measures it
 
   const read = async (path) => (await rtdb.get(rtdb.ref(db, path))).val()
 
@@ -48,6 +49,42 @@ export function createFirebaseBackend() {
       auth = createFirebaseAuth({ auth: authSdk.getAuth(firebaseApp), authSdk })
       db = database.getDatabase(firebaseApp)
       rtdb = database
+      rtdb.onValue(rtdb.ref(db, '.info/serverTimeOffset'), (snap) => (clockOffset = snap.val() ?? 0))
+    },
+
+    serverTime: () => Date.now() + clockOffset,
+
+    /**
+     * Live presence in a zone (/zones/{zone}/presents): the player's own hen,
+     * removed by the server if the connection drops, and the others, heard
+     * as they come, move and go. Only the player's zone is listened to.
+     */
+    async joinZone(uid, zone, { onChange }) {
+      const presents = rtdb.ref(db, `zones/${zone}/presents`)
+      const mine = rtdb.ref(db, `zones/${zone}/presents/${uid}`)
+      await rtdb.onDisconnect(mine).remove()
+      const others = new Map()
+      const heard = (snap) => {
+        if (snap.key === uid) return
+        others.set(snap.key, snap.val())
+        onChange(new Map(others))
+      }
+      const unsubscribe = [
+        rtdb.onChildAdded(presents, heard),
+        rtdb.onChildChanged(presents, heard),
+        rtdb.onChildRemoved(presents, (snap) => {
+          others.delete(snap.key)
+          onChange(new Map(others))
+        }),
+      ]
+      return {
+        send: (present) => rtdb.set(mine, { ...present, t: rtdb.serverTimestamp() }),
+        async leave() {
+          unsubscribe.forEach((stop) => stop())
+          await rtdb.remove(mine)
+          await rtdb.onDisconnect(mine).cancel()
+        },
+      }
     },
 
     onUserChanged: (listener) => auth.onUserChanged(listener),

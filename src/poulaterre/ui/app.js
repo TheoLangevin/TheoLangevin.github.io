@@ -2,7 +2,7 @@ import { describeAuthError } from '../../poule/account/firebase/createFirebaseAu
 import { DEFAULT_PLUMAGE, NAME_MAX, NAME_MIN, PLUMAGES, plumageById } from '../config.js'
 import { checkName } from '../domain/name.js'
 import { grainsLabel } from '../domain/profile.js'
-import { readAdventure } from '../game/progress.js'
+import { playtimeLabel, readAdventure } from '../game/progress.js'
 import { createGame } from '../world/game.js'
 import { h } from './dom.js'
 import { createHenView } from './henView.js'
@@ -24,6 +24,10 @@ const WHERE = {
   ferme: {
     lore: 'La Ferme Abandonnée t’attend sous la lune. Barnabé rumine, les chouettes veillent, et le Grand-Duc collectionne tout ce qui brille.',
     bouton: 'Retourner à la Ferme',
+  },
+  maison: {
+    lore: 'La maison du Fermier t’attend, à pas de loup. Mistigri somnole près de la porte, la lanterne du Fermier passe et repasse, et Brutus garde la cave.',
+    bouton: 'Retourner chez le Fermier',
   },
 }
 
@@ -138,7 +142,7 @@ export function createApp(root, backend) {
     const plumage = plumageById(hen.couleur)
     const adventure = readAdventure(hen.aventure)
     const title = adventure.titre
-    const place = adventure.zone.startsWith('silo') ? 'silo' : adventure.zone
+    const place = adventure.zone.startsWith('silo') ? 'silo' : adventure.zone === 'cave' ? 'maison' : adventure.zone
     const words = WHERE[place] ?? WHERE['basse-cour']
     show(
       screen(
@@ -151,6 +155,7 @@ export function createApp(root, backend) {
             `Poule ${plumage.label.toLowerCase()} de niveau ${hen.niveau} · ${grainsLabel(hen.graines)}`,
           ),
           title ? h('p', { class: 'stats title' }, `« ${title} »`) : null,
+          adventure.temps >= 60 ? h('p', { class: 'stats' }, `Temps de jeu : ${playtimeLabel(adventure.temps)}`) : null,
           h(
             'p',
             { class: 'lore' },
@@ -183,6 +188,10 @@ export function createApp(root, backend) {
         hen = { ...hen, ...progress }
         showHen()
       },
+      // The other hens of the zone, live (when the backend offers it).
+      online: backend.joinZone
+        ? { join: (zone, onChange) => backend.joinZone(uid, zone, { onChange }), serverTime: () => backend.serverTime() }
+        : null,
     })
     own(game.dispose)
     show(game.element)

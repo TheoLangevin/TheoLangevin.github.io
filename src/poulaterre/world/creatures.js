@@ -4,7 +4,8 @@
  * `vole` that it flies. Passive creatures only fight when attacked;
  * aggressive ones charge a hen that comes within `vue` tiles. `laisse`: how
  * far from home they chase. `rage`: below that share of its health, a boss
- * strikes at a faster `cadence`.
+ * strikes at a faster `cadence`. `plongeon`: a boss that dives on the hen
+ * (see the Grand-Duc).
  */
 export const CREATURES = Object.freeze({
   renardeau: {
@@ -156,5 +157,76 @@ export const CREATURES = Object.freeze({
     chef: true,
     // Below half her health she strikes faster.
     rage: { seuil: 0.5, cadence: 0.85 },
+  },
+  buse: {
+    nom: 'Buse',
+    niveau: 15,
+    pv: 120,
+    attaque: 12,
+    cadence: 1.2,
+    vitesse: 3.6,
+    xp: 120,
+    graines: [8, 14],
+    agressif: true,
+    vue: 3,
+    laisse: 7,
+    reapparition: 30,
+    compte: 'buses',
+    sprite: 'buse',
+    vole: true,
+  },
+  chat: {
+    nom: 'Chat de gouttière',
+    niveau: 16,
+    pv: 150,
+    attaque: 13,
+    cadence: 1.1,
+    vitesse: 3.8,
+    xp: 150,
+    graines: [10, 16],
+    agressif: true,
+    vue: 2.5,
+    laisse: 6,
+    reapparition: 35,
+    compte: 'chats',
+    sprite: 'chat',
+  },
+  chouette: {
+    nom: 'Chouette',
+    niveau: 17,
+    pv: 150,
+    attaque: 14,
+    cadence: 1.2,
+    vitesse: 3.4,
+    xp: 170,
+    graines: [10, 18],
+    agressif: true,
+    vue: 3.5,
+    laisse: 7,
+    reapparition: 35,
+    compte: 'chouettes',
+    sprite: 'chouette',
+    vole: true,
+  },
+  grandduc: {
+    nom: 'Le Grand-Duc',
+    niveau: 20,
+    pv: 850,
+    attaque: 13,
+    cadence: 1.2,
+    vitesse: 3.2,
+    xp: 1200,
+    graines: [250, 300],
+    agressif: true,
+    vue: 4.5,
+    laisse: 9,
+    reapparition: 180,
+    compte: 'grandduc',
+    sprite: 'grandduc',
+    chef: true,
+    vole: true,
+    // Every `tous` seconds he flies up, then falls `delai` seconds later where the hen stood:
+    // `degats` to her if she is still within `rayon` tiles. Out of reach while in the air.
+    plongeon: { tous: 6, delai: 1.3, rayon: 1.4, degats: 45 },
   },
 })

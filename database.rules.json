@@ -16,7 +16,7 @@
           ".validate": "newData.isString() && newData.val().matches(/^(rousse|blanche|noire|doree|bleue|fauve)$/)"
         },
         "niveau": {
-          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 15 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() >= data.val()))"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 20 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() >= data.val()))"
         },
         "xp": {
           ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() <= 1000000 && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= data.val()))"

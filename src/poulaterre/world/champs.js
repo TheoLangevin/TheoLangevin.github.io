@@ -6,6 +6,7 @@
  *   c  crow                  K  Corbak le Noir            p  a page of the grimoire
  *   X  the heart of the maze (a place)                    <  the way back to the Basse-cour
  *   D  the door of the Silo (chapter III)                 e  where hens arrive from the Silo
+ *   >  the old path to the Ferme Abandonnée (chapter IV)  a  where hens arrive from the Ferme
  * The maze in the north was generated once (seeded) and pasted here.
  */
 export const CHAMPS = Object.freeze({
@@ -24,8 +25,9 @@ export const CHAMPS = Object.freeze({
   exits: {
     '<': { vers: 'basse-cour', panneau: '← Basse-cour' },
     D: { vers: 'silo-1', panneau: 'Silo' },
+    '>': { vers: 'ferme', panneau: 'Ferme →' },
   },
-  arrivals: { 'basse-cour': 's', 'silo-1': 'e' },
+  arrivals: { 'basse-cour': 's', 'silo-1': 'e', ferme: 'a' },
   rows: Object.freeze([
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
@@ -43,8 +45,8 @@ export const CHAMPS = Object.freeze({
     'TT.......CCCCCCCCC......:,.......SSSS.TT',
     'T<::.....,............,.:......,.SSDS.TT',
     'T<:s:::::::::::::::::::::::::::::::e:.TT',
-    'TT....................................TT',
-    'TT..............r.....................TT',
+    'TT...................................a>T',
+    'TT..............r.....................>T',
     'TT.....CCCCCCCCC.....j......CCC..T....TT',
     'TT.....CCCCCCCCC........c...CCC,...K.,TT',
     'TT.........r...r.........,............TT',

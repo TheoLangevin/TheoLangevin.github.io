@@ -6,7 +6,7 @@
  */
 import { QUESTS } from './quests.js'
 
-export const MAX_LEVEL = 15
+export const MAX_LEVEL = 20
 
 /** Total XP needed to reach `level` (level 1 needs 0). Steps grow: 30, 85, 156, 240… */
 export function xpForLevel(level) {
@@ -81,18 +81,23 @@ export const TOTALS = Object.freeze([
   'souris',
   'chauves-souris',
   'belettes',
+  'buses',
+  'chats',
+  'chouettes',
   'oeufs',
   'goupil',
   'corbak',
   'fouine',
+  'grandduc',
 ])
 
 /** Things found or done once, each kept as a list of ids. */
-const LISTS = ['plumes', 'pages', 'notes', 'leviers', 'rencontres', 'lieux', 'zonesVues']
+const LISTS = ['plumes', 'pages', 'notes', 'almanach', 'leviers', 'rencontres', 'lieux', 'zonesVues']
 const LIST_OF_EVENT = {
   plume: 'plumes',
   page: 'pages',
   note: 'notes',
+  almanach: 'almanach',
   levier: 'leviers',
   rencontre: 'rencontres',
   lieu: 'lieux',
@@ -100,7 +105,7 @@ const LIST_OF_EVENT = {
 }
 
 /** Quest goals counted from what was found, whenever it was found. */
-export const FOUND = Object.freeze(['plumes', 'pages', 'notes'])
+export const FOUND = Object.freeze(['plumes', 'pages', 'notes', 'almanach'])
 
 /** The adventure state of a new hen. */
 export const newAdventure = () => ({
@@ -112,6 +117,7 @@ export const newAdventure = () => ({
   plumes: [], // golden feathers found (ids)
   pages: [], // grimoire pages found (ids)
   notes: [], // notes of the Fermier found (ids)
+  almanach: [], // pages of the Fermier's almanac found (ids)
   leviers: [], // levers pulled in the Silo (ids zone:l1…)
   rencontres: [], // people met (ids)
   lieux: [], // places reached (ids)
@@ -180,7 +186,7 @@ export function acceptQuest(adventure) {
 
 /**
  * Something happened in the world: a counted thing ({ type: one of TOTALS })
- * or a thing found or done once ({ type: 'plume' | 'page' | 'note' | 'levier' |
+ * or a thing found or done once ({ type: 'plume' | 'page' | 'note' | 'almanach' | 'levier' |
  * 'rencontre' | 'lieu' | 'zone', id }). Returns the new adventure; the quest
  * turns 'a-rendre' when its goal is met.
  */

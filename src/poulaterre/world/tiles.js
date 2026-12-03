@@ -67,6 +67,21 @@ const C = {
   stoneLight: '#c2bcb2',
   daylight: '#bfe39a',
   moon: '#a9b8d8',
+  // The Ferme Abandonnée.
+  barn: '#8e3f2e',
+  barnDark: '#5e2618',
+  barnLight: '#a85a42',
+  barnRoof: '#4e4440',
+  barnRoofDark: '#36302d',
+  barnRoofLight: '#6a605a',
+  gap: '#1a1210',
+  tractor: '#b0402a',
+  tractorDark: '#6e2618',
+  tractorLight: '#d06a4a',
+  tyre: '#1e1c1c',
+  tyreLight: '#3e3a3a',
+  weed: '#3f7a3a',
+  weedLight: '#7ab45a',
 }
 
 /** Sprites for single-tile scenery: o outline, L light, l mid, D dark, T trunk; other keys per sprite. */
@@ -455,8 +470,8 @@ function crate(ctx, px, py, x, y) {
 }
 
 /** A lantern on a post; its flame flickers between the two frames. */
-function lantern(ctx, px, py, x, y, frame) {
-  planks(ctx, px, py, x, y)
+function lantern(ctx, px, py, x, y, frame, ground = planks) {
+  ground(ctx, px, py, x, y)
   dot(ctx, 'rgba(255, 211, 74, 0.25)', px + 2, py + 2, 12, 12)
   dot(ctx, C.woodDark, px + 7, py + 8, 2, 7)
   dot(ctx, C.woodDark, px + 5, py + 14, 6, 1)
@@ -527,6 +542,124 @@ function moonlit(ctx, px, py, x, y) {
   ctx.globalAlpha = 0.35
   dot(ctx, C.moon, px, py, TILE, TILE)
   ctx.globalAlpha = 1
+}
+
+// ---- The Ferme Abandonnée ----------------------------------------------------------
+
+/** A filled circle of sprite pixels. */
+function disc(ctx, cx, cy, r, color) {
+  ctx.fillStyle = color
+  for (let j = -r; j <= r; j++) {
+    const half = Math.floor(Math.sqrt(r * r - j * j) + 0.3)
+    ctx.fillRect(cx - half, cy + j, half * 2 + 1, 1)
+  }
+}
+
+function weeds(ctx, px, py, x, y) {
+  grass(ctx, px, py, x, y)
+  const rand = tileRandom(x, y, 22)
+  for (let k = 0; k < 7; k++) {
+    const wx = px + 1 + Math.floor(rand() * 13)
+    const tall = 5 + Math.floor(rand() * 6)
+    dot(ctx, C.weed, wx, py + TILE - 2 - tall, 1, tall)
+    dot(ctx, C.weedLight, wx + 1, py + TILE - tall, 1, tall - 2)
+    if (rand() < 0.3) dot(ctx, '#d8c86a', wx, py + TILE - 3 - tall, 2, 1)
+  }
+}
+
+/** The old well: a stone ring, black water, a little wooden roof. */
+function well(ctx, px, py, x, y) {
+  grass(ctx, px, py, x, y)
+  disc(ctx, px + 8, py + 10, 6, C.stoneDark)
+  disc(ctx, px + 8, py + 10, 5, C.stone)
+  disc(ctx, px + 8, py + 10, 3, '#0c1418')
+  dot(ctx, C.stoneLight, px + 4, py + 6, 8, 1)
+  dot(ctx, C.woodDark, px + 2, py + 1, 2, 10)
+  dot(ctx, C.woodDark, px + 12, py + 1, 2, 10)
+  dot(ctx, C.roofDark, px + 1, py, 14, 3)
+  dot(ctx, C.wood, px + 4, py + 4, 8, 1)
+}
+
+/** The ruined barn, drawn over its tiles: faded red planks with gaps, a holed roof, a door hanging open. */
+function barn(ctx, { x0, y0, x1, y1 }) {
+  const px = x0 * TILE
+  const py = y0 * TILE
+  const w = (x1 - x0 + 1) * TILE
+  const h = (y1 - y0 + 1) * TILE
+  const roofH = Math.round(h * 0.45)
+  const rand = tileRandom(x0, y0, 21)
+  // Walls.
+  dot(ctx, C.barnDark, px + 2, py + roofH - 2, w - 4, h - roofH + 2)
+  dot(ctx, C.barn, px + 3, py + roofH - 1, w - 6, h - roofH)
+  for (let k = px + 7; k < px + w - 4; k += 5) {
+    dot(ctx, C.barnDark, k, py + roofH, 1, h - roofH - 1)
+    dot(ctx, C.barnLight, k + 1, py + roofH, 1, h - roofH - 1)
+  }
+  for (let k = 0; k < 8; k++) {
+    const gx = px + 6 + Math.floor(rand() * (w - 14))
+    const gy = py + roofH + 3 + Math.floor(rand() * (h - roofH - 12))
+    dot(ctx, C.gap, gx, gy, 3, 2 + Math.floor(rand() * 5))
+  }
+  // Roof: a wide trapezoid of dark shingles, with holes.
+  for (let j = 0; j < roofH; j++) {
+    const inset = Math.round(((roofH - j) * w) / (roofH * 4))
+    dot(ctx, C.barnRoofDark, px + inset, py + j, w - inset * 2, 1)
+    dot(ctx, j % 4 === 3 ? C.barnRoofDark : C.barnRoof, px + inset + 1, py + j, w - inset * 2 - 2, 1)
+  }
+  dot(ctx, C.barnRoofLight, px + Math.round(w / 4) + 1, py + 1, w - Math.round(w / 4) * 2 - 2, 1)
+  for (let k = 0; k < 5; k++) {
+    const hx = px + 14 + Math.floor(rand() * (w - 32))
+    const hy = py + 4 + Math.floor(rand() * (roofH - 10))
+    dot(ctx, C.gap, hx, hy, 4 + Math.floor(rand() * 4), 3)
+  }
+  dot(ctx, C.barnRoofDark, px, py + roofH - 1, w, 2)
+  // Hay loft, under the ridge.
+  const cx = px + Math.round(w / 2)
+  dot(ctx, C.barnDark, cx - 6, py + roofH + 2, 12, 9)
+  dot(ctx, C.gap, cx - 5, py + roofH + 3, 10, 7)
+  dot(ctx, C.grain, cx - 4, py + roofH + 7, 8, 3)
+  // The door: one leaf hanging open on the dark, the other braced with a white X.
+  const dy = py + h - 26
+  dot(ctx, C.barnDark, cx - 17, dy - 1, 34, 27)
+  dot(ctx, C.gap, cx - 16, dy, 16, 26)
+  dot(ctx, C.barn, cx, dy, 16, 26)
+  for (let k = 0; k < 16; k++) {
+    dot(ctx, '#e8dcc8', cx + k, dy + Math.round(k * 1.6), 1, 1)
+    dot(ctx, '#e8dcc8', cx + 15 - k, dy + Math.round(k * 1.6), 1, 1)
+  }
+  for (let k = 0; k < 10; k++) dot(ctx, C.barnLight, cx - 16 + Math.round(k * 0.6), dy + 2 + k * 2, 2, 2)
+}
+
+/** The old tractor: rusty red, a big wheel at the back, a small one in front, weeds growing through. */
+function tractor(ctx, { x0, y0 }) {
+  const px = x0 * TILE
+  const py = y0 * TILE
+  // Hood and engine.
+  dot(ctx, C.tractorDark, px + 16, py + 9, 28, 14)
+  dot(ctx, C.tractor, px + 17, py + 10, 26, 11)
+  dot(ctx, C.tractorLight, px + 17, py + 10, 26, 2)
+  for (let k = px + 22; k < px + 42; k += 4) dot(ctx, C.tractorDark, k, py + 14, 2, 5)
+  // Seat and steering wheel.
+  dot(ctx, C.tractorDark, px + 8, py + 6, 10, 12)
+  dot(ctx, C.tyre, px + 6, py + 4, 8, 3)
+  dot(ctx, C.metalDark, px + 18, py + 3, 2, 8)
+  dot(ctx, C.tyre, px + 16, py + 2, 6, 2)
+  // Exhaust pipe.
+  dot(ctx, C.metalDark, px + 36, py + 1, 3, 9)
+  dot(ctx, C.tyre, px + 36, py, 3, 1)
+  // Wheels.
+  disc(ctx, px + 11, py + 22, 9, C.tyre)
+  disc(ctx, px + 11, py + 22, 6, C.tyreLight)
+  disc(ctx, px + 11, py + 22, 3, C.tractor)
+  disc(ctx, px + 39, py + 26, 5, C.tyre)
+  disc(ctx, px + 39, py + 26, 2, C.tractor)
+  // Rust and weeds.
+  const rand = tileRandom(x0, y0, 23)
+  for (let k = 0; k < 6; k++) dot(ctx, C.rust, px + 18 + Math.floor(rand() * 24), py + 11 + Math.floor(rand() * 9), 2, 1)
+  for (let k = 0; k < 6; k++) {
+    const wx = px + 20 + Math.floor(rand() * 14)
+    dot(ctx, C.weedLight, wx, py + 24 + Math.floor(rand() * 4), 1, 4)
+  }
 }
 
 /** Paints a zone inside the Silo. */
@@ -624,11 +757,22 @@ export function paintZone(ctx, map, frame = 0) {
           grass(ctx, px, py, x, y)
           sprite(ctx, HAY, px, py)
           break
+        case 'v':
+          weeds(ctx, px, py, x, y)
+          break
+        case 'l':
+          lantern(ctx, px, py, x, y, frame, grass)
+          break
+        case 'O':
+          well(ctx, px, py, x, y)
+          break
         default:
           grass(ctx, px, py, x, y)
       }
     }
   }
+  if (map.buildings.R) barn(ctx, map.buildings.R)
+  if (map.buildings.Y) tractor(ctx, map.buildings.Y)
   if (map.buildings.P) henhouse(ctx, map.buildings.P, map.spawn)
   if (map.buildings.S) silo(ctx, map.buildings.S, tilesOf(map.zone, 'D')[0])
 }

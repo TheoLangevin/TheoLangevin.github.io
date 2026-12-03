@@ -1761,3 +1761,22 @@
 .farm-editor__row .coop-buy {
   font-size: 13px;
 }
+
+.coop-edit-btn--wheel {
+  left: auto;
+  right: 58px;
+  width: 40px;
+  padding: 0;
+  font-size: 18px;
+}
+
+.coop-edit-btn--wheel.is-ready {
+  background: var(--gold);
+  animation: coop-wheel-ready 1.6s ease-in-out infinite;
+}
+
+@keyframes coop-wheel-ready {
+  50% {
+    transform: rotate(-12deg) scale(1.1);
+  }
+}

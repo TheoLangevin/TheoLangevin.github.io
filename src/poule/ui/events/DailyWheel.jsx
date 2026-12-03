@@ -43,26 +43,18 @@ function Disc({ slices, rotation }) {
 }
 
 /**
- * The wheel of the day (« Roue du jour »): one free spin a day. Tokens and
- * looks are given by the game; farm prizes go to the farm.
+ * A wheel dialog: `spin()` draws (and gives) the prize and returns
+ * { prize, detail } or null; the wheel turns to it, then shows it.
  */
-export default function DailyWheel() {
-  const open = usePoule((s) => s.wheelOpen)
-  const setOpen = usePoule((s) => s.openWheel)
-  const spin = usePoule((s) => s.spinWheel)
-  const info = usePoule((s) => s.wheelInfo)()
-  const hasCoop = useCoop((s) => Boolean(s.coop))
-  const take = useCoop((s) => s.takeWheelPrize)
+export function WheelDialog({ title, intro, slices, spun, spin, oddsList, onClose }) {
   const [rotation, setRotation] = useState(0)
   const [spinning, setSpinning] = useState(false)
   const [result, setResult] = useState(null)
   const [showOdds, setShowOdds] = useState(false)
-  if (!open) return null
-  const slices = prizePool({ coop: hasCoop })
 
   const go = () => {
-    if (spinning || info.spun) return
-    const got = spin({ coop: hasCoop })
+    if (spinning || spun) return
+    const got = spin()
     if (!got) return
     const index = Math.max(0, slices.findIndex((p) => p.id === got.prize.id))
     const slice = 360 / slices.length
@@ -72,49 +64,30 @@ export default function DailyWheel() {
     setSpinning(true)
     playSpin(SPIN_SECONDS)
     setTimeout(() => {
-      const eggs = got.prize.coop ? take(got.prize) : 0
-      setResult({ ...got, eggs })
+      setResult({ prize: got.prize, detail: typeof got.detail === 'function' ? got.detail() : got.detail })
       setSpinning(false)
     }, SPIN_SECONDS * 1000 + 200)
   }
 
-  const close = () => {
-    if (spinning) return
-    setOpen(false)
-    setResult(null)
-  }
-
   const prize = result?.prize
-  const detail = prize
-    ? prize.eggsMinutes
-      ? `${eggLabel(result.eggs)} œufs pour ta ferme`
-      : prize.look
-        ? result.item
-          ? `Nouveau look : ${result.item.label} (porté)`
-          : 'Tu as déjà tous les looks !'
-        : prize.coop
-          ? 'Ajouté à ta ferme'
-          : 'Ajouté à ton solde'
-    : null
-
   return (
     <Dialog
-      title="🎡 Roue du jour"
-      onClose={spinning ? undefined : close}
+      title={title}
+      onClose={spinning ? undefined : onClose}
       locked={spinning}
       actions={
         result ? (
-          <button type="button" className="big big--play" onClick={close}>
+          <button type="button" className="big big--play" onClick={onClose}>
             Super !
           </button>
         ) : (
-          <button type="button" className="big big--play" onClick={go} disabled={spinning || info.spun}>
-            {info.spun ? 'Reviens demain 🌙' : spinning ? 'Ça tourne…' : 'Tourner la roue'}
+          <button type="button" className="big big--play" onClick={go} disabled={spinning || spun}>
+            {spun ? 'Reviens demain 🌙' : spinning ? 'Ça tourne…' : 'Tourner la roue'}
           </button>
         )
       }
     >
-      <p className="muted">Un tour gratuit par jour. Surtout des jetons et des surprises… et parfois un vrai coup de pouce pour la ferme ✨.</p>
+      <p className="muted">{intro}</p>
       <div className={`wheel daily-wheel${prize?.rare ? ' is-rare' : ''}`}>
         <span className="wheel__pointer" aria-hidden="true" />
         <Disc slices={slices} rotation={rotation} />
@@ -126,7 +99,7 @@ export default function DailyWheel() {
               {prize.icon} {prize.label}
               {prize.rare ? ' · RARE !' : ''}
             </b>
-            <small>{detail}</small>
+            <small>{result.detail}</small>
           </>
         ) : (
           ' '
@@ -138,7 +111,7 @@ export default function DailyWheel() {
       </button>
       {showOdds && (
         <ul className="daily-wheel__odds">
-          {odds({ coop: hasCoop }).map((p) => (
+          {oddsList.map((p) => (
             <li key={p.id}>
               <span>
                 {p.icon} {p.label}
@@ -149,5 +122,44 @@ export default function DailyWheel() {
         </ul>
       )}
     </Dialog>
+  )
+}
+
+/**
+ * The wheel of the day (« Roue du jour »): one free spin a day. Tokens and
+ * looks are given by the game; farm prizes go to the farm.
+ */
+export default function DailyWheel() {
+  const open = usePoule((s) => s.wheelOpen)
+  const setOpen = usePoule((s) => s.openWheel)
+  const spin = usePoule((s) => s.spinWheel)
+  const info = usePoule((s) => s.wheelInfo)()
+  const hasCoop = useCoop((s) => Boolean(s.coop))
+  const take = useCoop((s) => s.takeWheelPrize)
+  if (!open) return null
+  return (
+    <WheelDialog
+      title="🎡 Roue du jour"
+      intro="Un tour gratuit par jour. Surtout des jetons et des surprises… et parfois un vrai coup de pouce pour la ferme ✨."
+      slices={prizePool({ coop: hasCoop })}
+      spun={info.spun}
+      oddsList={odds({ coop: hasCoop })}
+      onClose={() => setOpen(false)}
+      spin={() => {
+        const got = spin({ coop: hasCoop })
+        if (!got) return null
+        const prize = got.prize
+        return {
+          prize,
+          // Farm prizes are taken when the wheel stops.
+          detail: () => {
+            const eggs = prize.coop ? take(prize) : 0
+            if (prize.eggsMinutes) return `${eggLabel(eggs)} œufs pour ta ferme`
+            if (prize.look) return got.item ? `Nouveau look : ${got.item.label} (porté)` : 'Tu as déjà tous les looks !'
+            return prize.coop ? 'Ajouté à ta ferme' : 'Ajouté à ton solde'
+          },
+        }
+      }}
+    />
   )
 }

@@ -5,6 +5,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-roue-poulailler',
+    date: '3 déc. 2026',
+    title: 'La Roue du poulailler 🎡',
+    items: [
+      'Sur la ferme, le bouton 🎡 doré qui bouge t’offre un tour gratuit par jour, en plus de la Roue du jour.',
+      'Que des gros lots pour la ferme : 30 min à 1 h de ponte, 100 grains, 2 à 5 tickets de couveuse, une belle décoration, 5 fragments, une méga frénésie…',
+      'Lots rares ✨ : 6 h de ponte, double éclosion offerte, 25 fragments, 3 plumes d’or, et le 🌈 JACKPOT (24 h de ponte + une éclosion + une plume). Un lot rare est garanti au moins tous les 10 tours.',
+    ],
+  },
+  {
     id: '2026-12-03-roue',
     date: '3 déc. 2026',
     title: 'La Roue du jour 🎡',

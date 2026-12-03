@@ -44,6 +44,7 @@ import HenSets, { HenDuos } from '../coop/HenSets.jsx'
 import BonusSheet from '../coop/BonusSheet.jsx'
 import FarmEditor from '../coop/FarmEditor.jsx'
 import ContestSheet from '../coop/ContestSheet.jsx'
+import CoopWheel from '../coop/CoopWheel.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -197,6 +198,7 @@ function Stage({ coop }) {
   const [bonus, setBonus] = useState(false)
   const [editing, setEditing] = useState(false)
   const [contestOpen, setContest] = useState(false)
+  const [wheelOpen, setWheel] = useState(false)
   const stage = useRef(null)
   const now = Date.now()
   const frenzy = now < coop.frenzyUntil
@@ -230,7 +232,16 @@ function Stage({ coop }) {
       <button type="button" className="coop-edit-btn coop-edit-btn--contest" onClick={() => setContest(true)} aria-label="Concours de la plus belle ferme">
         🏆
       </button>
+      <button
+        type="button"
+        className={`coop-edit-btn coop-edit-btn--wheel${rules.coopWheelSpun(coop, now) ? '' : ' is-ready'}`}
+        onClick={() => setWheel(true)}
+        aria-label="Roue du poulailler"
+      >
+        🎡
+      </button>
       {editing && <FarmEditor onClose={() => setEditing(false)} />}
+      {wheelOpen && <CoopWheel onClose={() => setWheel(false)} />}
       {contestOpen && <ContestSheet onClose={() => setContest(false)} />}
       <div className="coop-count">
         <b>{eggs(coop.eggs)}</b> œufs

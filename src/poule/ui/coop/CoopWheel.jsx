@@ -26,6 +26,7 @@ export default function CoopWheel({ onClose }) {
         for (const born of got.hatched) parts.push(`${born.hen.icon} ${born.hen.label} est née${born.twin ? ` (+ ${born.twin.label})` : ''}`)
         if (got.deco) parts.push(`${got.deco.icon} ${got.deco.label} dans ta remise`)
         if (prize.feathers) parts.push(`🪶 +${prize.feathers}`)
+        if (prize.boost) parts.push('dans ton sac de boosts 🎒')
         const detail = parts.join(' · ') || 'Ajouté à ta ferme'
         return { prize, detail }
       }}

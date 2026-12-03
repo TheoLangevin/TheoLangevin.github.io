@@ -136,6 +136,7 @@ export default function DailyWheel() {
   const info = usePoule((s) => s.wheelInfo)()
   const hasCoop = useCoop((s) => Boolean(s.coop))
   const take = useCoop((s) => s.takeWheelPrize)
+  const findSecret = useCoop((s) => s.findSecret)
   if (!open) return null
   return (
     <WheelDialog
@@ -154,6 +155,8 @@ export default function DailyWheel() {
           // Farm prizes are taken when the wheel stops.
           detail: () => {
             const eggs = prize.coop ? take(prize) : 0
+            if (prize.id === 'jackpot') findSecret('jackpot')
+            if (prize.boost) return 'Dans ton sac de boosts 🎒 (Ferme)'
             if (prize.eggsMinutes) return `${eggLabel(eggs)} œufs pour ta ferme`
             if (prize.look) return got.item ? `Nouveau look : ${got.item.label} (porté)` : 'Tu as déjà tous les looks !'
             return prize.coop ? 'Ajouté à ta ferme' : 'Ajouté à ton solde'

@@ -4,7 +4,9 @@ import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST } from '../config/legend.js'
 import { FOX } from '../config/farm.js'
+import { COUNCIL_EVENTS, COUNCIL_POLL } from '../config/council.js'
 import * as farm from '../domain/farm.js'
+import * as garden from '../domain/garden.js'
 import * as worlds from '../domain/worlds.js'
 import { createTapGuard } from '../domain/tapGuard.js'
 import { GameError } from '../services/gameService.js'
@@ -20,7 +22,7 @@ const SYNC = 60_000
 
 const night = () => isNightHour(new Date().getHours())
 
-const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0, preview: false }
+const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0, preview: false, taps: [], lastManager: 0 }
 
 /** The test page (/poule-test/) can simulate the Legend: nothing is saved while it runs. */
 export const TEST_PAGE = typeof location !== 'undefined' && location.pathname.startsWith('/poule-test')
@@ -28,7 +30,7 @@ export const TEST_PAGE = typeof location !== 'undefined' && location.pathname.st
 /** A legend's feast (config/legend.js): golden eggs come more often for everyone. */
 const feastOn = () => useCoop.getState().feast?.until > Date.now()
 const nextGoldenAt = (coop, now) =>
-  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * (feastOn() ? FEAST.golden : 1))
+  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * rules.boostFactor(coop, now, 'golden') * rules.councilFactor(useCoop.getState().council?.events, now, 'golden') * (feastOn() ? FEAST.golden : 1))
 
 /**
  * UI state of the coop. The coop lives here while the tab is open (taps
@@ -40,8 +42,12 @@ export const useCoop = create((set, get) => {
 
   /** Applies a change, then trophies/reveals; tells about what is new. */
   function apply(next, { sync = false } = {}) {
-    const { coop, trophies, platinum, duos } = rules.refresh(rules.rollDay(next, Date.now()))
+    const { coop, trophies, platinum, duos, secrets, research, challengeWon, challengeLost } = rules.refresh(rules.rollDay(next, Date.now()))
     set({ coop })
+    if (research) pushNotice({ kind: 'achievement', title: `🔬 Recherche terminée : ${research.icon} ${research.label}`, detail: `Niveau ${coop.research.levels[research.id]}` })
+    if (challengeWon) pushNotice({ kind: 'achievement', title: `🏅 Défi réussi : ${challengeWon.label}`, detail: `+${challengeWon.feathers} plumes d’or · +${Math.round(challengeWon.prod * 100)} % de production pour toujours` })
+    if (challengeLost) pushNotice({ kind: 'break', title: `⏱️ Défi raté : ${challengeLost.label}`, detail: 'Le temps est écoulé. Retente-le au prochain déménagement !' })
+    for (const secret of secrets ?? []) secretNotice(secret)
     for (const duo of duos ?? []) {
       pushNotice({ kind: 'achievement', title: `${duo.icon} Duo découvert : ${duo.label}`, detail: duo.detail })
     }
@@ -52,7 +58,7 @@ export const useCoop = create((set, get) => {
     for (const trophy of trophies) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée du poulailler · +2 % de production' })
     }
-    if (sync || trophies.length || duos?.length) keep(true)
+    if (sync || trophies.length || duos?.length || secrets?.length || research || challengeWon || challengeLost) keep(true)
     return coop
   }
 
@@ -98,8 +104,26 @@ export const useCoop = create((set, get) => {
     if (!coop) return
     const seconds = Math.min(5, (now - runtime.lastTick) / 1000)
     runtime.lastTick = now
-    let next = rules.tick(coop, seconds, now)
+    const council = get().council?.events
+    let next = rules.tick(coop, seconds, now, rules.councilFactor(council, now, 'prod'))
     const patch = {}
+    // The garden: hybrids may sprout (checked every 10 s, minute by minute).
+    if (next.garden && now - (next.garden.step || 0) >= 60_000) {
+      const grown = garden.gardenStep(next, now, Math.random)
+      next = grown.coop
+      for (const p of grown.found) pushNotice({ kind: 'achievement', title: `🌱 Nouvelle graine : ${p.icon} ${p.label}`, detail: `${p.detail} · tu peux la planter (Ferme → Potager)` })
+    }
+    // The Legends' Council: everyone checks its events now and then.
+    if (now - (get().council?.loaded || now) > COUNCIL_POLL) {
+      set({ council: { ...get().council, loaded: now } })
+      get().loadCouncil()
+    }
+    // Managers buy once a second.
+    if (now - runtime.lastManager > 1000 && coop.managers && Object.keys(coop.managers).length) {
+      runtime.lastManager = now
+      const bought = rules.managersBuy(next)
+      if (bought.bought) next = bought.coop
+    }
     // The tap verdict shown relaxes on its own once the player pauses.
     const rested = runtime.guard.tiredness(now)
     if (get().tapShare !== rested && (get().tapShare > 0 || now - (runtime.lastRefused ?? 0) > 1500)) patch.tapShare = rested
@@ -132,6 +156,18 @@ export const useCoop = create((set, get) => {
     else if (now - runtime.lastKeep > KEEP) keep(false)
   }
 
+  const secretNotice = (secret) =>
+    pushNotice({ kind: 'achievement', title: `🤫 Succès secret : ${secret.icon} ${secret.label}`, detail: `${secret.detail} · un boost dans ton sac 🎒` })
+
+  /** Unlocks a secret found by the store (taps, wheels…). */
+  const findSecret = (id) => {
+    if (!get().coop) return
+    const result = rules.unlockSecret(get().coop, id)
+    if (!result) return
+    apply(result.coop, { sync: true })
+    secretNotice(result.secret)
+  }
+
   const nextFoxAt = (now) => now + (FOX.every.min + Math.random() * (FOX.every.max - FOX.every.min)) * 1000
 
   const hatchedNotice = (result, from) => {
@@ -162,6 +198,7 @@ export const useCoop = create((set, get) => {
       get().loadLegends()
       get().joinPantheon()
       get().loadContest()
+      get().loadCouncil()
       const now = Date.now()
       runtime.lastTick = now
       runtime.lastKeep = now
@@ -208,8 +245,12 @@ export const useCoop = create((set, get) => {
         set({ coop: next })
         return { laid: next.worlds[coop.world].amount - coop.worlds[coop.world].amount, lucky: false }
       }
+      runtime.taps = [...runtime.taps.filter((t) => now - t < 10_000), now].slice(-120)
+      if (runtime.taps.length >= 100 && !coop.secrets?.includes('tap-storm')) setTimeout(() => findSecret('tap-storm'))
+      const clock = new Date(now)
+      if (clock.getHours() === 12 && clock.getMinutes() === 12 && !coop.secrets?.includes('twelve')) setTimeout(() => findSecret('twelve'))
       const rolls = Array.from({ length: count }, Math.random)
-      let next = rules.tap(coop, count, now, rolls, share)
+      let next = rules.tap(coop, count, now, rolls, share * rules.councilFactor(get().council?.events, now, 'tap'))
       const laid = next.eggs - coop.eggs
       if (rules.unlocked(next, 'hens') && Math.random() < RARE_EGG_CHANCE * count * share) {
         const hen = rules.drawHen(Math.random(), Math.random())
@@ -303,6 +344,73 @@ export const useCoop = create((set, get) => {
       pushNotice({ kind: 'achievement', title: '🦊 Ouste ! Le renard détale', detail: `Il a laissé tomber ${eggLabel(result.found)} œufs` })
     },
 
+    /* ---------- Lab: research, relics, challenges ---------- */
+
+    startResearch(id) {
+      const next = rules.startResearch(get().coop, id, Date.now())
+      if (next) apply(next, { sync: true })
+    },
+    rushResearch() {
+      const next = rules.rushResearch(get().coop, Date.now())
+      if (next) apply(next, { sync: true })
+    },
+    toggleRelic(id) {
+      apply(rules.toggleRelic(get().coop, id), { sync: true })
+    },
+    quitChallenge() {
+      apply(rules.quitChallenge(get().coop), { sync: true })
+    },
+
+    /* ---------- Garden and exchange (domain/garden.js) ---------- */
+
+    plantSeed(index, id) {
+      const coop = get().coop
+      const next = garden.plant(coop.garden ? coop : { ...coop, garden: { ...garden.freshGarden(), step: Date.now() } }, index, id, Date.now(), rules.production(coop))
+      if (next) apply(next, { sync: true })
+      return Boolean(next)
+    },
+    pickPlot(index) {
+      const coop = get().coop
+      const result = garden.pick(coop, index, Date.now(), rules.production(coop))
+      if (result) apply(result.coop, { sync: true })
+      return result?.eggs ?? 0
+    },
+    buyStock(id, qty) {
+      const coop = get().coop
+      const next = garden.buyStock(coop, id, qty, Date.now(), rules.production(coop))
+      if (next) apply(next, { sync: true })
+    },
+    sellStock(id, qty) {
+      const coop = get().coop
+      const result = garden.sellStock(coop, id, qty, Date.now(), rules.production(coop))
+      if (result) apply(result.coop, { sync: true })
+    },
+
+    /* ---------- Boosts and managers ---------- */
+
+    /** Uses a boost from the bag. */
+    useBoost(id) {
+      const result = rules.useBoost(get().coop, id, Date.now())
+      if (!result) return false
+      apply(result.coop, { sync: true })
+      if (rules.boostFactor(result.coop, Date.now(), 'golden') > 1) set({ goldenAt: Math.min(get().goldenAt, Date.now() + 8000) })
+      return true
+    },
+
+    hireManager(id) {
+      const next = rules.hireManager(get().coop, id)
+      if (!next) return false
+      apply(next, { sync: true })
+      return true
+    },
+
+    toggleManager(id) {
+      apply(rules.toggleManager(get().coop, id), { sync: true })
+    },
+
+    /** A secret found outside the farm's state (the road's wheel). */
+    findSecret: (id) => findSecret(id),
+
     /** Spins the farm's wheel (once a day); returns { prize, eggs, hatched, deco } or null. */
     spinCoopWheel() {
       const coop = get().coop
@@ -310,6 +418,7 @@ export const useCoop = create((set, get) => {
       const result = rules.spinCoopWheel(coop, Date.now(), Math.random)
       if (!result) return null
       apply(result.coop, { sync: true })
+      if (result.prize.jackpot) setTimeout(() => findSecret('jackpot'), 4800)
       return result
     },
 
@@ -320,6 +429,82 @@ export const useCoop = create((set, get) => {
       const result = rules.wheelPrize(coop, prize, Date.now())
       apply(result.coop, { sync: true })
       return result.eggs
+    },
+
+    /* ---------- The Legends' Council ---------- */
+
+    council: { events: [], loaded: 0, stats: null },
+
+    /** The council's events (everyone checks them), their gifts, and this farm's blessings. */
+    async loadCouncil() {
+      const sync = accountSync()
+      if (!sync?.councilEvents || runtime.preview) return
+      try {
+        const now = Date.now()
+        const [events, blessings] = await Promise.all([sync.councilEvents(now), sync.blessings()])
+        const seen = new Set((get().council.events ?? []).map((e) => e.id))
+        set({ council: { ...get().council, events, loaded: now } })
+        for (const e of events) {
+          if (now < e.until && !seen.has(e.id)) {
+            const kind = rules.councilKind(e)
+            if (kind) pushNotice({ kind: 'achievement', title: `👑 ${e.pseudo} lance : ${kind.icon} ${kind.label}`, detail: kind.detail })
+          }
+          const gift = get().coop && rules.takeCouncilGift(get().coop, e, now)
+          if (gift) apply(gift.coop, { sync: true })
+        }
+        for (const b of blessings) {
+          const next = get().coop && rules.takeBlessing(get().coop, b)
+          if (next) {
+            apply(next, { sync: true })
+            pushNotice({ kind: 'achievement', title: `✨ La légende ${b.by} a béni ta ferme !`, detail: 'Un boost Ponte ×10 dans ton sac 🎒' })
+          }
+        }
+      } catch (error) {
+        console.warn('[poule] council:', error)
+      }
+    },
+
+    /** The council's view of the world: the biggest farms, the latest feats, the contest. */
+    async loadCouncilStats() {
+      const sync = accountSync()
+      if (!sync?.leaderboard) return
+      try {
+        const [farms, feed] = await Promise.all([sync.leaderboard('coopEggs', 50), sync.feed?.(15) ?? []])
+        set({ council: { ...get().council, stats: { farms, feed, at: Date.now() } } })
+      } catch (error) {
+        console.warn('[poule] council stats:', error)
+      }
+    },
+
+    /** A legend sets off an event for every farm (once a day). */
+    async councilEvent(kindId) {
+      const sync = accountSync()
+      const kind = COUNCIL_EVENTS.find((k) => k.id === kindId)
+      if (!sync?.createCouncilEvent || !kind || !get().coop?.legendAt) return false
+      try {
+        await sync.createCouncilEvent(rules.dayOf(Date.now()), { kind: kind.id, pseudo: sync.pseudo ?? 'Légende', until: Date.now() + kind.minutes * 60_000 })
+        await get().loadCouncil()
+        return true
+      } catch (error) {
+        console.error(error)
+        pushNotice({ kind: 'break', title: 'Déjà fait aujourd’hui', detail: 'Une légende lance un événement par jour' })
+        return false
+      }
+    },
+
+    /** A legend blesses one player's farm (once a day). */
+    async bless(uid, pseudo) {
+      const sync = accountSync()
+      if (!sync?.bless || !get().coop?.legendAt) return false
+      try {
+        await sync.bless(rules.dayOf(Date.now()), uid, pseudo, sync.pseudo ?? 'Légende')
+        pushNotice({ kind: 'achievement', title: `✨ Tu as béni la ferme de ${pseudo}`, detail: 'Un boost Ponte ×10 l’attend' })
+        return true
+      } catch (error) {
+        console.error(error)
+        pushNotice({ kind: 'break', title: 'Déjà béni aujourd’hui', detail: 'Une bénédiction par jour' })
+        return false
+      }
     },
 
     /* ---------- The farm contest ---------- */
@@ -506,6 +691,10 @@ export const useCoop = create((set, get) => {
       const e = result.expedition
       const extras = [e.tickets && `🎟️ ${e.tickets}`, e.fragments && `🧩 ${e.fragments}`].filter(Boolean).join(' · ')
       pushNotice({ kind: 'level', title: '🧭 Expédition de retour', detail: `+${eggLabel(e.amount)}${extras ? ` · ${extras}` : ''}` })
+      if (result.relic) {
+        const level = result.coop.relics.owned[result.relic.id]
+        pushNotice({ kind: 'achievement', title: `🏺 Relique trouvée : ${result.relic.icon} ${result.relic.label}`, detail: level > 1 ? `Niveau ${level} !` : 'Nouvelle relique (Plus → Labo)' })
+      }
     },
 
     hatchFragments() {
@@ -759,8 +948,8 @@ export const useCoop = create((set, get) => {
       })
     },
 
-    moveHouse() {
-      const result = rules.moveHouse(get().coop)
+    moveHouse(challengeId = null) {
+      const result = rules.moveHouse(get().coop, challengeId)
       if (!result) return
       usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 10 } })
       apply(result.coop, { sync: true })

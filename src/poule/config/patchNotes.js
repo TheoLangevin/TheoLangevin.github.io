@@ -5,6 +5,35 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-potager',
+    date: '3 déc. 2026',
+    title: 'Potager et Bourse aux œufs 🌱📈',
+    items: [
+      '🌱 Potager (Ferme → Potager) : plante blé, carottes, tournesols et trèfles. Mûres, elles donnent un bonus pendant des heures. Deux plantes mûres côte à côte peuvent faire pousser une graine hybride à côté… 7 hybrides à découvrir, jusqu’au mythique Arbre à œufs.',
+      '📈 Bourse (Plus → Bourse) : Maïs, Lait, Laine et Truffe changent de prix toutes les 10 minutes, pareil pour tout le monde. Achète bas, revends haut ! Pense à vendre avant de déménager.',
+    ],
+  },
+  {
+    id: '2026-12-03-labo',
+    date: '3 déc. 2026',
+    title: 'Le Labo : recherches, reliques et défis 🔬',
+    items: [
+      '🔬 Recherches (Ferme → Plus → Labo) : 8 progrès permanents (production, hors ligne, œufs dorés, toucher, couveuse, frénésie, durée des boosts). Ils prennent de vraies heures, même jeu fermé, et restent après un déménagement. Pressé ? Finis-les avec des plumes d’or.',
+      '🏺 Reliques : les expéditions en rapportent parfois (surtout les longues). Porte-en 3, fais-les monter de niveau, complète une série pour un gros bonus.',
+      '🏅 Défis de déménagement : déménage avec une règle (sans poules spéciales, sans toucher, un seul bâtiment, sans améliorations, contre la montre). Réussis-le pour des plumes et un bonus de production pour toujours.',
+    ],
+  },
+  {
+    id: '2026-12-03-boosts',
+    date: '3 déc. 2026',
+    title: 'Boosts, gérantes et… secrets 🤫',
+    items: [
+      '🎒 Boosts : Ponte ×2, ×3 ou ×10, Toucher ×5, Œufs dorés ×3, sauts d’1 h ou 6 h de ponte. Garde-les dans ton sac sous la ferme et touche-en un quand tu veux. Gagne-les aux roues.',
+      '👩‍💼 Gérantes : embauche une gérante par bâtiment (une fois pour toutes). Elle le rachète, avec ses améliorations, dès que ça coûte moins de 10 % de tes œufs. Tu peux la mettre en pause.',
+      '🤫 Il y a désormais des succès secrets. Aucun indice. Bonne chance…',
+    ],
+  },
+  {
     id: '2026-12-03-roue-poulailler',
     date: '3 déc. 2026',
     title: 'La Roue du poulailler 🎡',

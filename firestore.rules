@@ -378,6 +378,38 @@ service cloud.firestore {
           && existsAfter(/databases/$(database)/documents/contests/$(week)/votes/$(owner + '_' + request.auth.uid));
     }
 
+    // The Legends' Council: a legend may set off one event a day for every
+    // farm, and bless one farm a day. Ids are {day}_{uid}, so once a day.
+    function isLegend() {
+      return signedIn() && exists(/databases/$(database)/documents/legends/$(request.auth.uid));
+    }
+
+    match /councilEvents/{id} {
+      allow read: if true;
+      allow create: if isLegend()
+        && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_' + request.auth.uid + '$')
+        && request.resource.data.keys().hasOnly(['kind', 'by', 'pseudo', 'until', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.kind in ['golden-rain', 'double', 'tap-party', 'frenzy-wave', 'gift']
+        && request.resource.data.pseudo is string && request.resource.data.pseudo.size() <= 20
+        && request.resource.data.at == request.time
+        && request.resource.data.until is int
+        && request.resource.data.until > request.time.toMillis()
+        && request.resource.data.until <= request.time.toMillis() + 3600000;
+    }
+
+    match /councilBlessings/{id} {
+      allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if isLegend()
+        && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_' + request.auth.uid + '$')
+        && request.resource.data.keys().hasOnly(['to', 'pseudo', 'by', 'from', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && request.resource.data.pseudo is string && request.resource.data.pseudo.size() <= 20
+        && request.resource.data.by is string && request.resource.data.by.size() <= 20
+        && request.resource.data.at == request.time;
+    }
+
     match /legends/{uid} {
       allow read: if true;
 

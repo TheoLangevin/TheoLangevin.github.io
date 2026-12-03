@@ -1204,7 +1204,8 @@
 }
 
 .hen-set-form .coop-buy--ghost,
-.farm-editor .coop-buy--ghost {
+.farm-editor .coop-buy--ghost,
+.coop-buy.coop-buy--ghost {
   background: var(--soft);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--lip);
@@ -1779,4 +1780,567 @@
   50% {
     transform: rotate(-12deg) scale(1.1);
   }
+}
+
+/* Boosts */
+.boost-bar {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+}
+
+.boost-chip {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--lip);
+  text-align: left;
+}
+
+.boost-chip small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.boost-chip b {
+  position: absolute;
+}
+
+button.boost-chip {
+  position: relative;
+  padding-right: 46px;
+}
+
+button.boost-chip b {
+  top: 6px;
+  right: 8px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11px;
+}
+
+.boost-chip.is-rare {
+  box-shadow: inset 0 0 0 2px var(--gold), 0 3px 0 var(--lip);
+}
+
+.boost-chip.is-running {
+  align-content: center;
+  background: var(--navy);
+  color: var(--gold);
+  box-shadow: 0 3px 0 #0b0f2a;
+  animation: boost-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes boost-pulse {
+  50% {
+    filter: brightness(1.25);
+  }
+}
+
+/* Managers */
+.coop-manager {
+  display: inline-block;
+  margin-top: 4px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.coop-manager.is-on {
+  background: var(--mint, #2fd37a);
+  color: #fff;
+}
+
+.coop-manager:disabled {
+  opacity: 0.55;
+}
+
+/* Secrets */
+.secrets ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.secrets li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.secrets li > span:first-child {
+  font-size: 22px;
+}
+
+.secrets li > span:nth-child(2) {
+  display: grid;
+}
+
+.secrets li small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.secrets li.is-mystery {
+  opacity: 0.6;
+}
+
+/* Lab */
+.lab {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lab p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.lab__list,
+.lab__challenges {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #fff;
+}
+
+.lab__set {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.lab__set.is-on {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.lab__set small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lab__relics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lab__relic {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 12px;
+  text-align: center;
+  box-shadow: 0 2px 0 var(--lip);
+}
+
+.lab__relic > span {
+  font-size: 24px;
+}
+
+.lab__relic.is-worn {
+  box-shadow: inset 0 0 0 3px var(--mint, #2fd37a);
+}
+
+.lab__relic.is-epic {
+  background: #efe7ff;
+}
+
+.lab__relic.is-legendary {
+  background: #fff3c4;
+}
+
+.lab__relic.is-unknown {
+  opacity: 0.55;
+}
+
+.lab__challenges li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.lab__challenges li > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+
+.lab__challenges small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lab__challenges li.is-done {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.lab__picker {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.lab__picker .chips {
+  margin: 0;
+}
+
+/* Garden */
+.garden {
+  display: grid;
+  gap: 8px;
+}
+
+.garden p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.garden__bonus {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mint, #2fd37a) 20%, transparent);
+  font-weight: 800;
+}
+
+.garden__plots {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  background: #7a4f2a;
+}
+
+.garden__plot {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: #5a3a1e;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: inset 0 3px 0 #0003;
+}
+
+.garden__plot small {
+  position: absolute;
+  bottom: 2px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.garden__plot i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--mint, #2fd37a);
+}
+
+.garden__plus {
+  font-size: 22px;
+  opacity: 0.4;
+}
+
+.garden__sprout {
+  font-size: 22px;
+}
+
+.garden__ripe {
+  font-size: 30px;
+  animation: twinkle 1.6s ease-in-out infinite alternate;
+}
+
+.garden__plot.is-ripe {
+  background: #4a6b2a;
+}
+
+.garden__dead {
+  font-size: 24px;
+  opacity: 0.6;
+}
+
+.garden__seeds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden__seeds button,
+.garden__seeds .is-unknown {
+  width: 100%;
+  display: grid;
+  gap: 1px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+}
+
+.garden__seeds button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px var(--gold);
+}
+
+.garden__seeds small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.garden__seeds .is-unknown {
+  opacity: 0.6;
+}
+
+/* Bourse */
+.bourse {
+  display: grid;
+  gap: 8px;
+}
+
+.bourse p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.bourse__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bourse__list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.bourse__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bourse__head b {
+  flex: 1;
+}
+
+.bourse__head .is-up {
+  color: var(--mint-deep, #1f9a58);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.bourse__head .is-down {
+  color: var(--red, #ff5a5f);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.bourse__price {
+  font-weight: 900;
+}
+
+.bourse__chart {
+  width: 100%;
+  height: 40px;
+}
+
+.bourse__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.bourse__row small {
+  flex: 1 1 100%;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* The Legends' Council */
+.council-banner {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #2a1f5c, #5a2a8a);
+  color: #ffe08a;
+  font-size: 13px;
+  font-weight: 800;
+  animation: boost-pulse 2s ease-in-out infinite;
+}
+
+.council {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.council p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.council__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.council__stats div {
+  display: grid;
+  justify-items: center;
+  padding: 10px 4px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: #fff;
+  text-align: center;
+}
+
+.council__stats b {
+  color: var(--gold);
+  font-size: 18px;
+}
+
+.council__stats small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.council__events {
+  display: grid;
+  gap: 6px;
+}
+
+.council__events button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #fff3c4, #f5e6ff);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 3px 0 var(--lip);
+}
+
+.council__events button > span {
+  grid-row: span 2;
+  font-size: 26px;
+}
+
+.council__events small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.council__events button:disabled {
+  opacity: 0.5;
+}
+
+.council__log {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.council__farms {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.council__farms li {
+  display: flex;
+  gap: 6px;
+}
+
+.council__farm {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  text-align: left;
+}
+
+.council__farm b {
+  flex: 1;
+}
+
+.council__bless {
+  width: 48px;
+  border-radius: 12px;
+  background: #f5e6ff;
+  font-size: 20px;
 }

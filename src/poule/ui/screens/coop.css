@@ -1780,3 +1780,129 @@
     transform: rotate(-12deg) scale(1.1);
   }
 }
+
+/* Boosts */
+.boost-bar {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+}
+
+.boost-chip {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--lip);
+  text-align: left;
+}
+
+.boost-chip small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.boost-chip b {
+  position: absolute;
+}
+
+button.boost-chip {
+  position: relative;
+  padding-right: 46px;
+}
+
+button.boost-chip b {
+  top: 6px;
+  right: 8px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11px;
+}
+
+.boost-chip.is-rare {
+  box-shadow: inset 0 0 0 2px var(--gold), 0 3px 0 var(--lip);
+}
+
+.boost-chip.is-running {
+  align-content: center;
+  background: var(--navy);
+  color: var(--gold);
+  box-shadow: 0 3px 0 #0b0f2a;
+  animation: boost-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes boost-pulse {
+  50% {
+    filter: brightness(1.25);
+  }
+}
+
+/* Managers */
+.coop-manager {
+  display: inline-block;
+  margin-top: 4px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.coop-manager.is-on {
+  background: var(--mint, #2fd37a);
+  color: #fff;
+}
+
+.coop-manager:disabled {
+  opacity: 0.55;
+}
+
+/* Secrets */
+.secrets ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.secrets li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.secrets li > span:first-child {
+  font-size: 22px;
+}
+
+.secrets li > span:nth-child(2) {
+  display: grid;
+}
+
+.secrets li small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.secrets li.is-mystery {
+  opacity: 0.6;
+}

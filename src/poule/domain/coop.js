@@ -78,6 +78,8 @@ import {
   UNLOCKS,
 } from '../config/coop.js'
 import { DECOS, MAX_DECOS } from '../config/farm.js'
+import { BOOSTS, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../config/boosts.js'
+import { SECRETS, SECRET_IDS } from '../config/secrets.js'
 import { foxTake, freshFarm, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { PITY, drawCoopPrize } from './wheel.js'
 import { addWorld, advanceWorlds, isOpen, validWorlds, worldPps, worldsFarmBonus } from './worlds.js'
@@ -171,6 +173,11 @@ const LATER_FIELDS = () => ({
   featherSwaps: { day: '', ticket: 0, fragment: 0 },
   wheelDay: '',
   wheelDry: 0,
+  boosts: {},
+  activeBoosts: [],
+  managers: {},
+  secrets: [],
+  counters: {},
   platinum: [],
   cosmic: 0,
 })
@@ -242,6 +249,12 @@ export function validCoop(value) {
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
   if (freeFeathers(value) < 0) return false
   if (!int(value.wheelDry, PITY)) return false
+  if (!isMap(value.boosts) || !Object.entries(value.boosts).every(([id, n]) => BOOST.has(id) && int(n, BOOST_MAX))) return false
+  if (!Array.isArray(value.activeBoosts) || value.activeBoosts.length > BOOSTS.length) return false
+  if (!value.activeBoosts.every((b) => isMap(b) && BOOST.has(b.id) && num(b.until))) return false
+  if (!isMap(value.managers) || !Object.entries(value.managers).every(([id, on]) => BUILDING.has(id) && typeof on === 'boolean')) return false
+  if (!Array.isArray(value.secrets) || !value.secrets.every((id) => SECRET_IDS.has(id))) return false
+  if (!isMap(value.counters) || !Object.values(value.counters).every((n) => int(n, 1e9))) return false
   if (typeof value.wheelDay !== 'string' || (value.wheelDay && !/^\d{4}-\d{2}-\d{2}$/.test(value.wheelDay))) return false
   if (!validFarm(value.farm)) return false
   const jobs = Object.keys(value.farm?.jobs ?? {})
@@ -348,6 +361,7 @@ export const buildingLevel = (count) => 1 + milestoneCount(count)
 /** Mass effect of a small building: +`mass` per one owned beyond MASS_FROM. */
 export const massBonus = (coop, id) => (BUILDING.get(id).mass ?? 0) * Math.max(0, owned(coop, id) - MASS_FROM)
 
+const BOOST = new Map(BOOSTS.map((b) => [b.id, b]))
 const boostsCache = new WeakMap()
 /** What hens at work add to each building (domain/farm.js), computed once per coop. */
 export function workBoosts(coop) {
@@ -419,6 +433,7 @@ export function bonusSummary(coop, now = Date.now()) {
   const events = []
   if (now < coop.frenzyUntil) events.push({ label: '⚡ Frénésie', value: times(FRENZY_MULTIPLIER) })
   if (isFed(coop, now)) events.push({ label: '🌾 Poules nourries', value: times(FED_MULTIPLIER) })
+  for (const b of runningBoosts(coop, now)) events.push({ label: `${b.icon} Boost ${b.label}`, value: `${Math.ceil(b.left / 60000)} min` })
   if (settled < 1) events.push({ label: '🚚 Installation après déménagement', value: `${Math.floor(settled * 100)} %`, detail: 'Les bonus des poules et des collections montent avec' })
   const tapBase = tapValue(coop, 0) / eventMultiplier(coop, 0)
   return {
@@ -455,6 +470,126 @@ export function production(coop) {
 export const isFed = (coop, now) => now < coop.fedUntil
 export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? FRENZY_MULTIPLIER : 1) * (isFed(coop, now) ? FED_MULTIPLIER : 1)
 
+/* ---------- Boosts (config/boosts.js) ---------- */
+
+/** The product of the active boosts of a kind ('prod', 'tap', 'golden') at `now`. */
+export function boostFactor(coop, now, kind) {
+  let factor = 1
+  for (const b of coop.activeBoosts ?? []) {
+    const boost = BOOST.get(b.id)
+    if (boost?.kind === kind && now < b.until) factor *= boost.factor
+  }
+  return factor
+}
+
+/** Boosts still running at `now`, with their time left (ms). */
+export const runningBoosts = (coop, now) =>
+  (coop.activeBoosts ?? []).filter((b) => now < b.until).map((b) => ({ ...BOOST.get(b.id), left: b.until - now }))
+
+/** Puts boosts in the bag. */
+export function addBoost(coop, id, n = 1) {
+  if (!BOOST.has(id)) return coop
+  return { ...coop, boosts: { ...coop.boosts, [id]: Math.min(BOOST_MAX, (coop.boosts?.[id] ?? 0) + n) } }
+}
+
+/** Uses a boost from the bag: a timed one starts (or runs longer), a warp lays its hours now. */
+export function useBoost(coop, id, now) {
+  const boost = BOOST.get(id)
+  if (!boost || !(coop.boosts?.[id] > 0)) return null
+  const boosts = { ...coop.boosts, [id]: coop.boosts[id] - 1 }
+  if (!boosts[id]) delete boosts[id]
+  if (boost.warpHours) {
+    const eggs = production(coop) * boost.warpHours * 3600
+    return { coop: gain({ ...coop, boosts }, eggs), eggs }
+  }
+  const active = (coop.activeBoosts ?? []).filter((b) => now < b.until)
+  const running = active.find((b) => b.id === id)
+  const until = Math.max(running?.until ?? now, now) + boost.minutes * 60_000
+  const activeBoosts = running ? active.map((b) => (b.id === id ? { id, until } : b)) : [...active, { id, until }]
+  return { coop: { ...coop, boosts, activeBoosts }, eggs: 0 }
+}
+
+/* ---------- Secret achievements (config/secrets.js) ---------- */
+
+const SECRET = new Map(SECRETS.map((x) => [x.id, x]))
+
+/** Unlocks a secret (once) and gives its boost. Returns { coop, secret } or null. */
+export function unlockSecret(coop, id) {
+  const secret = SECRET.get(id)
+  if (!secret || coop.secrets?.includes(id)) return null
+  return { coop: addBoost({ ...coop, secrets: [...(coop.secrets ?? []), id] }, secret.reward), secret }
+}
+
+/** Secrets the farm's state shows (time-based ones come from the store). */
+export function stateSecrets(coop, now) {
+  const found = []
+  const decos = coop.farm?.deco?.length ?? 0
+  if (decos >= 30) found.push('decorator')
+  if ((coop.farm?.paths?.length ?? 0) >= 40) found.push('road-builder')
+  if (activeDuos(coop).length >= 2) found.push('double-duo')
+  if ((coop.counters?.foxChased ?? 0) >= 10) found.push('fox-hunter')
+  if ((coop.counters?.foxLost ?? 0) >= 5) found.push('fox-food')
+  if (new Set(runningBoosts(coop, now).map((b) => b.id)).size >= 3) found.push('boost-stack')
+  if (Object.values(coop.boosts ?? {}).reduce((a, b) => a + b, 0) >= 30) found.push('hoarder')
+  if (Object.keys(coop.managers ?? {}).length >= 10) found.push('manager-team')
+  if (coop.eggs < 1 && coop.total > 1e6) found.push('zero')
+  const date = new Date(now)
+  if (date.getHours() === 3) found.push('night-owl')
+  if (date.getDay() === 5 && date.getDate() === 13) found.push('friday-13')
+  if (date.getMonth() === 11 && date.getDate() === 25 && date.getHours() === 0) found.push('xmas-midnight')
+  return found.filter((id) => !coop.secrets?.includes(id))
+}
+
+/** Counts an event (fox chased, fox raid…) for the secrets. */
+export const count = (coop, key, n = 1) => ({ ...coop, counters: { ...coop.counters, [key]: Math.min(1e9, (coop.counters?.[key] ?? 0) + n) } })
+
+/* ---------- Managers (config/boosts.js) ---------- */
+
+export const managerCost = (id) => Math.ceil(buildingCost(id, 0) * MANAGER_COST)
+export const hasManager = (coop, id) => id in (coop.managers ?? {})
+
+/** Hires the manager of a building (kept for ever, on at first). */
+export function hireManager(coop, id) {
+  if (!BUILDING.has(id) || hasManager(coop, id) || coop.eggs < managerCost(id)) return null
+  return { ...coop, eggs: coop.eggs - managerCost(id), managers: { ...coop.managers, [id]: true } }
+}
+
+export const toggleManager = (coop, id) => (hasManager(coop, id) ? { ...coop, managers: { ...coop.managers, [id]: !coop.managers[id] } } : coop)
+
+/**
+ * What the managers on buy now: their buildings (one at a time) and the
+ * upgrades of those buildings, while each costs at most MANAGER_SHARE of
+ * the eggs in hand. Returns the coop and how many things were bought.
+ */
+export function managersBuy(coop, limit = 25) {
+  const on = Object.keys(coop.managers ?? {}).filter((id) => coop.managers[id] && owned(coop, id) > 0)
+  if (!on.length) return { coop, bought: 0 }
+  let next = coop
+  let bought = 0
+  for (let round = 0; round < limit; round++) {
+    let any = false
+    for (const id of on) {
+      const cost = buildingCost(id, owned(next, id))
+      if (cost <= next.eggs * MANAGER_SHARE) {
+        next = buyBuildings(next, id, 1)
+        bought++
+        any = true
+      }
+    }
+    if (!any) break
+  }
+  for (const u of shopUpgrades(next)) {
+    if (u.building && on.includes(u.building) && u.cost <= next.eggs * MANAGER_SHARE) {
+      const after = buyUpgrade(next, u.id)
+      if (after && after !== next) {
+        next = after
+        bought++
+      }
+    }
+  }
+  return { coop: next, bought }
+}
+
 /** Seconds of [now − seconds, now] that fall before `until` (ms). */
 const overlap = (until, seconds, now) => Math.max(0, Math.min(now, until) - Math.max(now - seconds * 1000, 0)) / 1000
 
@@ -483,7 +618,7 @@ export function tapValue(coop, now = 0, { lucky = false } = {}) {
     if (upgrade.tapPps) share += upgrade.tapPps
   }
   mult *= 1 + sum(henBonuses(coop), 'tap')
-  const value = (mult + production(coop) * share) * eventMultiplier(coop, now)
+  const value = (mult + production(coop) * share) * eventMultiplier(coop, now) * boostFactor(coop, now, 'tap')
   return lucky ? value * 20 : value
 }
 
@@ -514,7 +649,7 @@ export function tap(coop, n, now, rolls = [], share = 1) {
 export function tick(coop, seconds, now) {
   if (seconds <= 0) return coop
   const boosted = overlap(coop.frenzyUntil, seconds, now)
-  const rate = production(coop)
+  const rate = production(coop) * boostFactor(coop, now, 'prod')
   const fed = fedFactor(coop, seconds, now)
   const grown = gain(advanceWorlds(coop, seconds * fed), rate * (seconds + boosted * (FRENZY_MULTIPLIER - 1)) * fed)
   return { ...grown, played: coop.played + seconds, bestPps: Math.max(coop.bestPps, rate * eventMultiplier(coop, now)) }
@@ -617,6 +752,7 @@ export function wheelPrize(coop, prize, now) {
     next = gain(next, eggs)
   }
   if (prize.grain) next = { ...next, grain: next.grain + prize.grain }
+  if (prize.boost) next = addBoost(next, prize.boost)
   if (prize.tickets) next = { ...next, tickets: next.tickets + prize.tickets }
   if (prize.fragments) next = { ...next, fragments: next.fragments + prize.fragments }
   if (prize.feathers) next = { ...next, feathers: next.feathers + prize.feathers }
@@ -660,7 +796,7 @@ export function spinCoopWheel(coop, now, rng, rolls = [Math.random(), Math.rando
     next = born.coop
     hatched.push(born)
   }
-  if (prize.eggsMinutes || prize.grain || prize.tickets || prize.fragments || prize.feathers || prize.frenzy) {
+  if (prize.eggsMinutes || prize.grain || prize.tickets || prize.fragments || prize.feathers || prize.frenzy || prize.boost) {
     const result = wheelPrize(next, prize, now)
     next = result.coop
     eggs += result.eggs
@@ -671,13 +807,13 @@ export function spinCoopWheel(coop, now, rng, rolls = [Math.random(), Math.rando
 /** The fox ran off with eggs (domain/farm.js foxTake). */
 export function foxRaid(coop) {
   const stolen = foxTake(coop, production(coop))
-  return { coop: { ...coop, eggs: coop.eggs - stolen }, stolen }
+  return { coop: count({ ...coop, eggs: coop.eggs - stolen }, 'foxLost'), stolen }
 }
 
 /** The player chased the fox: it drops what it carried, two minutes of production. */
 export function foxChased(coop) {
   const found = Math.floor(production(coop) * 120)
-  return { coop: gain(coop, found), found }
+  return { coop: count(gain(coop, found), 'foxChased'), found }
 }
 
 /** Makes the farm's land bigger, with feathers (domain/farm.js). */
@@ -891,11 +1027,19 @@ export function refresh(coop, now = Date.now()) {
     next = receiveHen({ ...next, legendAt: now }, HEN.get(LEGEND_HEN)).coop
     next = { ...next, skins: next.skins.includes(LEGEND_DECOR) ? next.skins : [...next.skins, LEGEND_DECOR], skin: { ...next.skin, decor: LEGEND_DECOR } }
   }
+  const secrets = []
+  for (const id of stateSecrets(next, now)) {
+    const result = unlockSecret(next, id)
+    if (result) {
+      next = result.coop
+      secrets.push(result.secret)
+    }
+  }
   const duos = activeDuos(next).filter((duo) => !(next.duos ?? []).includes(duo.id))
   if (duos.length) next = { ...next, duos: [...(next.duos ?? []), ...duos.map((d) => d.id)] }
   const platinum = next.legendAt ? PLATINUM.filter((t) => !next.platinum.includes(t.id) && statOf(next, t.stat) >= t.at) : []
   if (platinum.length) next = { ...next, platinum: [...next.platinum, ...platinum.map((t) => t.id)] }
-  return { coop: next, trophies: earned, platinum, legend, duos }
+  return { coop: next, trophies: earned, platinum, legend, duos, secrets }
 }
 
 export const platinumProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)

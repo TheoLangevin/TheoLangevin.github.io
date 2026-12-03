@@ -45,6 +45,7 @@ import BonusSheet from '../coop/BonusSheet.jsx'
 import FarmEditor from '../coop/FarmEditor.jsx'
 import ContestSheet from '../coop/ContestSheet.jsx'
 import CoopWheel from '../coop/CoopWheel.jsx'
+import { BoostBar, Secrets } from '../coop/Boosts.jsx'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -61,7 +62,7 @@ const SECTIONS = [
   { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades'] },
   { id: 'hens', label: 'Poules', parts: ['hens', 'adventures'] },
   { id: 'goals', label: 'Objectifs', parts: ['goals', 'trophies'] },
-  { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins', 'prestige'] },
+  { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins', 'prestige', 'secrets'] },
 ]
 const RARITY = new Map(HEN_RARITIES.map((r) => [r.id, r]))
 
@@ -98,6 +99,7 @@ export default function CoopScreen() {
     ...PARTS.filter((p) => p.tab && rules.unlocked(coop, p.id)).map((p) => ({ id: p.id, label: p.tab })),
     ...(rules.unlocked(coop, 'hens') ? [{ id: 'adventures', label: 'Aventures' }] : []),
     ...(Object.keys(coop.buildings).length > 0 && rules.unlocked(coop, 'upgrades') ? [{ id: 'estate', label: 'Domaine' }] : []),
+    { id: 'secrets', label: '🤫 Secrets' },
   ]
   // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
   const sections = SECTIONS.map((section) => ({ ...section, parts: parts.filter((p) => section.parts.includes(p.id)) })).filter((section) => section.parts.length)
@@ -131,6 +133,7 @@ export default function CoopScreen() {
       <WorldBar coop={coop} />
       <FeastBanner />
       <Stage coop={coop} />
+      <BoostBar coop={coop} now={now} />
       {(rules.unlocked(coop, 'upgrades') || coop.grain > 0) && <RoadLink coop={coop} />}
       <div className="coop-nav">
         {sections.length > 1 && (
@@ -177,6 +180,7 @@ export default function CoopScreen() {
       {shown === 'skins' && <Skins coop={coop} />}
       {shown === 'prestige' && <Prestige coop={coop} />}
       {shown === 'estate' && <CoopEstate coop={coop} />}
+      {shown === 'secrets' && <Secrets coop={coop} />}
       <LegendFinale />
       <PortalOverlay />
       <Away />
@@ -361,6 +365,7 @@ function Buildings({ coop }) {
                 {b.mass && n > 0 && n <= MASS_FROM && <span className="coop-mass"> · 💪 masse dès {MASS_FROM + 1}</span>}
               </small>
               {back != null && <small className="coop-payback">⏱️ Remboursé en {payTime(back)}</small>}
+              {n > 0 && rules.unlocked(coop, 'upgrades') && <Manager coop={coop} id={b.id} />}
               {n > 0 && milestone && (
                 <span
                   className="coop-row__milestone"
@@ -399,6 +404,26 @@ function payTime(seconds) {
     return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
   }
   return `${Math.round(seconds / 86400)} j`
+}
+
+/** A building's hen manager: hire her once, then switch her on or off. */
+function Manager({ coop, id }) {
+  const hire = useCoop((s) => s.hireManager)
+  const toggle = useCoop((s) => s.toggleManager)
+  if (rules.hasManager(coop, id)) {
+    const on = coop.managers[id]
+    return (
+      <button type="button" className={`coop-manager${on ? ' is-on' : ''}`} onClick={() => toggle(id)} aria-pressed={on}>
+        👩‍💼 Gérante {on ? 'au travail' : 'en pause'}
+      </button>
+    )
+  }
+  const cost = rules.managerCost(id)
+  return (
+    <button type="button" className="coop-manager" disabled={coop.eggs < cost} onClick={() => hire(id)}>
+      👩‍💼 Gérante · 🥚 {eggs(cost)}
+    </button>
+  )
 }
 
 /** On the buildings tab, when the best buy is an upgrade: say so. */

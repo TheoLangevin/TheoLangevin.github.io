@@ -5,6 +5,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-03-boosts',
+    date: '3 déc. 2026',
+    title: 'Boosts, gérantes et… secrets 🤫',
+    items: [
+      '🎒 Boosts : Ponte ×2, ×3 ou ×10, Toucher ×5, Œufs dorés ×3, sauts d’1 h ou 6 h de ponte. Garde-les dans ton sac sous la ferme et touche-en un quand tu veux. Gagne-les aux roues.',
+      '👩‍💼 Gérantes : embauche une gérante par bâtiment (une fois pour toutes). Elle le rachète, avec ses améliorations, dès que ça coûte moins de 10 % de tes œufs. Tu peux la mettre en pause.',
+      '🤫 Il y a désormais des succès secrets. Aucun indice. Bonne chance…',
+    ],
+  },
+  {
     id: '2026-12-03-roue-poulailler',
     date: '3 déc. 2026',
     title: 'La Roue du poulailler 🎡',

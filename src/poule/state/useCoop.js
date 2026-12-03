@@ -20,7 +20,7 @@ const SYNC = 60_000
 
 const night = () => isNightHour(new Date().getHours())
 
-const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0, preview: false }
+const runtime = { guard: createTapGuard(), service: null, timer: null, lastTick: 0, lastKeep: 0, lastSync: 0, preview: false, taps: [], lastManager: 0 }
 
 /** The test page (/poule-test/) can simulate the Legend: nothing is saved while it runs. */
 export const TEST_PAGE = typeof location !== 'undefined' && location.pathname.startsWith('/poule-test')
@@ -28,7 +28,7 @@ export const TEST_PAGE = typeof location !== 'undefined' && location.pathname.st
 /** A legend's feast (config/legend.js): golden eggs come more often for everyone. */
 const feastOn = () => useCoop.getState().feast?.until > Date.now()
 const nextGoldenAt = (coop, now) =>
-  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * (feastOn() ? FEAST.golden : 1))
+  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * rules.boostFactor(coop, now, 'golden') * (feastOn() ? FEAST.golden : 1))
 
 /**
  * UI state of the coop. The coop lives here while the tab is open (taps
@@ -40,8 +40,9 @@ export const useCoop = create((set, get) => {
 
   /** Applies a change, then trophies/reveals; tells about what is new. */
   function apply(next, { sync = false } = {}) {
-    const { coop, trophies, platinum, duos } = rules.refresh(rules.rollDay(next, Date.now()))
+    const { coop, trophies, platinum, duos, secrets } = rules.refresh(rules.rollDay(next, Date.now()))
     set({ coop })
+    for (const secret of secrets ?? []) secretNotice(secret)
     for (const duo of duos ?? []) {
       pushNotice({ kind: 'achievement', title: `${duo.icon} Duo découvert : ${duo.label}`, detail: duo.detail })
     }
@@ -52,7 +53,7 @@ export const useCoop = create((set, get) => {
     for (const trophy of trophies) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée du poulailler · +2 % de production' })
     }
-    if (sync || trophies.length || duos?.length) keep(true)
+    if (sync || trophies.length || duos?.length || secrets?.length) keep(true)
     return coop
   }
 
@@ -100,6 +101,12 @@ export const useCoop = create((set, get) => {
     runtime.lastTick = now
     let next = rules.tick(coop, seconds, now)
     const patch = {}
+    // Managers buy once a second.
+    if (now - runtime.lastManager > 1000 && coop.managers && Object.keys(coop.managers).length) {
+      runtime.lastManager = now
+      const bought = rules.managersBuy(next)
+      if (bought.bought) next = bought.coop
+    }
     // The tap verdict shown relaxes on its own once the player pauses.
     const rested = runtime.guard.tiredness(now)
     if (get().tapShare !== rested && (get().tapShare > 0 || now - (runtime.lastRefused ?? 0) > 1500)) patch.tapShare = rested
@@ -130,6 +137,18 @@ export const useCoop = create((set, get) => {
     if (fight && !fight.over && now >= fight.endsAt) get().endFight()
     if (now - runtime.lastSync > SYNC) keep(true)
     else if (now - runtime.lastKeep > KEEP) keep(false)
+  }
+
+  const secretNotice = (secret) =>
+    pushNotice({ kind: 'achievement', title: `🤫 Succès secret : ${secret.icon} ${secret.label}`, detail: `${secret.detail} · un boost dans ton sac 🎒` })
+
+  /** Unlocks a secret found by the store (taps, wheels…). */
+  const findSecret = (id) => {
+    if (!get().coop) return
+    const result = rules.unlockSecret(get().coop, id)
+    if (!result) return
+    apply(result.coop, { sync: true })
+    secretNotice(result.secret)
   }
 
   const nextFoxAt = (now) => now + (FOX.every.min + Math.random() * (FOX.every.max - FOX.every.min)) * 1000
@@ -208,6 +227,10 @@ export const useCoop = create((set, get) => {
         set({ coop: next })
         return { laid: next.worlds[coop.world].amount - coop.worlds[coop.world].amount, lucky: false }
       }
+      runtime.taps = [...runtime.taps.filter((t) => now - t < 10_000), now].slice(-120)
+      if (runtime.taps.length >= 100 && !coop.secrets?.includes('tap-storm')) setTimeout(() => findSecret('tap-storm'))
+      const clock = new Date(now)
+      if (clock.getHours() === 12 && clock.getMinutes() === 12 && !coop.secrets?.includes('twelve')) setTimeout(() => findSecret('twelve'))
       const rolls = Array.from({ length: count }, Math.random)
       let next = rules.tap(coop, count, now, rolls, share)
       const laid = next.eggs - coop.eggs
@@ -303,6 +326,31 @@ export const useCoop = create((set, get) => {
       pushNotice({ kind: 'achievement', title: '🦊 Ouste ! Le renard détale', detail: `Il a laissé tomber ${eggLabel(result.found)} œufs` })
     },
 
+    /* ---------- Boosts and managers ---------- */
+
+    /** Uses a boost from the bag. */
+    useBoost(id) {
+      const result = rules.useBoost(get().coop, id, Date.now())
+      if (!result) return false
+      apply(result.coop, { sync: true })
+      if (rules.boostFactor(result.coop, Date.now(), 'golden') > 1) set({ goldenAt: Math.min(get().goldenAt, Date.now() + 8000) })
+      return true
+    },
+
+    hireManager(id) {
+      const next = rules.hireManager(get().coop, id)
+      if (!next) return false
+      apply(next, { sync: true })
+      return true
+    },
+
+    toggleManager(id) {
+      apply(rules.toggleManager(get().coop, id), { sync: true })
+    },
+
+    /** A secret found outside the farm's state (the road's wheel). */
+    findSecret: (id) => findSecret(id),
+
     /** Spins the farm's wheel (once a day); returns { prize, eggs, hatched, deco } or null. */
     spinCoopWheel() {
       const coop = get().coop
@@ -310,6 +358,7 @@ export const useCoop = create((set, get) => {
       const result = rules.spinCoopWheel(coop, Date.now(), Math.random)
       if (!result) return null
       apply(result.coop, { sync: true })
+      if (result.prize.jackpot) setTimeout(() => findSecret('jackpot'), 4800)
       return result
     },
 

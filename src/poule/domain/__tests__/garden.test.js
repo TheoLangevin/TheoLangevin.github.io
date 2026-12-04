@@ -45,5 +45,8 @@ describe('bourse', () => {
     expect(Math.abs(sold.coop.eggs - 1e9) < 3).toBe(true)
     expect(sold.coop.stocks).toEqual({})
     expect(g.buyStock(base(), 'corn', 99, NOW, 100).stocks.corn.n).toBe(20)
+    // A farm that grew does not win by itself: the price at purchase rate counts.
+    const later = g.sellStock(g.buyStock(base(), 'corn', 3, NOW, 100), 'corn', 3, NOW, 1e6)
+    expect(Math.abs(later.coop.eggs - 1e9) < 3).toBe(true)
   })
 })

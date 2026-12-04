@@ -78,7 +78,7 @@ import {
   UNLOCKS,
 } from '../config/coop.js'
 import { DECOS, MAX_DECOS } from '../config/farm.js'
-import { BOOSTS, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../config/boosts.js'
+import { BOOSTS, BOOST_CAP, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../config/boosts.js'
 import { SECRETS, SECRET_IDS } from '../config/secrets.js'
 import { BLESSING_BOOST, COUNCIL_EVENTS } from '../config/council.js'
 import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
@@ -392,7 +392,21 @@ export function buildingPps(coop, id) {
 }
 
 /** Global multiplier: hens, trophies and golden feathers. */
-export function globalMultiplier(coop) {
+/**
+ * Caches per coop object (coops are never changed in place): the farm screen
+ * asks the same figures many times a render; small phones feel it.
+ */
+const memo = (fn) => {
+  const cache = new WeakMap()
+  return (coop) => {
+    if (!coop || typeof coop !== 'object') return fn(coop)
+    if (!cache.has(coop)) cache.set(coop, fn(coop))
+    return cache.get(coop)
+  }
+}
+
+export const globalMultiplier = memo(globalMultiplierOf)
+function globalMultiplierOf(coop) {
   return (
     (1 + sum(henBonuses(coop), 'production') + sum(henBonuses(coop), 'pack') * coop.equipped.length) *
     (1 + TROPHY_BONUS * (1 + henSum(coop, 'trophies')) * coop.trophies.length) *
@@ -476,7 +490,8 @@ export function collections(coop) {
 export const collectionBonus = (coop) => collections(coop).reduce((acc, c) => acc + (c.done ? c.bonus : 0), 0) * settling(coop)
 
 /** Production per second, without the temporary frenzy. */
-export function production(coop) {
+export const production = memo(productionOf)
+function productionOf(coop) {
   return BUILDINGS.reduce((acc, b) => acc + buildingPps(coop, b.id), 0) * globalMultiplier(coop)
 }
 
@@ -542,8 +557,8 @@ export function lasting(coop, key) {
   for (const id of coop.relics?.worn ?? []) total += (RELIC.get(id)?.[key] ?? 0) * (1 + 0.5 * (relicLevel(coop, id) - 1))
   for (const set of wornSets(coop)) total += RELIC_SETS[set].bonus[key] ?? 0
   if (key === 'prod') for (const id of coop.challengesDone ?? []) total += CHALLENGE.get(id)?.prod ?? 0
-  // Ripe plants of the garden count while they last (domain/garden.js).
-  if (coop.garden) total += gardenEffect(coop, key, Date.now())
+  // Ripe plants of the garden count while they last (domain/garden.js), read once a minute.
+  if (coop.garden) total += gardenEffect(coop, key, Math.floor(Date.now() / 60_000) * 60_000)
   return total
 }
 
@@ -707,13 +722,13 @@ export const count = (coop, key, n = 1) => ({ ...coop, counters: { ...coop.count
 
 /* ---------- Managers (config/boosts.js) ---------- */
 
-export const managerCost = (id) => Math.ceil(buildingCost(id, 0) * MANAGER_COST)
+export const managerCost = (coop, id) => Math.ceil(buildingCost(id, owned(coop, id)) * MANAGER_COST)
 export const hasManager = (coop, id) => id in (coop.managers ?? {})
 
 /** Hires the manager of a building (kept for ever, on at first). */
 export function hireManager(coop, id) {
-  if (!BUILDING.has(id) || hasManager(coop, id) || coop.eggs < managerCost(id)) return null
-  return { ...coop, eggs: coop.eggs - managerCost(id), managers: { ...coop.managers, [id]: true } }
+  if (!BUILDING.has(id) || hasManager(coop, id) || coop.eggs < managerCost(coop, id)) return null
+  return { ...coop, eggs: coop.eggs - managerCost(coop, id), managers: { ...coop.managers, [id]: true } }
 }
 
 export const toggleManager = (coop, id) => (hasManager(coop, id) ? { ...coop, managers: { ...coop.managers, [id]: !coop.managers[id] } } : coop)
@@ -781,7 +796,7 @@ export function tapValue(coop, now = 0, { lucky = false } = {}) {
   }
   mult *= 1 + sum(henBonuses(coop), 'tap')
   mult *= 1 + lasting(coop, 'tap')
-  const value = (mult + production(coop) * share) * eventMultiplier(coop, now) * boostFactor(coop, now, 'tap')
+  const value = (mult + production(coop) * share) * eventMultiplier(coop, now) * Math.min(BOOST_CAP, boostFactor(coop, now, 'tap'))
   return lucky ? value * 20 : value
 }
 
@@ -813,7 +828,7 @@ export function tap(coop, n, now, rolls = [], share = 1) {
 export function tick(coop, seconds, now, extra = 1) {
   if (seconds <= 0) return coop
   const boosted = overlap(coop.frenzyUntil, seconds, now)
-  const rate = production(coop) * boostFactor(coop, now, 'prod') * extra
+  const rate = production(coop) * Math.min(BOOST_CAP, boostFactor(coop, now, 'prod') * extra)
   const fed = fedFactor(coop, seconds, now)
   const grown = gain(advanceWorlds(coop, seconds * fed), rate * (seconds + boosted * (FRENZY_MULTIPLIER - 1)) * fed)
   return { ...grown, played: coop.played + seconds, bestPps: Math.max(coop.bestPps, rate * eventMultiplier(coop, now)) }
@@ -997,7 +1012,8 @@ export function payback(coop, cost, after) {
  * Payback of the next building of each kind and of each upgrade for sale,
  * and the best one (shortest payback) among them.
  */
-export function bestBuys(coop) {
+export const bestBuys = memo(bestBuysOf)
+function bestBuysOf(coop) {
   const buildings = {}
   for (const b of BUILDINGS) {
     if (!coop.revealed.includes(b.id) && !owned(coop, b.id)) continue

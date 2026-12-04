@@ -2392,3 +2392,65 @@ button.boost-chip b {
   background: #ffd84a33;
   color: #fff;
 }
+
+/* The farm's actions, under the stage (instead of buttons on it) */
+.coop-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.coop-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--lip);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.coop-actions button.is-ready {
+  background: var(--gold);
+  color: var(--navy);
+  animation: coop-action-ready 1.6s ease-in-out infinite;
+}
+
+@keyframes coop-action-ready {
+  50% {
+    box-shadow: 0 3px 0 var(--lip), 0 0 0 4px #ffc21a66;
+  }
+}
+
+.coop-sections button {
+  padding-inline: 4px;
+  font-size: clamp(13px, 3.6vw, 16px);
+}
+
+@media (max-width: 360px) {
+  .coop-actions span {
+    display: none;
+  }
+}
+
+.coop-new {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--grape);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.coop-sections__dot--new {
+  background: var(--grape);
+}

@@ -201,7 +201,7 @@ service cloud.firestore {
         && ownsPseudo(request.resource.data.pseudo)
         && validLook(request.resource.data.get('look', {}))
         && validTitle(request.resource.data.get('title', null))
-        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 50
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 100
         && request.resource.data.xp is int && request.resource.data.xp >= 0
         && request.resource.data.xp <= savedXp(uid)
         && request.resource.data.get('tokens', 0) is int && request.resource.data.get('tokens', 0) >= 0
@@ -225,7 +225,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['pseudo', 'title', 'level', 'score', 'bestMultiplier', 'league', 'updatedAt'])
         && ownsPseudo(request.resource.data.pseudo)
         && validTitle(request.resource.data.get('title', null))
-        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 50
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 100
         && request.resource.data.score is int && request.resource.data.score >= 0
         && request.resource.data.score <= savedXp(uid)
         && request.resource.data.score <= 200000

@@ -1,3 +1,4 @@
+import { LEVEL_REWARDS } from '../config/progression.js'
 import { DEFAULT_BET, MAX_BET, MIN_BET, REFILL_AMOUNT } from '../config/economy.js'
 import { DAILY_BET } from '../config/daily.js'
 import { CALENDAR } from '../config/calendar.js'
@@ -292,6 +293,18 @@ export function createGameService({
     const levelAfter = levelFromXp(store.profile.get().xp)
     const levelCents = levelUpPay(paidBefore, levelAfter)
     if (levelCents > 0) store.wallet.credit(levelCents)
+    // Prestige levels: looks never sold (worn at once) and a big token bonus.
+    const prestige = []
+    for (let level = paidBefore + 1; level <= levelAfter; level++) {
+      const reward = LEVEL_REWARDS[level]
+      if (!reward) continue
+      for (const id of reward.items) {
+        if (!store.upgrades.owned().includes(id)) store.upgrades.add(id)
+        store.upgrades.equip(upgradeById(id).slot, id)
+      }
+      store.wallet.credit(reward.tokens * 100)
+      prestige.push({ level, items: reward.items.map((id) => upgradeById(id)), cents: reward.tokens * 100 })
+    }
     store.settings.set('level_paid', Math.max(paidBefore, levelAfter))
     const achievements = unlockAchievements()
     // The road helps the coop: grain for every lane crossed, doubled when cashed out.
@@ -318,6 +331,7 @@ export function createGameService({
       levelCents,
       achievements,
       levelUp: levelAfter > levelBefore ? levelAfter : null,
+      prestige,
       daily: dailyBest,
       duel: duelBest,
     }

@@ -277,6 +277,22 @@ export const UPGRADES = Object.freeze(
       trail: { shape: 'glyph', glyph: '❄', colors: ['#ffffff', '#bfe3ff'] },
     },
 
+    // Prestige levels 55 to 100 (config/progression.js LEVEL_REWARDS): never sold.
+    { id: 'title-veteran', slot: 'title', label: 'Vétérane', exclusive: true, prestige: 55, level: 1 },
+    { id: 'title-master', slot: 'title', label: 'Maîtresse de la route', exclusive: true, prestige: 70, level: 1 },
+    { id: 'title-immortal', slot: 'title', label: 'Immortelle', exclusive: true, prestige: 85, level: 1 },
+    { id: 'title-hundred', slot: 'title', label: '★ Centenaire ★', exclusive: true, prestige: 100, level: 1 },
+    { id: 'trail-gold', slot: 'trail', label: 'Sillage d’or', exclusive: true, prestige: 60, level: 1, trail: { shape: 'glyph', glyph: '✧', colors: ['#ffd84a', '#ffb703', '#fff3b0'] } },
+    { id: 'trail-rainbow', slot: 'trail', label: 'Arc-en-ciel', exclusive: true, prestige: 75, level: 1, trail: { shape: 'round', colors: ['#ff4d6d', '#ffb703', '#ffd84a', '#5fd38a', '#4cc9f0', '#9b5de5'] } },
+    { id: 'trail-stardust', slot: 'trail', label: 'Poussière d’étoiles', exclusive: true, prestige: 95, level: 1, trail: { shape: 'glyph', glyph: '✷', colors: ['#ffffff', '#c9b6ff', '#ffd84a', '#7fd3ff'] } },
+    { id: 'plumage-gold', slot: 'plumage', label: 'Or massif', exclusive: true, prestige: 65, level: 1, colors: ['#ffd84a', '#e0a800', '#fff3b0', '#b8860b'] },
+    { id: 'plumage-diamond', slot: 'plumage', label: 'Diamant', exclusive: true, prestige: 80, level: 1, colors: ['#f2fdff', '#9fe3ff', '#ffffff', '#c9b6ff'] },
+    { id: 'plumage-galaxy', slot: 'plumage', label: 'Galaxie', exclusive: true, prestige: 90, level: 1, colors: ['#2a1f5c', '#6a5cff', '#ff5cc8', '#1b1440'] },
+    { id: 'plumage-prism', slot: 'plumage', label: 'Prisme', exclusive: true, prestige: 100, level: 1, colors: ['#ff4d6d', '#ffd84a', '#4cc9f0', '#9b5de5'] },
+    { id: 'party-fireworks', slot: 'party', label: 'Feu d’artifice', exclusive: true, prestige: 70, level: 1, colors: ['#ff4d6d', '#ffd84a', '#4cc9f0', '#ffffff'] },
+    { id: 'party-galaxy', slot: 'party', label: 'Pluie cosmique', exclusive: true, prestige: 90, level: 1, colors: ['#6a5cff', '#ff5cc8', '#ffd84a', '#ffffff'] },
+    { id: 'star-crown', slot: 'hat', label: 'Couronne étoilée', exclusive: true, prestige: 100, level: 1 },
+
     // Christmas 2026: the advent calendar, Santa's mystery sacks and the finale (config/christmas.js).
     // Exclusive: never sold, only won.
     { id: 'elf-hat', slot: 'hat', label: 'Bonnet de lutin', exclusive: true, xmas: true, level: 1 },

@@ -791,7 +791,7 @@ export const goldenSpeed = (coop) =>
 export const frenzySeconds = (coop) =>
   FRENZY_SECONDS + sum(henBonuses(coop), 'frenzy') + (has(coop, 'long-frenzy-2') ? 30 : has(coop, 'long-frenzy') ? 15 : 0) + lasting(coop, 'frenzy')
 export const offlineCap = (coop) =>
-  Math.min(OFFLINE_MAX_HOURS * 3600, (has(coop, 'light-sleep-2') ? 16 * 3600 : has(coop, 'light-sleep') ? 12 * 3600 : OFFLINE_CAP) + talent(coop, 'offline') * 3600) +
+  Math.min(OFFLINE_MAX_HOURS * 3600, (has(coop, 'light-sleep-2') ? 24 * 3600 : has(coop, 'light-sleep') ? 18 * 3600 : OFFLINE_CAP) + talent(coop, 'offline') * 3600) +
   lasting(coop, 'offlineHours') * 3600
 export const offlineShare = (coop) =>
   OFFLINE_SHARE + sum(henBonuses(coop), 'offline') + (has(coop, 'light-sleep-2') ? 0.2 : has(coop, 'light-sleep') ? 0.1 : 0) + lasting(coop, 'offline')

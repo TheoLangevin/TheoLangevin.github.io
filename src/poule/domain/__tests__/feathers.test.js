@@ -58,9 +58,9 @@ describe('golden feathers', () => {
     const taps = tapValue(coop)
     expect(tapValue(buyTalent(coop, 'tap')) > taps).toBe(true)
     let night = rich(100000)
-    for (let i = 0; i < 30; i++) night = buyTalent(night, 'offline') ?? night
-    expect(night.talents.offline).toBe(12)
-    expect(offlineCap(night)).toBe(20 * 3600)
+    for (let i = 0; i < 40; i++) night = buyTalent(night, 'offline') ?? night
+    expect(night.talents.offline).toBe(24)
+    expect(offlineCap(night)).toBe(36 * 3600)
     expect(validCoop(night)).toBe(true)
     expect(buyTalent(rich(5), 'prod')).toBe(null)
   })

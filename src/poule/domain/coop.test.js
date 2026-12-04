@@ -35,9 +35,9 @@ test('les poules ne touchent pas au plafond du marché', () => {
   expect(c.sellEggs(s, NOW).cents).toBe(MARKET_DAILY_CAP)
 })
 
-test('hors ligne : plafonné à 8 h', () => {
+test('hors ligne : plafonné à 12 h', () => {
   const s = { ...c.freshCoop(NOW), buildings: { perch: 10 } }
-  expect(c.offlineGain(s, 99 * 3600)).toBe(c.offlineGain(s, 8 * 3600))
+  expect(c.offlineGain(s, 99 * 3600)).toBe(c.offlineGain(s, 12 * 3600))
 })
 
 test('la frénésie multiplie par 3 pendant sa durée', () => {
@@ -405,4 +405,16 @@ test('score des boss du jour', () => {
   s = c.finishBoss(s, 'farm', hp, NOW).coop
   expect(c.bossScore(s, NOW)).toBe(150)
   expect(c.bossScore(s, NOW + 86_400_000)).toBe(0)
+})
+
+test('hors ligne : jusqu’à 48 h avec les talents', () => {
+  const s = { ...c.freshCoop(NOW), perks: ['light-sleep', 'light-sleep-2'], talents: { offline: 24 } }
+  expect(c.offlineCap(s)).toBe(48 * 3600)
+})
+
+test('les unités de nombres vont au-delà de Tn', async () => {
+  const { eggs } = await import('../ui/coop/format.js')
+  expect(eggs(2.5e18)).toBe('2,5 Tn')
+  expect(eggs(3e21)).toBe('3 Td')
+  expect(eggs(4.2e24)).toBe('4,2 Qn')
 })

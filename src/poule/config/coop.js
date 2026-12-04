@@ -234,7 +234,7 @@ export const PERKS = Object.freeze(
     { id: 'nest-memory', icon: '🧠', label: 'Mémoire du nid', detail: 'Chaque déménagement commence avec 10 nids et 5 perchoirs', cost: 1 },
     { id: 'golden-eye', icon: '👁️', label: 'Œil de lynx', detail: 'Œuf doré 50 % plus fréquent', cost: 3 },
     { id: 'gold-fingers', icon: '🫳', label: 'Doigts d’or', detail: 'Chaque toucher pond 3 fois plus', cost: 5 },
-    { id: 'light-sleep', icon: '😴', label: 'Sommeil léger', detail: 'Hors ligne : jusqu’à 12 h et +10 % de production', cost: 8 },
+    { id: 'light-sleep', icon: '😴', label: 'Sommeil léger', detail: 'Hors ligne : jusqu’à 18 h et +10 % de production', cost: 8 },
     { id: 'cheap-hatch', icon: '🐣', label: 'Couveuse bénie', detail: 'Éclosions 30 % moins chères', cost: 12 },
     { id: 'fourth-slot', icon: '🏠', label: 'Grand perchoir', detail: 'Une 4ᵉ place pour une poule spéciale', cost: 20 },
     { id: 'haggler', icon: '🤝', label: 'Marchandeur', detail: 'Marché : 25 % d’œufs en moins par jeton', cost: 30 },
@@ -242,7 +242,7 @@ export const PERKS = Object.freeze(
     // Second and third ranks: each needs the one before.
     { id: 'golden-eye-2', icon: '👁️', label: 'Œil de lynx II', detail: 'Œuf doré 2 fois plus fréquent (au lieu de +50 %)', cost: 60, requires: 'golden-eye' },
     { id: 'gold-fingers-2', icon: '🫳', label: 'Doigts d’or II', detail: 'Chaque toucher pond 5 fois plus', cost: 80, requires: 'gold-fingers' },
-    { id: 'light-sleep-2', icon: '😴', label: 'Sommeil léger II', detail: 'Hors ligne : jusqu’à 16 h et +20 % de production', cost: 100, requires: 'light-sleep' },
+    { id: 'light-sleep-2', icon: '😴', label: 'Sommeil léger II', detail: 'Hors ligne : jusqu’à 24 h et +20 % de production', cost: 100, requires: 'light-sleep' },
     { id: 'cheap-hatch-2', icon: '🐣', label: 'Couveuse bénie II', detail: 'Éclosions 50 % moins chères', cost: 120, requires: 'cheap-hatch' },
     { id: 'long-frenzy-2', icon: '🔥', label: 'Frénésie durable II', detail: 'Frénésie +30 s', cost: 150, requires: 'long-frenzy' },
     { id: 'nest-memory-2', icon: '🧠', label: 'Mémoire du domaine', detail: 'Chaque déménagement garde 10 % de chaque bâtiment', cost: 200, requires: 'nest-memory' },
@@ -307,7 +307,7 @@ export const GOLDEN_REWARDS = Object.freeze([
 
 /** While the game is closed the coop lays this share of its production, for at most OFFLINE_CAP seconds. */
 export const OFFLINE_SHARE = 0.25
-export const OFFLINE_CAP = 8 * 3600
+export const OFFLINE_CAP = 12 * 3600
 /** Gaps shorter than this count as played (the game ticks while open). */
 export const ONLINE_GAP = 90
 

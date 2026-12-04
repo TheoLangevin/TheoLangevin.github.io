@@ -65,8 +65,36 @@ const SECTIONS = [
   { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades', 'garden'] },
   { id: 'hens', label: 'Poules', parts: ['hens', 'adventures'] },
   { id: 'goals', label: 'Objectifs', parts: ['goals', 'trophies'] },
-  { id: 'more', label: 'Plus', parts: ['council', 'lab', 'bourse', 'estate', 'market', 'skins', 'prestige', 'secrets'] },
+  { id: 'atelier', label: 'Atelier', parts: ['council', 'lab', 'bourse', 'secrets'] },
+  { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins', 'prestige'] },
 ]
+
+/** When the newer parts open (one at a time, so a new player is not flooded). */
+const OPENS = {
+  garden: (coop) => coop.lifetime >= 1e6 || Boolean(coop.garden),
+  bourse: (coop) => coop.lifetime >= 1e9 || Object.keys(coop.stocks ?? {}).length > 0,
+  lab: (coop) => coop.moves >= 1 || Boolean(coop.research?.current) || Object.keys(coop.research?.levels ?? {}).length > 0,
+  secrets: (coop) => (coop.secrets?.length ?? 0) > 0 || coop.lifetime >= 1e7,
+}
+
+/** Parts already seen by this player (for the « Nouveau ! » badge). */
+function seenParts() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem('poule_seen_parts') ?? '[]'))
+  } catch {
+    return new Set()
+  }
+}
+function markSeen(id) {
+  try {
+    const seen = seenParts()
+    if (seen.has(id)) return
+    seen.add(id)
+    localStorage.setItem('poule_seen_parts', JSON.stringify([...seen]))
+  } catch {
+    // Private mode.
+  }
+}
 const RARITY = new Map(HEN_RARITIES.map((r) => [r.id, r]))
 
 /** Le Poulailler: tap the hen, build the coop. Each part opens as the coop grows. */
@@ -96,22 +124,29 @@ export default function CoopScreen() {
   const claimable =
     Boolean(rules.calendarToday(coop, now)) ||
     (coop.orders?.list ?? []).some((order, i) => !coop.orders.claimed.includes(i) && rules.orderProgress(coop, order).done >= order.goal)
+  const seen = seenParts()
   const parts = [
     { id: 'build', label: 'Bâtiments' },
     ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'goals', label: 'Commandes' }] : []),
     ...PARTS.filter((p) => p.tab && rules.unlocked(coop, p.id)).map((p) => ({ id: p.id, label: p.tab })),
     ...(rules.unlocked(coop, 'hens') ? [{ id: 'adventures', label: 'Aventures' }] : []),
     ...(Object.keys(coop.buildings).length > 0 && rules.unlocked(coop, 'upgrades') ? [{ id: 'estate', label: 'Domaine' }] : []),
-    ...(rules.unlocked(coop, 'upgrades') ? [{ id: 'lab', label: '🔬 Labo' }, { id: 'garden', label: '🌱 Potager' }, { id: 'bourse', label: '📈 Bourse' }] : []),
-    { id: 'secrets', label: '🤫 Secrets' },
+    ...[
+      { id: 'garden', label: '🌱 Potager' },
+      { id: 'lab', label: '🔬 Labo' },
+      { id: 'bourse', label: '📈 Bourse' },
+      { id: 'secrets', label: '🤫 Secrets' },
+    ].filter((p) => OPENS[p.id](coop)),
     ...(coop.legendAt ? [{ id: 'council', label: '👑 Conseil' }] : []),
-  ]
+  ].map((p) => (OPENS[p.id] && !seen.has(p.id) ? { ...p, fresh: true } : p))
   // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
   const sections = SECTIONS.map((section) => ({ ...section, parts: parts.filter((p) => section.parts.includes(p.id)) })).filter((section) => section.parts.length)
   const current = sections.find((section) => section.parts.some((p) => p.id === tab)) ?? sections[0]
   const shown = current.parts.some((p) => p.id === tab) ? tab : current.parts[0].id
+  if (OPENS[shown]) markSeen(shown)
   const pick = (id) => {
     setTab(id)
+    if (OPENS[id]) markSeen(id)
     try {
       sessionStorage.setItem('coop-tab', id)
     } catch {
@@ -154,6 +189,7 @@ export default function CoopScreen() {
               >
                 {section.label}
                 {section.id === 'goals' && claimable && <i className="coop-sections__dot" aria-label="à récupérer" />}
+                {section.parts.some((p) => p.fresh) && <i className="coop-sections__dot coop-sections__dot--new" aria-label="nouveau" />}
               </button>
             ))}
           </div>
@@ -163,6 +199,7 @@ export default function CoopScreen() {
             {current.parts.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={shown === t.id} onClick={() => pick(t.id)}>
                 {t.label}
+                {t.fresh && <span className="coop-new">Nouveau !</span>}
               </button>
             ))}
           </div>
@@ -234,26 +271,13 @@ function Stage({ coop }) {
   }
 
   return (
+    <>
     <section
       ref={stage}
       className={`coop-stage is-iso coop-decor--${coop.skin.decor}${frenzy ? ' is-frenzy' : ''}${coop.skin.decor === 'farm' && isNightHour(new Date().getHours()) ? ' is-dark' : ''}`}
     >
       <IsoFarm coop={coop} />
       {event && <div className="coop-snow" aria-hidden="true" />}
-      <button type="button" className="coop-edit-btn" onClick={() => setEditing(true)} aria-label="Aménager la ferme">
-        🛠️ Aménager
-      </button>
-      <button type="button" className="coop-edit-btn coop-edit-btn--contest" onClick={() => setContest(true)} aria-label="Concours de la plus belle ferme">
-        🏆
-      </button>
-      <button
-        type="button"
-        className={`coop-edit-btn coop-edit-btn--wheel${rules.coopWheelSpun(coop, now) ? '' : ' is-ready'}`}
-        onClick={() => setWheel(true)}
-        aria-label="Roue du poulailler"
-      >
-        🎡
-      </button>
       {editing && <FarmEditor onClose={() => setEditing(false)} />}
       {wheelOpen && <CoopWheel onClose={() => setWheel(false)} />}
       {contestOpen && <ContestSheet onClose={() => setContest(false)} />}
@@ -267,11 +291,6 @@ function Stage({ coop }) {
           <span className="coop-settle">🚚 Les poules s’installent : {Math.floor(rules.settling(coop) * 100)} %</span>
         )}
         {frenzy && <span className="coop-frenzy">Frénésie ×3 · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
-        {pps > 0 && (
-          <button type="button" className="coop-bonus-btn" onClick={() => setBonus(true)}>
-            📊 Mes bonus · {rules.bonusSummary(coop, now).total}
-          </button>
-        )}
       </div>
       {bonus && <BonusSheet coop={coop} onClose={() => setBonus(false)} />}
       <button
@@ -314,6 +333,23 @@ function Stage({ coop }) {
         </button>
       )}
     </section>
+    <div className="coop-actions">
+      <button type="button" onClick={() => setEditing(true)}>
+        🛠️ <span>Décor</span>
+      </button>
+      <button type="button" className={rules.coopWheelSpun(coop, now) ? undefined : 'is-ready'} onClick={() => setWheel(true)}>
+        🎡 <span>Roue</span>
+      </button>
+      <button type="button" onClick={() => setContest(true)}>
+        🏆 <span>Top</span>
+      </button>
+      {pps > 0 && (
+        <button type="button" onClick={() => setBonus(true)}>
+          📊 <span>{rules.bonusSummary(coop, now).total}</span>
+        </button>
+      )}
+    </div>
+    </>
   )
 }
 
@@ -428,7 +464,7 @@ function Manager({ coop, id }) {
       </button>
     )
   }
-  const cost = rules.managerCost(id)
+  const cost = rules.managerCost(coop, id)
   return (
     <button type="button" className="coop-manager" disabled={coop.eggs < cost} onClick={() => hire(id)}>
       👩‍💼 Gérante · 🥚 {eggs(cost)}

@@ -5,136 +5,20 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
-    id: '2026-12-04-unites',
+    id: '2026-12-04-decembre',
     date: '4 déc. 2026',
-    title: 'Plus grands nombres et hors-ligne plus long ⏳',
+    title: 'La grosse mise à jour de décembre 🎁',
     items: [
-      'Deux nouvelles unités au-delà des trillions : Td (trilliard, 10²¹) et Qn (quadrillion, 10²⁴). Fini les « 1 000 Tn » !',
-      'Hors ligne : ta ferme pond maintenant 12 h sans toi (au lieu de 8 h), 18 h avec Sommeil léger, 24 h avec Sommeil léger II.',
-      'Le talent Hors ligne monte jusqu’à 24 niveaux, pour aller jusqu’à 48 h d’absence au total.',
-    ],
-  },
-  {
-    id: '2026-12-04-niveau-100',
-    date: '4 déc. 2026',
-    title: 'Niveau maximum : 100 ! 🌟',
-    items: [
-      'Le niveau maximum passe de 50 à 100.',
-      'Tous les 5 niveaux à partir de 55, une récompense de prestige jamais vendue (portée tout de suite) et un gros bonus de jetons : titres Vétérane, Maîtresse de la route, Immortelle, sillages d’or, arc-en-ciel et poussière d’étoiles, plumages Or massif, Diamant et Galaxie, feu d’artifice…',
-      'Niveau 100 : la Couronne étoilée, le plumage Prisme, le titre ★ Centenaire ★ et 50 000 jetons.',
-      'Ton avatar change de cadre tous les 10 niveaux dès 50 : bronze, argent, or, diamant, arc-en-ciel… puis cosmique. Les paliers sont visibles dans ton profil.',
-    ],
-  },
-  {
-    id: '2026-12-03-potager',
-    date: '3 déc. 2026',
-    title: 'Potager et Bourse aux œufs 🌱📈',
-    items: [
-      '🌱 Potager (Ferme → Potager) : plante blé, carottes, tournesols et trèfles. Mûres, elles donnent un bonus pendant des heures. Deux plantes mûres côte à côte peuvent faire pousser une graine hybride à côté… 7 hybrides à découvrir, jusqu’au mythique Arbre à œufs.',
-      '📈 Bourse (Plus → Bourse) : Maïs, Lait, Laine et Truffe changent de prix toutes les 10 minutes, pareil pour tout le monde. Achète bas, revends haut ! Pense à vendre avant de déménager.',
-    ],
-  },
-  {
-    id: '2026-12-03-labo',
-    date: '3 déc. 2026',
-    title: 'Le Labo : recherches, reliques et défis 🔬',
-    items: [
-      '🔬 Recherches (Ferme → Plus → Labo) : 8 progrès permanents (production, hors ligne, œufs dorés, toucher, couveuse, frénésie, durée des boosts). Ils prennent de vraies heures, même jeu fermé, et restent après un déménagement. Pressé ? Finis-les avec des plumes d’or.',
-      '🏺 Reliques : les expéditions en rapportent parfois (surtout les longues). Porte-en 3, fais-les monter de niveau, complète une série pour un gros bonus.',
-      '🏅 Défis de déménagement : déménage avec une règle (sans poules spéciales, sans toucher, un seul bâtiment, sans améliorations, contre la montre). Réussis-le pour des plumes et un bonus de production pour toujours.',
-    ],
-  },
-  {
-    id: '2026-12-03-boosts',
-    date: '3 déc. 2026',
-    title: 'Boosts, gérantes et… secrets 🤫',
-    items: [
-      '🎒 Boosts : Ponte ×2, ×3 ou ×10, Toucher ×5, Œufs dorés ×3, sauts d’1 h ou 6 h de ponte. Garde-les dans ton sac sous la ferme et touche-en un quand tu veux. Gagne-les aux roues.',
-      '👩‍💼 Gérantes : embauche une gérante par bâtiment (une fois pour toutes). Elle le rachète, avec ses améliorations, dès que ça coûte moins de 10 % de tes œufs. Tu peux la mettre en pause.',
-      '🤫 Il y a désormais des succès secrets. Aucun indice. Bonne chance…',
-    ],
-  },
-  {
-    id: '2026-12-03-roue-poulailler',
-    date: '3 déc. 2026',
-    title: 'La Roue du poulailler 🎡',
-    items: [
-      'Sur la ferme, le bouton 🎡 doré qui bouge t’offre un tour gratuit par jour, en plus de la Roue du jour.',
-      'Que des gros lots pour la ferme : 30 min à 1 h de ponte, 100 grains, 2 à 5 tickets de couveuse, une belle décoration, 5 fragments, une méga frénésie…',
-      'Lots rares ✨ : 6 h de ponte, double éclosion offerte, 25 fragments, 3 plumes d’or, et le 🌈 JACKPOT (24 h de ponte + une éclosion + une plume). Un lot rare est garanti au moins tous les 10 tours.',
-    ],
-  },
-  {
-    id: '2026-12-03-roue',
-    date: '3 déc. 2026',
-    title: 'La Roue du jour 🎡',
-    items: [
-      'Un tour gratuit par jour (Accueil → Aujourd’hui, ou la boîte de réception).',
-      'Surtout des jetons, des looks surprise et des œufs pour ta ferme… et, plus rarement, une frénésie, des fragments de poule, 1 h de ponte, une plume d’or ou le JACKPOT de 1 000 jetons.',
-      'Les chances de chaque lot sont affichées sous la roue.',
-    ],
-  },
-  {
-    id: '2026-12-03-boutons',
-    date: '3 déc. 2026',
-    title: 'Confort de jeu 👆',
-    items: [
-      'Le bouton Jouer a maintenant la même taille et la même place qu’Avancer : en enchaînant les manches, ton doigt ne tombe plus sur la mise ni sur « Tapis ».',
-      'Android : un appui long ne sélectionne plus le texte (fini la fenêtre Google qui s’ouvrait en bas).',
-    ],
-  },
-  {
-    id: '2026-12-02-ferme-vivante',
-    date: '2 déc. 2026',
-    title: 'Ferme vivante : concours, renard, poules au travail 🦊',
-    items: [
-      '🏆 Concours de la plus belle ferme : donne un ❤️ aux fermes que tu visites (un par ferme et par semaine). Chaque lundi, le podium gagne une coupe à poser et un badge.',
-      '🎄 Décorations de saison : sapin, bonhomme de neige, guirlande et cadeau géant en décembre. Ensuite, Halloween, Pâques et l’été. Elles sont gardées à vie.',
-      '🦊 La nuit, un renard rôde. Touche-le pour le chasser. Sinon, clôtures, lanternes et épouvantail le font fuir… ou il vole des œufs. Ta protection s’affiche dans l’éditeur.',
-      '🐔 Au travail : pose une poule spéciale à côté d’un bâtiment pour +10 %, +30 % si c’est son métier ⭐.',
-      '⤢ Agrandis ton terrain en 12 × 12 puis 14 × 14 (trophées + plumes), et zoome dans l’éditeur (boutons, pincer ou double toucher).',
-    ],
-  },
-  {
-    id: '2026-12-02-amenager',
-    date: '2 déc. 2026',
-    title: 'Aménage ta ferme 🛠️',
-    items: [
-      'Le terrain s’agrandit (10 × 10) : tous tes bâtiments ont maintenant leur place.',
-      'Bouton « 🛠️ Aménager » sur la ferme : déplace tes bâtiments case par case (touche un bâtiment puis une case, ou un autre bâtiment pour les échanger).',
-      'Décorations à acheter avec tes œufs : fleurs, arbres, bancs, lanternes, mare aux canards, fontaine… et 3 décorations rares débloquées par les trophées. Elles restent quand tu déménages.',
-      'Dessine tes chemins. Tes amis voient ta ferme telle que tu l’as aménagée quand ils la visitent.',
-    ],
-  },
-  {
-    id: '2026-12-02-duos',
-    date: '2 déc. 2026',
-    title: 'Meilleur achat, paliers, duos de poules et visites 🏡',
-    items: [
-      '⏱️ Chaque bâtiment et chaque amélioration indique en combien de temps il est remboursé. Le plus rentable porte le badge ⭐ Meilleur achat.',
-      'Nouveau mode d’achat « Palier » : il achète juste ce qu’il faut pour atteindre 50, 100, 200 ou 400 (il remplace ×100).',
-      '🤝 Duos de poules : certaines paires au perchoir donnent un bonus caché. 12 duos sont à découvrir dans Ferme → Poules.',
-      '🏡 Touche un joueur dans le classement ou dans ton équipe, puis « Visiter sa ferme » pour voir ses bâtiments et ses poules.',
-    ],
-  },
-  {
-    id: '2026-12-02-bonus',
-    date: '2 déc. 2026',
-    title: 'Mes bonus et effet de masse 💪',
-    items: [
-      'Nouveau bouton « 📊 Mes bonus » sur la ferme : le multiplicateur total, ce que rapportent poules, trophées, plumes, collections, mondes et talents, le détail par bâtiment, le toucher, les œufs dorés et le hors ligne.',
-      'Effet de masse : au-delà de 25, chaque Nid douillet ajoute +2 % à tous les nids, chaque Botte de paille +1,5 %, et chaque Perchoir, Abreuvoir et Mangeoire +1 %. Avoir beaucoup de petits bâtiments rapporte un peu plus.',
-    ],
-  },
-  {
-    id: '2026-12-02-sets',
-    date: '2 déc. 2026',
-    title: 'Sets de poules : ton deck pour chaque situation 🃏',
-    items: [
-      'Ferme → Poules : enregistre les poules du perchoir en set (jusqu’à 6), avec un nom et une icône.',
-      'Un toucher sur un set installe ses poules. Les poules en expédition restent dehors et on te le dit.',
-      'Suggestions : Production, Nuit / absence, Chasse dorée, Toucher et boss, Mondes, Couveuse. Le jeu installe tes meilleures poules pour ça.',
-      'Le « ⋯ » d’un set permet de le renommer, de le remplacer par le perchoir actuel ou de le supprimer.',
+      '🌟 Niveau max 100 : récompenses de prestige tous les 5 niveaux (titres, sillages, plumages, Couronne étoilée) et cadre d’avatar qui évolue dès 50.',
+      '🎡 Deux roues gratuites chaque jour : la Roue du jour (Accueil) et la Roue du poulailler (sous la ferme), avec un lot rare garanti tous les 10 tours.',
+      '🛠️ Aménage ta ferme : déplace tes bâtiments, pose des décorations (et celles de Noël !), dessine tes chemins, agrandis le terrain et mets tes poules au travail.',
+      '🏆 Concours de la plus belle ferme : visite les fermes des autres et donne des ❤️. Le podium de la semaine gagne une coupe.',
+      '🦊 La nuit, un renard rôde : chasse-le ou protège-toi avec clôtures, lanternes et épouvantail.',
+      '🎒 Boosts à lancer quand tu veux (jusqu’à ×20) et 👩‍💼 gérantes qui achètent pour toi.',
+      '🌱 Potager à graines hybrides, 📈 Bourse aux œufs, 🔬 Labo (recherches, reliques, défis de déménagement) : ils se débloquent au fil de ta progression, dans le nouvel onglet Atelier.',
+      '🃏 Sets de poules, 🤝 duos cachés, ⭐ meilleur achat, mode Palier, 📊 Mes bonus, effet de masse des petits bâtiments.',
+      '⏳ Hors ligne : 12 h de base, jusqu’à 48 h. Nouvelles unités de nombres Td et Qn.',
+      '🤫 Et des succès secrets. Aucun indice…',
     ],
   },
   {

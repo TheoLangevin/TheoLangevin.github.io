@@ -3,6 +3,10 @@ import { useShallow } from 'zustand/react/shallow'
 import { adventOn } from '../../domain/advent.js'
 import { useAccount } from '../../state/useAccount.js'
 import { usePoule } from '../../state/usePoule.js'
+import { useCoop } from '../../state/useCoop.js'
+import * as rules from '../../domain/coop.js'
+import { plotState } from '../../domain/garden.js'
+import { BOOSTS } from '../../config/boosts.js'
 import Dialog from '../account/Dialog.jsx'
 import { hasMissionReward } from '../missions/MissionsSheet.jsx'
 
@@ -35,6 +39,7 @@ export function useInbox(go) {
       duels: state.duels.list.filter((duel) => duel.state === 'open' && duel.to.uid === state.user?.uid).length,
     })),
   )
+  const coop = useCoop((state) => state.coop)
   const noel = adventOn(Date.now())
   useEffect(() => {
     if (p.ready && noel) p.loadAdvent()
@@ -63,6 +68,19 @@ export function useInbox(go) {
   const done = p.missions.filter((m) => m.progress >= m.goal).length
   if (!p.reward && p.missions.length)
     today.push({ id: 'missions-day', icon: '🎯', title: 'Missions du jour', detail: `${done} sur ${p.missions.length}`, action: 'Voir', run: () => p.openMissions(true) })
+  if (coop) {
+    const t = Date.now()
+    const toFarm = () => go('poulailler')
+    if (!rules.coopWheelSpun(coop, t) && coop.lifetime > 1000)
+      now.push({ id: 'coop-wheel', icon: '🎡', title: 'Roue du poulailler', detail: 'Ton tour gratuit de la ferme t’attend', action: 'Ferme', run: toFarm })
+    const bag = BOOSTS.reduce((sum, b) => sum + (coop.boosts?.[b.id] ?? 0), 0)
+    if (bag > 0) today.push({ id: 'boosts', icon: '🎒', title: `${bag} boost${bag > 1 ? 's' : ''} dans ton sac`, detail: 'À lancer quand tu veux, sous la ferme', action: 'Ferme', run: toFarm })
+    const research = coop.research
+    if (research && !research.current && (coop.moves >= 1 || Object.keys(research.levels).length)) today.push({ id: 'lab', icon: '🔬', title: 'Le Labo est libre', detail: 'Lance une nouvelle recherche', action: 'Labo', run: toFarm })
+    const plots = coop.garden?.plots ?? []
+    const replant = plots.filter((plot) => plotState(plot, t).stage === 'withered').length
+    if (replant) today.push({ id: 'garden', icon: '🥀', title: `${replant} case${replant > 1 ? 's' : ''} du potager à replanter`, detail: 'Tes plantes ont fané', action: 'Potager', run: toFarm })
+  }
   if (p.grain > 0) today.push({ id: 'grain', icon: '🌾', title: `${p.grain} grains pour ta ferme`, detail: 'Gagnés sur la route', action: 'Ferme', run: () => go('poulailler') })
   if (p.omelettes > 0) today.push({ id: 'omelettes', icon: '🍳', title: `${p.omelettes} omelette${p.omelettes > 1 ? 's' : ''}`, detail: '+50 % d’XP à ta prochaine partie', action: 'Jouer', run: () => go('jouer') })
   return { now, today }

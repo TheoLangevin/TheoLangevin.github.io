@@ -30,11 +30,19 @@ describe('boosts', () => {
   })
 })
 
+test('boosts never go past ×20, council included', () => {
+  let coop = base()
+  for (const id of ['prod-2', 'prod-3', 'prod-10']) coop = c.useBoost(c.addBoost(coop, id), id, NOW).coop
+  const rate = c.production(coop)
+  const ticked = c.tick(coop, 1, NOW + 1000, 2)
+  expect(Math.abs(ticked.eggs - coop.eggs - rate * 20) < 1e-6).toBe(true)
+})
+
 describe('gérantes', () => {
   test('hire once, buy while cheap, pause', () => {
     let coop = base()
     const hired = c.hireManager(coop, 'nest')
-    expect(hired.eggs).toBe(coop.eggs - c.managerCost('nest'))
+    expect(hired.eggs).toBe(coop.eggs - c.managerCost(coop, 'nest'))
     expect(c.hireManager(hired, 'nest')).toBe(null)
     const { coop: after, bought } = c.managersBuy(hired)
     expect(bought).toBeGreaterThan(0)

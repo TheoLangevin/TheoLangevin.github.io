@@ -14,13 +14,16 @@ export const BOOSTS = Object.freeze([
   { id: 'warp-6', icon: '⏭️', label: 'Saut de 6 h', detail: '6 h de ponte tout de suite', warpHours: 6, rarity: 'rare' },
 ])
 
+/** Boosts, council events included, never multiply laying (or taps) by more than this. */
+export const BOOST_CAP = 20
+
 /** At most this many of each boost in the bag. */
 export const BOOST_MAX = 99
 
 /**
  * Managers: a hen manager per building buys it (and its upgrades) on her
  * own, whenever one costs at most MANAGER_SHARE of the eggs in hand. Hired
- * once for MANAGER_COST × the building's first price, kept for ever.
+ * once for MANAGER_COST × the building's price now, kept for ever.
  */
-export const MANAGER_COST = 5000
+export const MANAGER_COST = 50
 export const MANAGER_SHARE = 0.1

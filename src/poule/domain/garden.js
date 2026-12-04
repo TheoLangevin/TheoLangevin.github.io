@@ -139,21 +139,23 @@ export function buyStock(coop, id, qty, now, pps) {
   const n = Math.min(qty, STOCK_MAX - held.n)
   const cost = Math.ceil(stockPrice(id, now) * pps * n)
   if (n < 1 || coop.eggs < cost) return null
-  return { ...coop, eggs: coop.eggs - cost, stocks: { ...coop.stocks, [id]: { n: held.n + n, paid: held.paid + cost } } }
+  // The farm's laying at purchase is kept (averaged): only the price moving makes a gain.
+  const rate = ((held.rate ?? pps) * held.n + pps * n) / (held.n + n)
+  return { ...coop, eggs: coop.eggs - cost, stocks: { ...coop.stocks, [id]: { n: held.n + n, paid: held.paid + cost, rate } } }
 }
 
 export function sellStock(coop, id, qty, now, pps) {
   const held = holding(coop, id)
   const n = Math.min(qty, held.n)
   if (n < 1) return null
-  const eggs = Math.floor(stockPrice(id, now) * pps * n)
+  const eggs = Math.floor(stockPrice(id, now) * (held.rate ?? pps) * n)
   const paid = held.n ? (held.paid * (held.n - n)) / held.n : 0
-  const stocks = { ...coop.stocks, [id]: { n: held.n - n, paid } }
+  const stocks = { ...coop.stocks, [id]: { n: held.n - n, paid, rate: held.rate ?? pps } }
   if (!stocks[id].n) delete stocks[id]
   return { coop: { ...coop, eggs: coop.eggs + eggs, stocks }, eggs }
 }
 
 export function validStocks(stocks) {
   if (typeof stocks !== 'object' || stocks === null || Array.isArray(stocks)) return false
-  return Object.entries(stocks).every(([id, h]) => STOCK.has(id) && h && Number.isInteger(h.n) && h.n >= 1 && h.n <= STOCK_MAX && Number.isFinite(h.paid) && h.paid >= 0)
+  return Object.entries(stocks).every(([id, h]) => STOCK.has(id) && h && Number.isInteger(h.n) && h.n >= 1 && h.n <= STOCK_MAX && Number.isFinite(h.paid) && h.paid >= 0 && (h.rate === undefined || (Number.isFinite(h.rate) && h.rate >= 0)))
 }

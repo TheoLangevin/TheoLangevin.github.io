@@ -108,7 +108,7 @@ export function Bourse({ coop, now }) {
     <section className="card bourse">
       <h3 className="sheet__h">📈 Bourse aux œufs</h3>
       <p className="muted">
-        Les prix bougent toutes les {STOCK_SLOT} minutes, pareil pour tout le monde. Achète bas, revends haut ! (Prix en secondes de ta production ; {STOCK_MAX} lots
+        Les prix bougent toutes les {STOCK_SLOT} minutes, pareil pour tout le monde. Achète bas, revends haut ! (Le prix suit ta production au moment de l’achat ; {STOCK_MAX} lots
         au plus par produit.) Prochain cours dans {duration((next - now) / 1000)}.
       </p>
       {pps <= 0 && <p className="note">Il faut une ferme qui pond pour jouer en bourse.</p>}
@@ -117,7 +117,7 @@ export function Bourse({ coop, now }) {
           const history = g.stockHistory(good.id, now)
           const price = history.at(-1)
           const held = g.holding(coop, good.id)
-          const value = price * pps * held.n
+          const value = price * (held.rate ?? pps) * held.n
           const change = (price / history.at(-2) - 1) * 100
           return (
             <li key={good.id}>

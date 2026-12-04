@@ -5,6 +5,17 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-04-niveau-100',
+    date: '4 déc. 2026',
+    title: 'Niveau maximum : 100 ! 🌟',
+    items: [
+      'Le niveau maximum passe de 50 à 100.',
+      'Tous les 5 niveaux à partir de 55, une récompense de prestige jamais vendue (portée tout de suite) et un gros bonus de jetons : titres Vétérane, Maîtresse de la route, Immortelle, sillages d’or, arc-en-ciel et poussière d’étoiles, plumages Or massif, Diamant et Galaxie, feu d’artifice…',
+      'Niveau 100 : la Couronne étoilée, le plumage Prisme, le titre ★ Centenaire ★ et 50 000 jetons.',
+      'Ton avatar change de cadre tous les 10 niveaux dès 50 : bronze, argent, or, diamant, arc-en-ciel… puis cosmique. Les paliers sont visibles dans ton profil.',
+    ],
+  },
+  {
     id: '2026-12-03-potager',
     date: '3 déc. 2026',
     title: 'Potager et Bourse aux œufs 🌱📈',

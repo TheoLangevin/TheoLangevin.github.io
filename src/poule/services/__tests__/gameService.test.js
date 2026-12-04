@@ -173,6 +173,21 @@ describe('progression', () => {
     expect(store.settings.get('level_paid')).toBe('3')
   })
 
+  it('gives the prestige rewards of the levels reached (looks worn, tokens)', async () => {
+    const store = createMemoryStore()
+    store.profile.earn(15 * 55 * 54 - 2) // level 54, level 55 needs 2 more XP
+    store.settings.set('level_paid', 54)
+    const { service } = serviceWith(await seedSafeFor(2), store)
+    await service.start({ modeId: 'easy', betCents: 1000 })
+    service.step()
+    service.step()
+    const progress = service.cashOut().progress
+    expect(progress.levelUp).toBe(55)
+    expect(progress.prestige.map((p) => p.level)).toEqual([55])
+    expect(store.upgrades.owned()).toContain('title-veteran')
+    expect(store.upgrades.equipped().title).toBe('title-veteran')
+  })
+
   it('unlocks an achievement only once', async () => {
     const seed = await seedSafeFor(2)
     const { service } = serviceWith(seed)

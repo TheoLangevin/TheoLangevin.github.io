@@ -61,6 +61,14 @@ function progressNotices(progress) {
   if (progress.coopBoost) {
     notices.push({ id: uid(), kind: 'level', title: `🐔 +${progress.coopBoost} s de frénésie`, detail: 'Elle t’attend au Poulailler' })
   }
+  for (const p of progress.prestige ?? []) {
+    notices.push({
+      id: uid(),
+      kind: 'achievement',
+      title: `🌟 Niveau ${p.level} : récompense de prestige !`,
+      detail: `${p.items.map((item) => item.label).join(' + ')} (porté) · +${tokens(p.cents)} jetons`,
+    })
+  }
   if (progress.levelUp) {
     notices.push({
       id: uid(),

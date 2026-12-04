@@ -16,6 +16,7 @@ import { count, multiplierLabel, percent, signedTokens, tokens } from '../format
 import { CoinIcon } from '../icons.jsx'
 import { AllNotes } from '../layout/PatchNotes.jsx'
 import './profile.css'
+import { LEVEL_REWARDS, levelFrame } from '../../config/progression.js'
 
 const NONE = []
 
@@ -152,6 +153,7 @@ function Stats() {
           {progression.needed ? `${count(progression.into)} / ${count(progression.needed)} XP` : 'Max'}
         </small>
       </div>
+      <PrestigeTrack level={progression.level} />
       <dl className="figures">
         {figures.map(([label, value]) => (
           <div key={label}>
@@ -265,6 +267,29 @@ const SHORTCUTS = [
   ['⚙️', 'Réglages', 'profil-reglages'],
   ['💡', 'Idées', null],
 ]
+
+/** Prestige levels 55 to 100: what each gives, reached or not. */
+function PrestigeTrack({ level }) {
+  if (level < 40) return null
+  const frame = levelFrame(level)
+  return (
+    <div className="prestige-track">
+      <b>
+        🌟 Paliers de prestige {frame ? `· cadre ${frame.label}` : ''}
+      </b>
+      <ul>
+        {Object.entries(LEVEL_REWARDS).map(([at, reward]) => (
+          <li key={at} className={level >= Number(at) ? 'is-reached' : undefined}>
+            <span>{at}</span>
+            <small>
+              {reward.items.map((id) => upgradeById(id)?.label).join(' + ')} · +{reward.tokens.toLocaleString('fr-FR')} jetons
+            </small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export default function ProfileScreen({ hidden, go }) {
   const p = usePoule(

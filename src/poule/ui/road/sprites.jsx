@@ -30,6 +30,16 @@ const HATS = {
       strokeLinejoin="round"
     />
   ),
+  'star-crown': (
+    <g>
+      <circle cx="54" cy="8" r="13" fill="#c9b6ff" opacity="0.35" />
+      <path d="M41 16l2-12 6 6 5-10 5 10 6-6 2 12z" fill="#6a5cff" stroke="#ffd84a" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M54 1.5l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#ffd84a" />
+      <circle cx="44" cy="5" r="1.6" fill="#fff" />
+      <circle cx="64" cy="5" r="1.6" fill="#fff" />
+      <rect x="41" y="13" width="26" height="3.5" rx="1.5" fill="#ffd84a" />
+    </g>
+  ),
   beanie: (
     <g>
       <path d="M38 21q0-15 14-15t14 15z" fill="#e8392c" />
@@ -254,7 +264,7 @@ const NECK = {
 }
 
 /** Hats that leave the comb visible. */
-const COMB_SHOWS = new Set([null, 'shades', 'crown', 'halo', 'laurel', 'antlers', 'holly', 'star-topper'])
+const COMB_SHOWS = new Set([null, 'shades', 'crown', 'star-crown', 'halo', 'laurel', 'antlers', 'holly', 'star-topper'])
 
 /**
  * The hen, seen from the side, facing the road. `colors` are her feathers:

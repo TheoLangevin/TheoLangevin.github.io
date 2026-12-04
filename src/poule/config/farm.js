@@ -19,7 +19,7 @@ export const DECO_GROWTH = 1.5
 /** Where the buildings go until the player moves them (in buying order). */
 export const DEFAULT_SPOTS = Object.freeze([
   [5, 0], [0, 5], [6, 1], [1, 6], [7, 0], [0, 7], [5, 2], [2, 5], [8, 1], [1, 8], [3, 1], [1, 3], [6, 3],
-  [3, 6], [9, 0], [0, 9], [7, 2], [2, 7], [8, 3], [3, 8], [6, 6], [5, 7], [7, 5], [9, 2], [2, 9], [9, 6], [6, 9],
+  [3, 6], [9, 0], [0, 9], [7, 2], [2, 7], [8, 3], [3, 8], [6, 6], [5, 7], [7, 5], [9, 2], [2, 9],
 ])
 
 /** The paths of a farm no one has touched: a cross from the henhouse. */

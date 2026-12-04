@@ -39,8 +39,6 @@ export const BUILDINGS = Object.freeze(
     { id: 'blackhole', icon: '🕳️', label: 'Trou noir cocotte', cost: 3e14, pps: 3.5e8 },
     { id: 'multiverse', icon: '🪐', label: 'Multivers du poulet', cost: 2.5e15, pps: 1.2e9 },
     { id: 'origin', icon: '🐓', label: 'Poule originelle', cost: 2.5e16, pps: 4.5e9 },
-    { id: 'timeloop', icon: '⏳', label: 'Boucle temporelle', cost: 2.5e17, pps: 1.6e10 },
-    { id: 'eternity', icon: '♾️', label: 'Nid de l’éternité', cost: 3e18, pps: 6e10 },
 ].map((building) => Object.freeze(building)),
 )
 

@@ -1,5 +1,5 @@
 import { expect, it as test } from 'vitest'
-import { BUILDINGS, MARKET_DAILY_CAP } from '../config/coop.js'
+import { MARKET_DAILY_CAP } from '../config/coop.js'
 import * as c from './coop.js'
 
 const NOW = Date.UTC(2026, 10, 26, 12)
@@ -407,14 +407,14 @@ test('score des boss du jour', () => {
   expect(c.bossScore(s, NOW + 86_400_000)).toBe(0)
 })
 
-test('deux nouvelles unités au bout de la ferme', () => {
-  const ids = BUILDINGS.map((b) => b.id)
-  expect(ids.slice(-2)).toEqual(['timeloop', 'eternity'])
-  const s = { ...c.freshCoop(NOW), eggs: 1e19, buildings: { origin: 1 } }
-  expect(c.buyBuildings(s, 'eternity', 1).buildings.eternity).toBe(1)
-})
-
 test('hors ligne : jusqu’à 48 h avec les talents', () => {
   const s = { ...c.freshCoop(NOW), perks: ['light-sleep', 'light-sleep-2'], talents: { offline: 24 } }
   expect(c.offlineCap(s)).toBe(48 * 3600)
+})
+
+test('les unités de nombres vont au-delà de Tn', async () => {
+  const { eggs } = await import('../ui/coop/format.js')
+  expect(eggs(2.5e18)).toBe('2,5 Tn')
+  expect(eggs(3e21)).toBe('3 Td')
+  expect(eggs(4.2e24)).toBe('4,2 Qn')
 })

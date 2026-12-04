@@ -7,9 +7,9 @@ export const PATCH_NOTES = Object.freeze([
   {
     id: '2026-12-04-unites',
     date: '4 déc. 2026',
-    title: 'Deux nouvelles unités et un hors-ligne plus long ⏳',
+    title: 'Plus grands nombres et hors-ligne plus long ⏳',
     items: [
-      'Deux unités après la Poule originelle : ⏳ Boucle temporelle et ♾️ Nid de l’éternité.',
+      'Deux nouvelles unités au-delà des trillions : Td (trilliard, 10²¹) et Qn (quadrillion, 10²⁴). Fini les « 1 000 Tn » !',
       'Hors ligne : ta ferme pond maintenant 12 h sans toi (au lieu de 8 h), 18 h avec Sommeil léger, 24 h avec Sommeil léger II.',
       'Le talent Hors ligne monte jusqu’à 24 niveaux, pour aller jusqu’à 48 h d’absence au total.',
     ],

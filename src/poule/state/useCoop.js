@@ -249,15 +249,16 @@ export const useCoop = create((set, get) => {
       if (coop.world !== 'farm') {
         const next = worlds.tapWorld(coop, coop.world, count, share)
         set({ coop: next })
-        return { laid: next.worlds[coop.world].amount - coop.worlds[coop.world].amount, lucky: false }
+        return { laid: worlds.worldTapValue(coop, coop.world) * count * share, lucky: false }
       }
       runtime.taps = [...runtime.taps.filter((t) => now - t < 10_000), now].slice(-120)
       if (runtime.taps.length >= 100 && !coop.secrets?.includes('tap-storm')) setTimeout(() => findSecret('tap-storm'))
       const clock = new Date(now)
       if (clock.getHours() === 12 && clock.getMinutes() === 12 && !coop.secrets?.includes('twelve')) setTimeout(() => findSecret('twelve'))
       const rolls = Array.from({ length: count }, Math.random)
-      let next = rules.tap(coop, count, now, rolls, share * rules.councilFactor(get().council?.events, now, 'tap'))
-      const laid = next.eggs - coop.eggs
+      const tapShare = share * rules.councilFactor(get().council?.events, now, 'tap')
+      let next = rules.tap(coop, count, now, rolls, tapShare)
+      const laid = rules.tapEarned(coop, count, now, rolls, tapShare)
       if (rules.unlocked(next, 'hens') && Math.random() < RARE_EGG_CHANCE * count * share) {
         const hen = rules.drawHen(Math.random(), Math.random())
         const result = rules.receiveHen(next, hen)

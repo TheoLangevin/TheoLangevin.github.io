@@ -839,11 +839,19 @@ const gain = (coop, eggs) => ({ ...coop, eggs: coop.eggs + eggs, total: coop.tot
 
 /** `n` taps at `now`, each counting for `share` (the tap guard's verdict); `rolls` are random numbers in [0,1) for lucky taps. */
 export function tap(coop, n, now, rolls = [], share = 1) {
+  return { ...gain(coop, tapEarned(coop, n, now, rolls, share)), taps: coop.taps + Math.max(0, Math.floor(n)) }
+}
+
+/**
+ * What `tap` lays. Read it here rather than as the difference of the eggs:
+ * with a huge stock, a small tap vanishes in the rounding of the difference.
+ */
+export function tapEarned(coop, n, now, rolls = [], share = 1) {
   const count = Math.max(0, Math.floor(n))
   const chance = goldenTapChance(coop)
   let earned = 0
   if (coop.challenge?.id !== 'no-tap') for (let i = 0; i < count; i += 1) earned += tapValue(coop, now, { lucky: chance > 0 && (rolls[i] ?? 1) < chance })
-  return { ...gain(coop, earned * share), taps: coop.taps + count }
+  return earned * share
 }
 
 /** Production over the `seconds` before `now`, honouring the frenzy window. */

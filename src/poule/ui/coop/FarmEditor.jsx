@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BUILDINGS, SPECIAL_HENS } from '../../config/coop.js'
 import { DECOS, JOB, MAX_DECOS, SEASONS } from '../../config/farm.js'
+import { worldById } from '../../config/worlds.js'
 import * as rules from '../../domain/coop.js'
 import * as farm from '../../domain/farm.js'
 import { useCoop } from '../../state/useCoop.js'
@@ -263,7 +264,11 @@ export default function FarmEditor({ onClose }) {
       )}
       {tool === 'deco' && (
         <ul className="farm-editor__decos">
-          {DECOS.filter((d) => (!d.season && !d.contest) || (d.season && d.season === season) || farm.decosOwned(coop, d.id) > 0).map((d) => {
+          {DECOS.filter(
+            (d) =>
+              farm.decosOwned(coop, d.id) > 0 ||
+              (d.season ? d.season === season : !farm.isGift(d.id) && (!d.world || coop.worlds?.[d.world])),
+          ).map((d) => {
             const locked = farm.decoLocked(coop, d.id)
             const sale = farm.decoForSale(d.id)
             const shed = farm.decosOwned(coop, d.id) - farm.decosPlaced(coop, d.id)
@@ -286,7 +291,17 @@ export default function FarmEditor({ onClose }) {
                   <small>{d.label}</small>
                   {d.season && <i className="farm-editor__season">{SEASONS[d.season].label}</i>}
                   {d.fox > 0 && <i className="farm-editor__fox">🦊 +{d.fox}</i>}
-                  <b>{locked ? `🔒 ${d.need} trophées` : shed > 0 ? `${shed} en remise` : !sale ? 'Hors saison' : `🥚 ${eggs(cost)}`}</b>
+                  <b>
+                    {locked
+                      ? `🔒 ${d.need} trophées`
+                      : shed > 0
+                        ? `${shed} en remise`
+                        : farm.isGift(d.id)
+                          ? 'Gagnée'
+                          : !sale
+                            ? 'Hors saison'
+                            : `${d.world ? worldById(d.world).currency.icon : '🥚'} ${eggs(cost)}`}
+                  </b>
                 </button>
               </li>
             )

@@ -10,6 +10,7 @@ import { usePoule } from '../../state/usePoule.js'
 import Dialog from '../account/Dialog.jsx'
 import Mannequin from '../road/Mannequin.jsx'
 import TapState from './TapState.jsx'
+import { WorldExtras, perkLine, worldBadges } from './WorldExtras.jsx'
 import { eggs } from './format.js'
 import './worlds.css'
 
@@ -79,6 +80,13 @@ function PortalDialog({ coop, id, onClose }) {
         </li>
         <li>{world.buildings.length} bâtiments, dont une usine qui booste tout le monde</li>
         <li>Ce que le monde produit booste les œufs de la ferme, pour toujours</li>
+        <li>
+          Et un bonus à lui : {world.perk.label.toLowerCase()} {world.perk.minus ? '−' : '+'}
+          {Math.round(world.perk.per * 100)} % par niveau
+        </li>
+        <li>
+          {world.mechanic.icon} {world.mechanic.label} : {world.mechanic.detail}
+        </li>
         <li>Les mondes restent après un déménagement</li>
         <li>
           Le portail demande aussi 🌾 {grain} grains, gagnés en traversant la route (tu en as {eggs(coop.grain)})
@@ -98,7 +106,11 @@ export function WorldView({ coop }) {
   const tapShare = useCoop((st) => st.tapShare)
   const [floaters, setFloaters] = useState([])
   const [squash, setSquash] = useState(0)
+  const [tab, setTab] = useState('build')
   const stage = useRef(null)
+  const now = Date.now()
+  const badges = worldBadges(coop, world.id, now)
+  const high = world.id === 'island' && rules.tideOn(now)
   const pps = rules.worldPps(coop, world.id)
   const { shown, next } = rules.visibleWorldBuildings(coop, world.id)
   const cur = world.currency
@@ -126,7 +138,10 @@ export function WorldView({ coop }) {
           {cur.label}
           <small>{pps > 0 ? `${eggs(pps)} par seconde` : 'Touche la poule pour commencer'}</small>
           <TapState share={tapShare} />
-          <span className="worldstage__bonus">🐔 Ferme +{Math.round(rules.worldFarmBonus(coop, world.id) * 100)} %</span>
+          <span className="worldstage__bonus">
+            🐔 Ferme +{Math.round(rules.worldFarmBonus(coop, world.id) * 100)} % · {perkLine(coop, world)}
+          </span>
+          {high && <span className="worldstage__bonus worldstage__tide">🌊 Marée haute ×3</span>}
         </div>
         <div className="worldstage__props" aria-hidden="true">
           {world.buildings
@@ -161,6 +176,24 @@ export function WorldView({ coop }) {
         ))}
       </section>
 
+      <div className="segmented world-tabs" role="tablist" aria-label="Le monde">
+        {[
+          ['build', '🏗️', 'Bâtiments'],
+          ['fx', world.mechanic.icon, world.mechanic.tab ?? world.mechanic.label],
+          ['shop', '🏪', 'Comptoir'],
+          ['steps', '🏅', 'Paliers'],
+        ].map(([id, icon, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            <span aria-hidden="true">{icon}</span> {label}
+            {tab !== id && badges[id] && <i className="coop-sections__dot" />}
+          </button>
+        ))}
+      </div>
+
+      {tab !== 'build' ? (
+        <WorldExtras coop={coop} tab={tab} />
+      ) : (
+      <>
       <div className="segmented coop-modes" role="group" aria-label="Quantité à acheter">
         {[1, 10, 'palier', 'max'].map((m) => (
           <button key={m} type="button" aria-pressed={s.mode === m} onClick={() => s.setMode(m)}>
@@ -225,6 +258,8 @@ export function WorldView({ coop }) {
           </li>
         )}
       </ul>
+      </>
+      )}
     </>
   )
 }

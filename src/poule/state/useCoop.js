@@ -124,6 +124,12 @@ export const useCoop = create((set, get) => {
       const bought = rules.managersBuy(next)
       if (bought.bought) next = bought.coop
     }
+    // City automata buy in the worlds once every 2 s.
+    if (now - (runtime.lastAutomata ?? 0) > 2000 && worlds.automataOn(next)) {
+      runtime.lastAutomata = now
+      const bought = worlds.automataBuy(next)
+      if (bought.bought) next = bought.coop
+    }
     // The tap verdict shown relaxes on its own once the player pauses.
     const rested = runtime.guard.tiredness(now)
     if (get().tapShare !== rested && (get().tapShare > 0 || now - (runtime.lastRefused ?? 0) > 1500)) patch.tapShare = rested
@@ -284,6 +290,53 @@ export const useCoop = create((set, get) => {
       const { coop, buyMode } = get()
       const next = worlds.buyWorldBuildings(coop, coop.world, bid, buyMode)
       if (next === coop) return
+      fxBuy()
+      apply(next, { sync: true })
+    },
+
+    /** Pole: breaks the ice (it pays double). */
+    breakIce() {
+      const result = worlds.breakIce(get().coop)
+      if (!result) return 0
+      fxBuy()
+      apply(result.coop, { sync: true })
+      return result.gained
+    },
+
+    /** Desert: digs the vein of the moment. */
+    digVein() {
+      const result = worlds.digVein(get().coop, Date.now())
+      if (!result) return 0
+      fxBuy()
+      apply(result.coop, { sync: true })
+      pushNotice({ kind: 'level', title: `⛏️ Filon creusé : +${eggLabel(result.gained)} 🪙`, detail: 'Le prochain apparaît dans 4 h au plus' })
+      return result.gained
+    },
+
+    toggleAutomata() {
+      apply(worlds.toggleAutomata(get().coop), { sync: true })
+    },
+
+    buyStar(cid) {
+      const next = worlds.buyStar(get().coop, cid)
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+    },
+
+    /** A world's counter: buys an offer for the farm. */
+    buyOffer(world, offerId) {
+      const result = worlds.buyOffer(get().coop, world, offerId, Date.now())
+      if (!result) return
+      fxBuy()
+      apply(result.coop, { sync: true })
+      if (result.relic) pushNotice({ kind: 'achievement', title: `🔮 Relique : ${result.relic.icon} ${result.relic.label}`, detail: 'À porter au Labo' })
+    },
+
+    /** Claims a world's milestone. */
+    claimWorldStep(world, index) {
+      const next = worlds.claimStep(get().coop, world, index)
+      if (!next) return
       fxBuy()
       apply(next, { sync: true })
     },
@@ -670,6 +723,8 @@ export const useCoop = create((set, get) => {
       if (!result) return
       apply(result.coop, { sync: true })
       usePoule.setState({ fx: { id: Date.now(), type: result.won ? 'win' : 'crash', multiplier: 5 } })
+      if (result.trophy) pushNotice({ kind: 'achievement', title: `${result.trophy.icon} ${result.trophy.label}`, detail: 'Une déco rien qu’à toi, dans la remise de ta ferme (🛠️ Décor)' })
+      if (result.relic) pushNotice({ kind: 'achievement', title: `🔮 Relique : ${result.relic.icon} ${result.relic.label}`, detail: 'Laissée par le boss · à porter au Labo' })
     },
 
     closeFight() {

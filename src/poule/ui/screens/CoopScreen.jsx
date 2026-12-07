@@ -387,7 +387,7 @@ function Buildings({ coop }) {
         const qty = mode === 'max' ? Math.max(1, rules.affordable(coop, b.id)) : mode === 'palier' ? (rules.toMilestone(n) ?? 1) : mode === 100 ? 100 : mode
         const back = buys.buildings[b.id]
         const best = buys.best?.kind === 'building' && buys.best.id === b.id
-        const cost = rules.buildingCostN(b.id, n, qty)
+        const cost = rules.buildingCostN(b.id, n, qty, coop)
         const pps = rules.buildingPps(coop, b.id) * rules.globalMultiplier(coop)
         const milestone = MILESTONES.find((m) => n < m)
         const level = rules.buildingLevel(n)

@@ -58,6 +58,33 @@ export const DECOS = Object.freeze([
   { id: 'carousel', icon: '🎠', label: 'Manège', cost: 5e9, need: 30 },
   { id: 'statue', icon: '🗿', label: 'Statue du Fermier', cost: 1e11, need: 50 },
   { id: 'golden-hen', icon: '🏆', label: 'Poule d’or géante', cost: 1e13, need: 80 },
+  // Sold in a world's currency (`world`), once that world is open.
+  { id: 'palm', icon: '🌴', label: 'Palmier', cost: 5e5, world: 'island' },
+  { id: 'big-shell', icon: '🐚', label: 'Coquillage géant', cost: 5e8, world: 'island' },
+  { id: 'igloo', icon: '🛖', label: 'Igloo', cost: 4e6, world: 'pole', fox: 2 },
+  { id: 'ice-statue', icon: '🧊', label: 'Sculpture de glace', cost: 4e9, world: 'pole' },
+  { id: 'cactus', icon: '🌵', label: 'Cactus', cost: 3e7, world: 'desert', fox: 2 },
+  { id: 'camel', icon: '🐪', label: 'Chameau', cost: 3e10, world: 'desert' },
+  { id: 'robot-guard', icon: '🤖', label: 'Robot gardien', cost: 2.5e8, world: 'city', fox: 4 },
+  { id: 'antenna', icon: '📡', label: 'Antenne', cost: 2.5e11, world: 'city' },
+  { id: 'mini-planet', icon: '🪐', label: 'Mini-planète', cost: 2e9, world: 'nebula' },
+  { id: 'telescope', icon: '🔭', label: 'Télescope', cost: 2e12, world: 'nebula' },
+  { id: 'dream-cloud', icon: '☁️', label: 'Nuage douillet', cost: 1.6e10, world: 'dream' },
+  { id: 'moon-lamp', icon: '🌙', label: 'Lampe-lune', cost: 1.6e13, world: 'dream', fox: 3 },
+  // A world's monument: its last milestone (never sold).
+  { id: 'monument-island', icon: '🗿', label: 'Monument de l’Île', cost: 0, monument: 'island' },
+  { id: 'monument-pole', icon: '🏔️', label: 'Monument du Pôle', cost: 0, monument: 'pole' },
+  { id: 'monument-desert', icon: '🏛️', label: 'Monument du Désert', cost: 0, monument: 'desert' },
+  { id: 'monument-city', icon: '🗼', label: 'Monument de la Cité', cost: 0, monument: 'city' },
+  { id: 'monument-nebula', icon: '🌠', label: 'Monument de la Nébuleuse', cost: 0, monument: 'nebula' },
+  { id: 'monument-dream', icon: '🏰', label: 'Monument des Songes', cost: 0, monument: 'dream' },
+  // A world boss's trophy (never sold).
+  { id: 'trophy-island', icon: '🦀', label: 'Trophée du Crabe géant', cost: 0, boss: 'island', fox: 2 },
+  { id: 'trophy-pole', icon: '🦣', label: 'Trophée du Mammouth', cost: 0, boss: 'pole', fox: 2 },
+  { id: 'trophy-desert', icon: '🦂', label: 'Trophée du Scorpion d’or', cost: 0, boss: 'desert', fox: 2 },
+  { id: 'trophy-city', icon: '🦾', label: 'Trophée du Méga-robot', cost: 0, boss: 'city', fox: 2 },
+  { id: 'trophy-nebula', icon: '👾', label: 'Trophée de l’Envahisseur', cost: 0, boss: 'nebula', fox: 2 },
+  { id: 'trophy-dream', icon: '🐉', label: 'Trophée du Dragon des songes', cost: 0, boss: 'dream', fox: 2 },
 ])
 
 /** When seasonal decorations are for sale (months, 1-12). */

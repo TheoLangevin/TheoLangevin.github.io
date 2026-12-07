@@ -272,7 +272,7 @@ test('nouvelles poules : effets et équilibre', async () => {
 test('mondes : départ assuré, touchers à l’échelle de la production', async () => {
   const w = await import('./worlds.js')
   const { WORLDS } = await import('../config/worlds.js')
-  let s = { ...c.freshCoop(NOW), eggs: 1e18, grain: 1e6 }
+  let s = { ...c.freshCoop(NOW), eggs: 1e20, grain: 1e6 }
   for (const world of WORLDS) s = w.openPortal(s, world.id)
   for (const world of WORLDS) {
     const first = world.buildings[0]

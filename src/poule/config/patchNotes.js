@@ -5,6 +5,19 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-07-mondes',
+    date: '7 déc. 2026',
+    title: 'Les mondes prennent vie 🌍',
+    items: [
+      '🐔 Chaque monde donne maintenant un bonus à lui à ta ferme : l’Île le toucher, le Pôle le hors ligne, le Désert des bâtiments moins chers, la Cité les gérantes, la Nébuleuse les plumes d’or.',
+      '🌊 Une mécanique par monde : marées de l’Île, glace à briser au Pôle, filons à creuser au Désert, automates de la Cité, constellations de la Nébuleuse.',
+      '🏪 Comptoirs : ta monnaie de monde achète des boosts, du grain, des tickets, des fragments ou une relique pour la ferme.',
+      '🏅 Paliers de monde, avec au bout un monument pour ta ferme. Et des décos de chaque monde à poser dans Décor.',
+      '🐉 Les boss des mondes laissent leur trophée au niveau 10, et une relique tous les 10 niveaux.',
+      '🌙 Un 6ᵉ monde : le Pays des Songes, où le temps d’absence rapporte jusqu’à ×3.',
+    ],
+  },
+  {
     id: '2026-12-04-decembre',
     date: '4 déc. 2026',
     title: 'La grosse mise à jour de décembre 🎁',

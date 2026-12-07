@@ -49,6 +49,7 @@ import { BoostBar, Secrets } from '../coop/Boosts.jsx'
 import Lab, { ChallengePicker } from '../coop/Lab.jsx'
 import Garden, { Bourse } from '../coop/Garden.jsx'
 import Council, { CouncilBanner } from '../coop/Council.jsx'
+import { moveSpeedup, nextGoal } from '../../domain/goal.js'
 
 /** What each unlock opens, in the order a player meets them. */
 const PARTS = [
@@ -58,15 +59,15 @@ const PARTS = [
   { id: 'hens', tab: 'Poules', hint: 'les poules spéciales' },
   { id: 'market', tab: 'Marché', hint: 'le marché aux œufs' },
   { id: 'skins', tab: 'Look', hint: 'le look du poulailler' },
-  { id: 'prestige', tab: 'Plumes', hint: 'le déménagement et les plumes d’or' },
+  { id: 'prestige', tab: '🚚 Déménager', hint: 'le déménagement et les plumes d’or' },
 ]
 /** The four sections of the farm and the parts each holds. */
 const SECTIONS = [
   { id: 'farm', label: 'Ferme', parts: ['build', 'upgrades', 'garden'] },
   { id: 'hens', label: 'Poules', parts: ['hens', 'adventures'] },
-  { id: 'goals', label: 'Objectifs', parts: ['goals', 'trophies'] },
+  { id: 'goals', label: 'Objectifs', parts: ['goals', 'prestige', 'trophies'] },
   { id: 'atelier', label: 'Atelier', parts: ['council', 'lab', 'bourse', 'secrets'] },
-  { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins', 'prestige'] },
+  { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins'] },
 ]
 
 /** When the newer parts open (one at a time, so a new player is not flooded). */
@@ -173,6 +174,7 @@ export default function CoopScreen() {
       <WorldBar coop={coop} />
       <FeastBanner />
       <Stage coop={coop} />
+      <NextGoal coop={coop} now={now} shown={new Set(parts.map((p) => p.id))} pick={pick} />
       <CouncilBanner now={now} />
       <BoostBar coop={coop} now={now} />
       {(rules.unlocked(coop, 'upgrades') || coop.grain > 0) && <RoadLink coop={coop} />}
@@ -232,6 +234,37 @@ export default function CoopScreen() {
       <PortalOverlay />
       <Away />
     </main>
+  )
+}
+
+/** « Prochain objectif »: the one thing worth doing now, and a button to its part. */
+function NextGoal({ coop, now, shown, pick }) {
+  const goal = nextGoal(coop, now, (part) => shown.has(part))
+  const go = goal.part && shown.has(goal.part) ? goal.part : null
+  return (
+    <section className={`card coop-goalcard coop-goalcard--${goal.id}`} aria-label="Prochain objectif">
+      <span className="coop-goalcard__icon" aria-hidden="true">
+        {goal.icon}
+      </span>
+      <div className="coop-goalcard__body">
+        <small>Prochain objectif</small>
+        <b>{goal.title}</b>
+        <span>{goal.detail}</span>
+        {goal.ratio != null && <i className="coop-progress" style={{ '--ratio': Math.min(1, goal.ratio) }} />}
+      </div>
+      {go && (
+        <button
+          type="button"
+          className="coop-goalcard__go"
+          onClick={() => {
+            pick(go)
+            document.querySelector('.coop-nav')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }}
+        >
+          Y aller
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -780,6 +813,12 @@ function Prestige({ coop }) {
         <button type="button" className="coop-sell" disabled={gain < 1} onClick={() => setConfirm(true)}>
           {gain < 1 ? 'Pas encore de plume à gagner' : `Déménager (+${gain} plume${gain > 1 ? 's' : ''})`}
         </button>
+        {gain >= 1 && (
+          <p className="coop-prestige__why">
+            ⚡ Après ce déménagement, ta ferme pondra <b>×{Math.round(moveSpeedup(coop, gain) * 10) / 10}</b> plus vite qu’aujourd’hui,
+            pour toujours. Tu rattrapes ton niveau actuel en général en quelques minutes.
+          </p>
+        )}
       </section>
       <div className="feather-bank">
         <span aria-hidden="true">🪶</span>

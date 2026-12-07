@@ -19,7 +19,8 @@ export default function TabBar({ route, go }) {
       state.duels.list.some((duel) => duel.state === 'open' && duel.to.uid === state.user?.uid),
   )
   const inRound = usePoule((state) => Boolean(state.round))
-  const badges = { classement: reward }
+  const farmNew = usePoule((state) => state.coopLink != null && !state.coopLink.visited)
+  const badges = { classement: reward, poulailler: farmNew && route !== 'poulailler' }
   const tab = ({ id, label, Icon }) => (
     <button key={id} type="button" className="tabbar__tab" aria-current={route === id ? 'page' : undefined} onClick={() => go(id)}>
       <span className="tabbar__icon">

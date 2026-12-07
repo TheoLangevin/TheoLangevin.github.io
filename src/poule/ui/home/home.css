@@ -328,3 +328,20 @@
     font-size: 19px;
   }
 }
+
+/* The farm card, until the farm is first opened. */
+.farm-card.is-new {
+  border: 2px solid var(--gold, #ffc21a);
+  animation: farm-new 1.8s ease-in-out infinite;
+}
+@keyframes farm-new {
+  50% {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 5px #ffc21a44;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .farm-card.is-new {
+    animation: none;
+  }
+}

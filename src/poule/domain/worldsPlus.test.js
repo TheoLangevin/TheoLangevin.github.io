@@ -150,3 +150,9 @@ test('rêves : le temps d’absence rapporte jusqu’à ×3 au Pays des Songes',
   const away = w.advanceWorlds(s, 8 * 3600).worlds.dream.amount - s.worlds.dream.amount
   expect(Math.abs(away / (pps * 8 * 3600) - 3) < 1e-9).toBe(true)
 })
+
+test('toucher : le gain se lit même avec un énorme stock d’œufs', () => {
+  const s = { ...c.freshCoop(NOW), eggs: 6e20 }
+  expect(c.tap(s, 1, NOW).eggs - s.eggs).toBe(0)
+  expect(c.tapEarned(s, 1, NOW) > 0).toBe(true)
+})

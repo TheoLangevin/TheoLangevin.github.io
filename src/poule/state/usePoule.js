@@ -33,6 +33,9 @@ export const gameService = async () => {
 export const pushNotice = (notice) =>
   usePoule.setState((state) => ({ notices: [...state.notices, { id: uid(), ...notice }].slice(-4) }))
 
+/** Rounds played before the farm is shown to a player who never opened it. */
+const FARM_NUDGE_ROUNDS = 3
+
 let nextId = 1
 const uid = () => nextId++
 
@@ -89,8 +92,30 @@ function progressNotices(progress) {
  * shake), `notices` the stacked messages and `reveal` the fairness panel.
  */
 export const usePoule = create((set, get) => {
-  const refresh = (extra = {}) =>
-    set({ ...runtime.service.summary(), round: roundView(runtime.service.round), ...extra })
+  const refresh = (extra = {}) => {
+    const summary = runtime.service.summary()
+    set({ ...summary, round: roundView(runtime.service.round), ...extra })
+    farmNudge(summary)
+  }
+
+  /** After a few rounds, a player who never opened the farm is shown the way, once. */
+  const farmNudge = (summary) => {
+    if (summary.coopLink?.visited || (summary.stats?.played ?? 0) < FARM_NUDGE_ROUNDS || runtime.service.round) return
+    try {
+      if (localStorage.getItem('poule_farm_nudge')) return
+      localStorage.setItem('poule_farm_nudge', '1')
+    } catch {
+      return
+    }
+    setTimeout(() =>
+      set((state) => ({
+        notices: [
+          ...state.notices,
+          { id: uid(), kind: 'achievement', title: '🐔 Ta ferme t’attend !', detail: 'Tes poules pondent même quand tu joues. Un nid t’y est offert : touche ici pour y aller.', go: 'poulailler', sticky: true },
+        ].slice(-4),
+      })),
+    )
+  }
 
   const fx = (type, detail = {}) => ({ fx: { id: uid(), type, ...detail } })
 

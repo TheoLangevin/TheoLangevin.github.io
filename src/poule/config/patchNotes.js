@@ -5,6 +5,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-07-objectif',
+    date: '7 déc. 2026',
+    title: 'Un coup de pouce pour savoir quoi faire 🧭',
+    items: [
+      '🧭 Nouvelle carte « Prochain objectif » sous la ferme : la prochaine chose utile à faire, avec un bouton pour y aller.',
+      '🚚 Le déménagement passe dans Objectifs, et la carte te dit quand il vaut le coup : combien de plumes, et combien de fois plus vite ta ferme ira.',
+      '🎁 Les nouvelles fermes commencent avec un nid offert qui pond déjà.',
+    ],
+  },
+  {
     id: '2026-12-07-mondes',
     date: '7 déc. 2026',
     title: 'Les mondes prennent vie 🌍',

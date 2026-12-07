@@ -91,9 +91,13 @@ export const useCoop = create((set, get) => {
     }
     const opened = runtime.service.coopOpen()
     set({ coop: opened.coop, stamp: opened.stamp, away: opened.away })
+    if (opened.welcome && !runtime.welcomed) {
+      runtime.welcomed = true
+      pushNotice({ kind: 'achievement', title: '🎁 Bienvenue dans ta ferme !', detail: 'Un premier nid t’est offert : il pond déjà tout seul. Touche la grosse poule pour pondre plus vite.' })
+    }
     if (opened.grain > 0) pushNotice({ kind: 'level', title: `🌾 +${opened.grain} grains`, detail: 'Gagnés sur la route : nourris tes poules à la mangeoire' })
     if (opened.boost > 0) pushNotice({ kind: 'level', title: `🔥 Frénésie de la route : ${opened.boost} s`, detail: 'Gagnée en traversant à ×3 ou plus' })
-    if (opened.away || opened.boost > 0 || opened.grain > 0) keep(true)
+    if (opened.away || opened.boost > 0 || opened.grain > 0 || opened.welcome) keep(true)
     xmas()
     if (opened.coop.legendAt && !opened.coop.legendSeen) set({ legendShow: true })
   }

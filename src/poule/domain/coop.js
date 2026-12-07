@@ -122,6 +122,11 @@ function freshRun(perks = [], before = {}) {
   }
 }
 
+/** The very first farm: a nest already laying, the welcome gift. */
+export function welcomeCoop(now = 0) {
+  return { ...freshCoop(now), buildings: { nest: 1 }, revealed: ['nest'] }
+}
+
 export function freshCoop(now = 0) {
   return {
     ...freshRun(),

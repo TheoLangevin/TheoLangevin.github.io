@@ -28,7 +28,7 @@ import { advanceWorlds } from '../domain/worlds.js'
 import { ADVENT_DAYS } from '../config/christmas.js'
 import { LEGEND_ITEMS } from '../config/legend.js'
 import { adventOn, adventToday, boxState, claimFinale, freshAdvent, giftsLeft, openBox, openSack, playSleigh, sendGift, validAdvent } from '../domain/advent.js'
-import { coopXpBonus, production, freshCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
+import { coopXpBonus, production, freshCoop, welcomeCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
 import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, isNightHour, NIGHT_OFFLINE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP, PICKUP_CHANCE, PICKUPS } from '../config/coop.js'
 import { nextTalentCost, talentEffects, validTalents } from '../domain/talents.js'
 import { activeEvents, isEventActive, xpMultiplier } from '../domain/calendar.js'
@@ -406,7 +406,7 @@ export function createGameService({
         })),
         collection: collectionStatus(store.upgrades.owned(), setsClaimed()),
         talents: talents(),
-        coopLink: { omelettes: omelettes(), xpBonus: storedCoop() ? coopXpBonus(storedCoop()) : 0, grain: Number(store.settings.get('coop_grain', 0)) || 0 },
+        coopLink: { omelettes: omelettes(), xpBonus: storedCoop() ? coopXpBonus(storedCoop()) : 0, grain: Number(store.settings.get('coop_grain', 0)) || 0, visited: Boolean(readJson('coop')) },
         pass: passStatus(pass(), profile.xp),
         team: team(),
         progression: {
@@ -722,7 +722,8 @@ export function createGameService({
         }
         return next
       }
-      if (!stored) return { coop: boosted(rollDay(freshCoop(now), now)), away: null, stamp, boost, grain }
+      // A first farm: a nest is already laying (the welcome gift), so the counter moves at once.
+      if (!stored) return { coop: boosted(rollDay(welcomeCoop(now), now)), away: null, stamp, boost, grain, welcome: true }
       const seconds = (now - stored.seen) / 1000
       if (!(seconds > ONLINE_GAP)) return { coop: boosted(rollDay({ ...stored, seen: now }, now)), away: null, stamp, boost, grain }
       // Left at night: the farm lays a bit more while away.

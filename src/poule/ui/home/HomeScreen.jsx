@@ -148,13 +148,19 @@ export default function HomeScreen({ go }) {
         )}
       </ul>
 
-      <button type="button" className="farm-card card" onClick={() => go('poulailler')}>
+      <button type="button" className={`farm-card card${s.coopLink && !s.coopLink.visited ? ' is-new' : ''}`} onClick={() => go('poulailler')}>
         <span className="farm-card__icon" aria-hidden="true">
           <BarnIcon />
         </span>
         <span className="farm-card__text">
           <b>Ta ferme</b>
-          <small>{grain > 0 ? `${grain} grains gagnés sur la route t’attendent` : 'Tes poules pondent même quand tu joues'}</small>
+          <small>
+            {s.coopLink && !s.coopLink.visited
+              ? '🎁 Nouveau ! Un nid t’attend en cadeau : tes poules pondent même quand tu n’es pas là'
+              : grain > 0
+                ? `${grain} grains gagnés sur la route t’attendent`
+                : 'Tes poules pondent même quand tu joues'}
+          </small>
         </span>
         <span className="farm-card__go">Y aller</span>
       </button>

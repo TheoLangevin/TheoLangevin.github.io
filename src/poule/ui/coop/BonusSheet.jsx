@@ -32,6 +32,7 @@ export default function BonusSheet({ coop, onClose }) {
           Production totale <b>{all.total}</b>
         </p>
         <Lines title="Multiplient toute la production" lines={all.production} note={all.production.length ? null : 'Pas encore de bonus global.'} />
+        <Lines title="Ce que tes mondes apportent à la ferme" lines={all.worlds} note="Chaque monde a son bonus, qui grandit à chaque puissance de dix produite là-bas." />
         <Lines title="En ce moment" lines={all.events} />
         <Lines title="Par bâtiment" lines={all.buildings} note="Paliers à 50, 100, 200 et 400. Effet de masse : les petits bâtiments rapportent plus au-delà de 25." />
         <Lines title="Le reste" lines={all.others} />

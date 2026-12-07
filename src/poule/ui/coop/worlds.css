@@ -79,6 +79,12 @@
     linear-gradient(#0a0420, #24104a);
   color: #f6eaff;
 }
+.coop-stage.worldstage--dream,
+.portal-card.worldstage--dream,
+.portal-fx.worldstage--dream {
+  background: radial-gradient(circle at 78% 20%, #fff7d6 0 22px, #fff7d600 60px), linear-gradient(#2a1d5c 0 40%, #6e4fb8 40% 62%, #f4b6e0 62% 100%);
+  color: #fdf3ff;
+}
 .coop-stage.worldstage::before {
   display: none;
 }
@@ -285,4 +291,102 @@
   .worldbar__portal {
     animation: none;
   }
+}
+
+.worldstage--dream .worldstage__fx {
+  background: radial-gradient(ellipse 60px 22px, #ffffffaa, transparent 70%) 0 30% / 180px 60px repeat-x,
+    radial-gradient(#fff 0 1px, transparent 2px) 0 0 / 37px 29px;
+  animation: dreamy 18s linear infinite;
+}
+@keyframes dreamy {
+  to {
+    background-position: 180px 30%, -74px 58px;
+  }
+}
+
+/* World tabs: buildings, mechanic, counter, milestones. */
+.world-tabs {
+  margin-top: 2px;
+}
+.world-tabs button {
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 40px;
+  padding-inline: 2px;
+  font-size: clamp(11px, 3vw, 14px);
+  letter-spacing: -0.2px;
+  font-weight: 900;
+}
+.worldstage__tide {
+  background: #2bb3d9;
+  color: #fff;
+  animation: tide-pulse 1.6s ease-in-out infinite;
+}
+@keyframes tide-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.world-fx {
+  display: grid;
+  gap: 10px;
+}
+.world-fx__state {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--paper, #0000000d);
+  font-weight: 800;
+}
+.world-fx__state.is-on {
+  background: linear-gradient(120deg, #ffe58a, #ffc21a);
+  color: #1d1a12;
+}
+.world-fx__perk {
+  margin: 0;
+  font-size: 13px;
+}
+.world-fx__dig:active {
+  transform: scale(0.96) rotate(-2deg);
+}
+.world-stars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.world-stars li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #1b0d3a, #3b1f6e);
+  color: #f6eaff;
+}
+.world-stars li.is-full {
+  box-shadow: inset 0 0 0 2px #ffd84a;
+}
+.world-stars__icon {
+  font-size: 28px;
+  text-align: center;
+}
+.world-stars li b,
+.world-stars li small {
+  display: block;
+}
+.world-stars li small {
+  opacity: 0.8;
+  font-size: 12px;
+}
+.world-stars__dots {
+  color: #ffd84a;
+  letter-spacing: 2px;
+}
+.coop-row.is-done {
+  opacity: 0.6;
 }

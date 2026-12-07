@@ -157,7 +157,7 @@ service cloud.firestore {
     function validCoopBadges(data, eggs) {
       let event = data.get('coopEvent', { 'id': '', 'eggs': 0 });
       return data.get('coopTrophies', 0) is int && data.get('coopTrophies', 0) >= 0 && data.get('coopTrophies', 0) <= 400
-        && data.get('coopWorlds', 0) is int && data.get('coopWorlds', 0) >= 0 && data.get('coopWorlds', 0) <= 5
+        && data.get('coopWorlds', 0) is int && data.get('coopWorlds', 0) >= 0 && data.get('coopWorlds', 0) <= 6
         && event is map && event.keys().hasOnly(['id', 'eggs'])
         && event.id is string && event.id.size() <= 10
         && event.eggs is number && event.eggs >= 0 && event.eggs <= eggs;
@@ -168,7 +168,7 @@ service cloud.firestore {
       return layout == null || (layout is map
         && layout.keys().hasOnly(['b', 'deco', 'paths', 'size', 'jobs'])
         && layout.b is map && layout.b.size() <= 30
-        && layout.deco is list && layout.deco.size() <= 40
+        && layout.deco is list && layout.deco.size() <= 60
         && layout.get('size', 10) in [10, 12, 14]
         && layout.get('jobs', {}) is map && layout.get('jobs', {}).size() <= 6
         && (layout.paths == null || (layout.paths is list && layout.paths.size() <= 196)));

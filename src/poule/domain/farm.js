@@ -141,9 +141,15 @@ export function togglePath(coop, x, y) {
 
 export const decosOwned = (coop, id) => farmOf(coop).decos[id] ?? 0
 export const decosPlaced = (coop, id) => farmOf(coop).deco.filter((d) => d.d === id).length
-export const decosTotal = (coop) => Object.values(farmOf(coop).decos).reduce((a, b) => a + b, 0)
+/** Decorations won, never bought (contest cups, monuments, boss trophies): they do not count in MAX_DECOS. */
+export const isGift = (id) => Boolean(DECO.get(id)?.contest || DECO.get(id)?.monument || DECO.get(id)?.boss)
+const bought = (decos) => Object.entries(decos).reduce((a, [id, n]) => a + (isGift(id) ? 0 : n), 0)
+export const decosTotal = (coop) => bought(farmOf(coop).decos)
+/** At most this many decorations placed on the farm. */
+export const MAX_PLACED = 60
 export const decoCost = (coop, id) => Math.ceil(DECO.get(id).cost * DECO_GROWTH ** decosOwned(coop, id))
-export const decoLocked = (coop, id) => (DECO.get(id)?.need ?? 0) > coop.trophies.length
+export const decoLocked = (coop, id) =>
+  (DECO.get(id)?.need ?? 0) > coop.trophies.length || Boolean(DECO.get(id)?.world && !coop.worlds?.[DECO.get(id).world])
 
 /** The season on at this date (config/farm.js SEASONS), or null. */
 export function seasonOn(now = Date.now()) {
@@ -152,12 +158,19 @@ export function seasonOn(now = Date.now()) {
 }
 
 /** Can this decoration be bought now? (Seasonal ones only in their months.) */
-export const decoForSale = (id, now = Date.now()) => !DECO.get(id)?.contest && (!DECO.get(id)?.season || DECO.get(id).season === seasonOn(now))
+export const decoForSale = (id, now = Date.now()) => !isGift(id) && (!DECO.get(id)?.season || DECO.get(id).season === seasonOn(now))
 
 /* ---------- The farm contest ---------- */
 
 /** Weeks won at the farm contest (its cups). */
 export const contestWins = (coop) => DECOS.filter((d) => d.contest).reduce((acc, d) => acc + decosOwned(coop, d.id), 0)
+
+/** A decoration won once (a monument, a boss trophy): straight to the shed; null when already owned. */
+export function giveDeco(coop, id) {
+  if (!DECO.has(id) || decosOwned(coop, id) > 0) return null
+  const farm = farmOf(coop)
+  return { ...coop, farm: { ...farm, decos: { ...farm.decos, [id]: 1 } } }
+}
 
 /** The cup for a rank (1-3) of a week's contest, once per week; null when already claimed or no cup. */
 export function claimContest(coop, week, rank) {
@@ -176,15 +189,20 @@ export function claimContest(coop, week, rank) {
 export function buyDeco(coop, id, x, y, now = Date.now()) {
   if (!DECO.has(id) || decoLocked(coop, id) || !decoForSale(id, now) || decosTotal(coop) >= MAX_DECOS) return null
   const cost = decoCost(coop, id)
-  if (coop.eggs < cost) return null
+  const world = DECO.get(id).world
+  const purse = world ? coop.worlds[world].amount : coop.eggs
+  if (purse < cost) return null
   const farm = farmOf(coop)
-  const next = { ...coop, eggs: coop.eggs - cost, farm: { ...farm, decos: { ...farm.decos, [id]: decosOwned(coop, id) + 1 } } }
+  const paid = world
+    ? { ...coop, worlds: { ...coop.worlds, [world]: { ...coop.worlds[world], amount: purse - cost } } }
+    : { ...coop, eggs: coop.eggs - cost }
+  const next = { ...paid, farm: { ...farm, decos: { ...farm.decos, [id]: decosOwned(coop, id) + 1 } } }
   return x == null ? next : (placeDeco(next, id, x, y) ?? next)
 }
 
 /** Puts a decoration from the shed on an empty tile. */
 export function placeDeco(coop, id, x, y) {
-  if (decosPlaced(coop, id) >= decosOwned(coop, id) || !emptyAt(coop, x, y)) return null
+  if (decosPlaced(coop, id) >= decosOwned(coop, id) || !emptyAt(coop, x, y) || farmOf(coop).deco.length >= MAX_PLACED) return null
   const farm = pinned(coop)
   const at = tileKey(x, y)
   return { ...coop, farm: { ...farm, paths: farm.paths.filter((k) => k !== at), deco: [...farm.deco, { d: id, at }] } }
@@ -291,7 +309,7 @@ export function validFarm(farm) {
   if (!decos || typeof decos !== 'object' || Array.isArray(decos)) return false
   if (!Object.entries(b).every(([id, at]) => BUILDING_IDS.has(id) && standable(at))) return false
   if (!Object.entries(decos).every(([id, n]) => DECO.has(id) && Number.isInteger(n) && n >= 0)) return false
-  if (Object.values(decos).reduce((a, n) => a + n, 0) > MAX_DECOS) return false
+  if (bought(decos) > MAX_DECOS || deco.length > MAX_PLACED) return false
   if (!deco.every((x) => x && DECO.has(x.d) && standable(x.at) && Object.keys(x).length === 2)) return false
   if (DECOS.some((d) => deco.filter((x) => x.d === d.id).length > (decos[d.id] ?? 0))) return false
   if (paths && (paths.length > 14 * 14 || !paths.every((k) => typeof k === 'string' && TILE.test(k)))) return false

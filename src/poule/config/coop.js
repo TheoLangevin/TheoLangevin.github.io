@@ -383,7 +383,7 @@ export const FED_MULTIPLIER = 2
 export const FED_MINUTES = 15
 export const FED_CAP_HOURS = 4
 /** Grain a portal asks for, besides eggs, world by world. */
-export const PORTAL_GRAIN = Object.freeze({ island: 300, pole: 800, desert: 1500, city: 3000, nebula: 6000 })
+export const PORTAL_GRAIN = Object.freeze({ island: 300, pole: 800, desert: 1500, city: 3000, nebula: 6000, dream: 12000 })
 
 /** Omelettes: cooked from eggs in the coop, each gives the next road round this XP bonus. */
 export const OMELETTE_XP = 0.5
@@ -417,6 +417,7 @@ export const BOSSES = Object.freeze({
   desert: { icon: '🦂', label: 'Scorpion d’or' },
   city: { icon: '🤖', label: 'Méga-robot' },
   nebula: { icon: '👾', label: 'Envahisseur cosmique' },
+  dream: { icon: '🐉', label: 'Dragon des songes' },
 })
 export const BOSS_SECONDS = 60
 export const BOSS_TRIES = 3

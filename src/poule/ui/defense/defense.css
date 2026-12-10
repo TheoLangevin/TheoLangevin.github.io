@@ -41,6 +41,9 @@
   font-size: 30px;
   letter-spacing: 6px;
 }
+.def-hero__next {
+  font-size: 13px;
+}
 .def-hero__chips {
   display: flex;
   flex-wrap: wrap;
@@ -266,16 +269,32 @@
   color: inherit;
 }
 .def-board {
-  display: grid;
-  place-items: center;
+  position: relative;
   min-height: 0;
-  padding: 6px 0;
+  margin: 6px -8px;
+  overflow: hidden;
 }
 .def-board canvas {
+  position: absolute;
+  inset: 0;
   display: block;
-  border-radius: 14px;
-  box-shadow: 0 0 0 3px #ffffff1a;
   touch-action: none;
+}
+.def-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  gap: 6px;
+}
+.def-zoom button {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  background: #1b2147cc;
+  color: #fff;
+  font: 900 22px/1 var(--body);
 }
 .def-bar {
   display: grid;
@@ -342,9 +361,22 @@
   color: #ffffffcc;
 }
 .def-shop {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
   gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.def-shop::-webkit-scrollbar {
+  display: none;
+}
+.def-shop__tower {
+  flex: 0 0 54px;
+}
+.def-shop__tower.is-locked {
+  background: #ffffff30;
+  color: #fff;
+  box-shadow: none;
 }
 .def-shop__tower {
   display: grid;

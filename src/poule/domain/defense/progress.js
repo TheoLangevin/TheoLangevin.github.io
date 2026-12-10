@@ -1,4 +1,4 @@
-import { DAILY_HARD, DAILY_WAVES, FARM_REWARDS, MAPS, MAX_WAVE, MEDALS, STARS_PER_MAP, TECH, TWISTS } from '../../config/defense.js'
+import { DAILY_HARD, DAILY_WAVES, FARM_REWARDS, MAPS, MAX_WAVE, MEDALS, STARS_PER_MAP, TECH, TOWERS, TWISTS } from '../../config/defense.js'
 import { addBoost, dayOf, weekOf } from '../coop.js'
 import { hashOf } from './engine.js'
 
@@ -40,6 +40,11 @@ export const defenseOf = (coop) => coop.defense ?? freshDefense()
 /** A map opens once the one before has at least a star. */
 export const mapOpen = (coop, index) => index === 0 || (defenseOf(coop).stars[MAPS[index - 1].id] ?? 0) > 0
 export const totalStars = (coop) => Object.values(defenseOf(coop).stars).reduce((a, n) => a + n, 0)
+
+/** The towers a player may build: each opens at a number of stars. */
+export const towersOpen = (coop) => TOWERS.filter((t) => totalStars(coop) >= (t.unlock ?? 0)).map((t) => t.id)
+/** The next tower to open, and the stars it needs (null when all are open). */
+export const nextTower = (coop) => TOWERS.filter((t) => totalStars(coop) < (t.unlock ?? 0)).sort((a, b) => a.unlock - b.unlock)[0] ?? null
 
 /** The day's challenge: a map and a twist, the same for everyone. */
 export function dailyOf(now) {

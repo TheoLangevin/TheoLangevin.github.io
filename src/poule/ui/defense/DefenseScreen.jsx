@@ -55,6 +55,7 @@ export default function DefenseScreen() {
         key={round}
         setup={setup}
         tech={d.tech}
+        towers={P.towersOpen(coop)}
         tutorial={d.played === 0 && setup.map.id === MAPS[0].id && setup.mode === 'map'}
         onExit={() => setSetup(null)}
         onRetry={() => setRound((n) => n + 1)}
@@ -83,6 +84,11 @@ export default function DefenseScreen() {
           <span>🎖️ {d.medals}</span>
           <span>🦊 {d.kills} vaincus</span>
         </p>
+        {P.nextTower(coop) && (
+          <p className="def-hero__next">
+            Prochaine défense : {P.nextTower(coop).icon} <b>{P.nextTower(coop).label}</b> à {P.nextTower(coop).unlock} ⭐
+          </p>
+        )}
       </section>
 
       <div className="segmented def-tabs" role="tablist">
@@ -277,6 +283,7 @@ function Guide() {
               <div>
                 <b>
                   {t.label} · 🪙 {t.cost[0]}
+                  {t.unlock ? ` · s’ouvre à ${t.unlock} ⭐` : ''}
                 </b>
                 <small>{t.detail}</small>
                 <small>
@@ -314,7 +321,8 @@ function Guide() {
           <li>Touche une tour pour l’améliorer, choisir sa cible ou la revendre.</li>
           <li>Les sorts de la poule (🥚 Pluie d’œufs, 📣 Cot-cot !) se rechargent tout seuls : sers-t’en dans les moments chauds.</li>
           <li>Lancer la vague en avance rapporte des pièces.</li>
-          <li>3 étoiles : finir avec au moins 18 œufs sur 20.</li>
+          <li>3 étoiles : finir avec au moins 18 œufs sur 20. Les étoiles ouvrent de nouvelles défenses.</li>
+          <li>Glisse le doigt pour te déplacer sur le plateau, pince ou utilise + et − pour zoomer.</li>
         </ul>
       </section>
     </>

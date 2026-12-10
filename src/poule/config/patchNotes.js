@@ -5,6 +5,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-10-defense-iso',
+    date: '10 déc. 2026',
+    title: 'Défends la ferme passe en 3D… isométrique 🧱',
+    items: [
+      '🧱 Le plateau est maintenant en vue isométrique : tours sur leurs socles, ennemis qui marchent et volent. Glisse pour te déplacer, pince ou + / − pour zoomer.',
+      '🐓 7 nouvelles défenses, débloquées avec tes étoiles : Flaque de miel (posée sur le chemin), Vache qui rue, Canard tireur (même sur l’eau), Ruche et son poison, Coq-sonneur, Dindon-mortier, Tournesol et son rayon.',
+      '🐍 6 nouveaux ennemis : chauves-souris en nuée, serpents cachés, ratons voleurs d’or, tortues à carapace, crocodiles qui se soignent, et l’Aigle royal, un boss qui vole.',
+      '🏞️ 2 nouvelles cartes pour finir : la Rivière (26 vagues) et le Volcan (30 vagues, trois chemins, trois boss).',
+      '🎖️ 3 nouvelles améliorations à l’Atelier.',
+    ],
+  },
+  {
     id: '2026-12-10-defense',
     date: '10 déc. 2026',
     title: 'Nouveau jeu : Défends la ferme 🛡️',

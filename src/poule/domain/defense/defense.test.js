@@ -19,7 +19,7 @@ test('défense : chaque carte a ses chemins dans le plateau et assez de place po
     const st = E.newGame(map)
     for (const path of st.paths) expect(path.total > 10).toBe(true)
     let free = 0
-    for (let col = 0; col < COLS; col++) for (let r = 0; r < ROWS; r++) if (E.canBuildAt(st, col, r)) free++
+    for (let col = 0; col < COLS; col++) for (let r = 0; r < ROWS; r++) if (E.canBuildAt(st, col, r, 'egg')) free++
     expect(free > 40).toBe(true)
   }
 })
@@ -149,4 +149,48 @@ test('défense : atelier, défi du jour une fois, mode infini et classement de l
   expect(P.defenseEntry(r.coop, 'Théo', NOW).wave).toBe(23)
   expect(c.validCoop(r.coop)).toBe(true)
   expect(TECH.every((t) => P.techCost(c.freshCoop(NOW), t.id) === t.price)).toBe(true)
+})
+
+test('défense : le miel se pose sur le chemin, le canard sur l’eau', () => {
+  const river = E.newGame(MAPS.find((m) => m.id === 'river'))
+  river.gold = 5000
+  expect(E.build(river, 'honey', 2, 5)).not.toBe(null) // on the path
+  expect(E.build(river, 'honey', 6, 0)).toBe(null) // on grass
+  expect(E.build(river, 'egg', 3, 0)).toBe(null) // water
+  expect(E.build(river, 'duck', 3, 0)).not.toBe(null)
+})
+
+test('défense : les tours se débloquent avec les étoiles', () => {
+  const st = E.newGame(MAPS[0], { towers: ['dog', 'egg'] })
+  st.gold = 5000
+  expect(E.build(st, 'corn', 2, 4)).toBe(null)
+  expect(E.build(st, 'egg', 2, 4)).not.toBe(null)
+  let coop = c.freshCoop(NOW)
+  expect(P.towersOpen(coop)).toEqual(['dog', 'egg', 'corn', 'ice'])
+  coop = { ...coop, defense: { ...P.freshDefense(), stars: { prairie: 3, orchard: 3, swamp: 3 } } }
+  expect(P.towersOpen(coop).includes('duck')).toBe(true)
+  expect(P.nextTower(coop).id).toBe('hive')
+})
+
+test('défense : poison, coq qui accélère et démasque, vache qui renvoie', () => {
+  const st = E.newGame(MAPS[0])
+  st.gold = 9999
+  const egg = E.build(st, 'egg', 2, 4)
+  const rooster = E.build(st, 'rooster', 3, 4)
+  expect(egg.haste).toBe(0.15)
+  expect(E.towerStats(st, egg).rate < 0.9).toBe(true)
+  expect(rooster && E.towerStats(st, rooster).haste).toBe(0.15)
+  E.build(st, 'hive', 2, 2)
+  E.build(st, 'cow', 2, 3)
+  E.callWave(st)
+  run(st, 6)
+  expect(st.enemies.some((e) => e.poison) || st.stats.kills > 0).toBe(true)
+  expect(st.enemies.every((e) => (e.kicked ?? 0) <= 3)).toBe(true)
+})
+
+test('défense : boss par vague et derniers boss', () => {
+  expect(E.bossesOf(10, 20)).toEqual(['king'])
+  expect(E.bossesOf(20, 30)).toEqual(['eagle'])
+  expect(E.bossesOf(30, 30)).toEqual(['king', 'eagle', 'bear'])
+  expect(E.bossesOf(7, 20)).toEqual([])
 })

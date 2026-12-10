@@ -1,3 +1,4 @@
+import { defenseEntry } from '../domain/defense/progress.js'
 import { familyEventOf, monthOf, weekOf } from '../domain/coop.js'
 import {
   bossEntry,
@@ -73,7 +74,7 @@ export function createSyncService({
     )
     // The coop's boards are extras: a refusal there must not stop the rest.
     try {
-      await cloud.publishCoop(uid, coopSeasonEntry(save, pseudo, now()), bossEntry(save, pseudo, now()))
+      await cloud.publishCoop(uid, coopSeasonEntry(save, pseudo, now()), bossEntry(save, pseudo, now()), defenseEntry(save.coop, pseudo, now().getTime()))
     } catch (error) {
       console.warn('[poule] coop boards refused:', error)
     }
@@ -487,6 +488,8 @@ export function createSyncService({
     coopSeasonBoard: (size) => cloud.coopSeasonBoard(monthOf(now().getTime()), size),
     coopSeasonRank: (month) => (uid ? cloud.coopSeasonRank(month, uid) : Promise.resolve(null)),
     bossBoard: (size) => cloud.bossBoard(now().toISOString().slice(0, 10), size),
+    /** « Défends la ferme »: this week's endless board. */
+    defenseBoard: (size) => cloud.defenseBoard(weekOf(now().getTime()), size),
 
     /** Trades of special hens inside the family. */
     async offerTrade({ to, toPseudo, give, want }) {

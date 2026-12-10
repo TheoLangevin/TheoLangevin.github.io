@@ -194,6 +194,11 @@ export const useAccount = create((set, get) => {
      * Loads a board: 'season' (this week, with the rival to overtake), 'daily'
      * (today's challenge), or all time: 'lp' (leagues), 'tokens', 'xp', 'bestMultiplier'.
      */
+    /** « Défends la ferme »: this week's endless board (empty without an account). */
+    async defenseBoard() {
+      return runtime.sync ? runtime.sync.defenseBoard(BOARD_SIZE) : []
+    },
+
     async loadBoard(kind = get().board.kind) {
       if (!runtime.sync) return
       set({ board: { ...get().board, kind, loading: true, error: null } })

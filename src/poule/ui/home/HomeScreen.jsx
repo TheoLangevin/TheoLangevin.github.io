@@ -62,6 +62,13 @@ export default function HomeScreen({ go }) {
   const done = s.missions.filter((m) => m.progress >= m.goal).length
   const wheel = s.wheelInfo()
   const noel = adventOn(Date.now())
+  const defenseNew = (() => {
+    try {
+      return !localStorage.getItem('poule_defense_seen')
+    } catch {
+      return false
+    }
+  })()
   const opened = s.advent?.advent.opened.length ?? 0
   const today = s.advent?.boxes.some((box) => box.state === 'today')
   const grain = s.coopLink?.grain ?? 0
@@ -163,6 +170,17 @@ export default function HomeScreen({ go }) {
           </small>
         </span>
         <span className="farm-card__go">Y aller</span>
+      </button>
+
+      <button type="button" className={`farm-card card def-card${defenseNew ? ' is-new' : ''}`} onClick={() => go('defense')}>
+        <span className="farm-card__icon def-card__icon" aria-hidden="true">
+          🛡️
+        </span>
+        <span className="farm-card__text">
+          <b>Défends la ferme{defenseNew && <i className="def-card__new">Nouveau</i>}</b>
+          <small>Arrête les renards avant le poulailler : 6 cartes, un défi par jour, le mode infini</small>
+        </span>
+        <span className="farm-card__go">Jouer</span>
       </button>
     </main>
   )

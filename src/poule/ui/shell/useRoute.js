@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
  * screen (`accueil`) has no hash. `profil` opens from the avatar, `admin`
  * from the profile.
  */
-export const ROUTES = Object.freeze(['accueil', 'jouer', 'poulailler', 'boutique', 'classement', 'profil', 'admin', 'idees', 'noel'])
+export const ROUTES = Object.freeze(['accueil', 'jouer', 'poulailler', 'boutique', 'classement', 'profil', 'admin', 'idees', 'noel', 'defense'])
 
 const read = () => {
   const hash = location.hash.slice(1)

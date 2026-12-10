@@ -65,6 +65,7 @@ export function createMemoryCloud() {
   const ideas = new Map()
   const coopSeasons = new Map()
   const bossDays = new Map()
+  const defenseWeeks = new Map()
   const trades = new Map()
   const henGifts = new Map()
   const legends = new Map()
@@ -192,7 +193,11 @@ export function createMemoryCloud() {
     async postFeed(item) {
       feedItems.push(copy(item))
     },
-    async publishCoop(uid, season, boss) {
+    async publishCoop(uid, season, boss, defense = null) {
+      if (defense) {
+        if (!defenseWeeks.has(defense.week)) defenseWeeks.set(defense.week, new Map())
+        defenseWeeks.get(defense.week).set(uid, { pseudo: defense.pseudo, wave: defense.wave })
+      }
       if (season) {
         if (!coopSeasons.has(season.month)) coopSeasons.set(season.month, new Map())
         coopSeasons.get(season.month).set(uid, { pseudo: season.pseudo, eggs: season.eggs })
@@ -210,6 +215,9 @@ export function createMemoryCloud() {
       const mine = all.get(uid)
       if (!mine) return null
       return [...all.values()].filter((l) => l.eggs > mine.eggs).length + 1
+    },
+    async defenseBoard(week, size = 20) {
+      return [...(defenseWeeks.get(week) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.wave - a.wave).slice(0, size)
     },
     async bossBoard(day, size = 20) {
       return [...(bossDays.get(day) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.score - a.score).slice(0, size)

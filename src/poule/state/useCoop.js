@@ -1,3 +1,4 @@
+import * as defense from '../domain/defense/progress.js'
 import { create } from 'zustand'
 import { BOSS_SECONDS, GOLDEN_EVERY, SET_SITUATIONS, SPECIAL_HENS, TROPHIES, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
@@ -341,6 +342,22 @@ export const useCoop = create((set, get) => {
     /** Claims a world's milestone. */
     claimWorldStep(world, index) {
       const next = worlds.claimStep(get().coop, world, index)
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+    },
+
+    /** « Défends la ferme »: records a finished game; returns what it earned. */
+    finishDefense(result) {
+      const { coop } = get()
+      if (!coop) return null
+      const { coop: next, gains } = defense.finishGame(coop, result, Date.now())
+      apply(next, { sync: true })
+      return gains
+    },
+
+    buyDefenseTech(id) {
+      const next = defense.buyTech(get().coop, id)
       if (!next) return
       fxBuy()
       apply(next, { sync: true })

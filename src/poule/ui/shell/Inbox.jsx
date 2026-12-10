@@ -7,6 +7,7 @@ import { useCoop } from '../../state/useCoop.js'
 import * as rules from '../../domain/coop.js'
 import { plotState } from '../../domain/garden.js'
 import * as worldRules from '../../domain/worlds.js'
+import * as defenseRules from '../../domain/defense/progress.js'
 import { BOOSTS } from '../../config/boosts.js'
 import Dialog from '../account/Dialog.jsx'
 import { hasMissionReward } from '../missions/MissionsSheet.jsx'
@@ -82,6 +83,10 @@ export function useInbox(go) {
     const replant = plots.filter((plot) => plotState(plot, t).stage === 'withered').length
     const steps = worldRules.stepsReady(coop)
     if (steps) now.push({ id: 'world-steps', icon: '🏅', title: `${steps} palier${steps > 1 ? 's' : ''} de monde à prendre`, detail: 'Dans les mondes, onglet Paliers', action: 'Mondes', run: toFarm })
+    if (!defenseRules.dailyDone(coop, t)) {
+      const daily = defenseRules.dailyOf(t)
+      today.push({ id: 'defense-daily', icon: '🛡️', title: 'Le défi du jour de Défends la ferme', detail: `${daily.map.icon} ${daily.map.label} · ${daily.twist.label}`, action: 'Jouer', run: () => go('defense') })
+    }
     if (worldRules.veinReady(coop, t)) today.push({ id: 'vein', icon: '⛏️', title: 'Un filon brille au Désert d’Or', detail: 'Creuse-le avant le prochain', action: 'Désert', run: toFarm })
     if (worldRules.isOpen(coop, 'pole') && worldRules.iceOf(coop) > 0 && worldRules.iceOf(coop) >= worldRules.iceCap(coop) * 0.99)
       now.push({ id: 'ice', icon: '🧊', title: 'La glace du Pôle est pleine', detail: 'Brise-la : elle rapporte le double', action: 'Pôle', run: toFarm })

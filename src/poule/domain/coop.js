@@ -82,6 +82,7 @@ import { BOOSTS, BOOST_CAP, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../co
 import { SECRETS, SECRET_IDS } from '../config/secrets.js'
 import { BLESSING_BOOST, COUNCIL_EVENTS } from '../config/council.js'
 import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
+import { freshDefense, validDefense } from './defense/progress.js'
 import { foxTake, freshFarm, giveDeco, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { BOSS_RELIC_EVERY, BOSS_TROPHY_LEVEL, CONSTELLATIONS, STARS_PER, WORLDS } from '../config/worlds.js'
 import { PITY, drawCoopPrize } from './wheel.js'
@@ -197,6 +198,7 @@ const LATER_FIELDS = () => ({
   cosmic: 0,
   wshop: { day: '', n: {} },
   wsteps: [],
+  defense: freshDefense(),
 })
 
 /** A saved coop from an older version, with the fields added since. */
@@ -278,6 +280,7 @@ export function validCoop(value) {
   if (!validFarm(value.farm)) return false
   const ws = value.wshop
   if (!isMap(ws) || !(ws.day === '' || day(ws.day)) || !isMap(ws.n) || !Object.entries(ws.n).every(([k, n]) => k.length <= 40 && int(n, 10))) return false
+  if (!validDefense(value.defense)) return false
   if (!Array.isArray(value.wsteps) || value.wsteps.length > 60 || !value.wsteps.every((k) => typeof k === 'string' && k.length <= 20)) return false
   const jobs = Object.keys(value.farm?.jobs ?? {})
   if (jobs.length > henSlots(value) || !jobs.every((id) => value.hens[id])) return false

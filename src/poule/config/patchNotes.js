@@ -5,6 +5,19 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-10-defense',
+    date: '10 déc. 2026',
+    title: 'Nouveau jeu : Défends la ferme 🛡️',
+    items: [
+      '🦊 Les renards veulent tes œufs ! Place chiens, poules et machines le long du chemin et tiens jusqu’à la dernière vague. Depuis l’Accueil.',
+      '🗺️ 6 cartes à débloquer (Prairie, Verger, Marais, Neige, Désert, Nuit), jusqu’à 3 étoiles chacune.',
+      '🐕 6 défenses à améliorer jusqu’au niveau 4, chacune avec un pouvoir spécial, et 2 sorts de poule.',
+      '🐺 9 ennemis : belettes rapides, loups blindés, rapaces, hiboux guérisseurs, sangliers… et deux boss.',
+      '📅 Un défi par jour, le même pour tous, avec une règle surprise. 🌊 Un mode infini avec son classement de la semaine.',
+      '🎖️ Gagne des médailles pour l’Atelier (améliorations pour toujours), et des cadeaux pour ta ferme : grain, tickets, boosts.',
+    ],
+  },
+  {
     id: '2026-12-07-objectif',
     date: '7 déc. 2026',
     title: 'Un coup de pouce pour savoir quoi faire 🧭',

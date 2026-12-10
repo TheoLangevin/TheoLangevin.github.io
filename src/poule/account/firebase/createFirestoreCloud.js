@@ -178,8 +178,9 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
     },
 
     /** This month's coop season line and today's boss line (each may be null). */
-    async publishCoop(uid, season, boss) {
+    async publishCoop(uid, season, boss, defense = null) {
       const batch = writeBatch(db)
+      if (defense) batch.set(doc(db, 'defense', defense.week, 'entries', uid), { pseudo: defense.pseudo, wave: defense.wave, updatedAt: serverTimestamp() })
       if (season) batch.set(doc(db, 'coopSeasons', season.month, 'entries', uid), { pseudo: season.pseudo, eggs: season.eggs, updatedAt: serverTimestamp() })
       if (boss) batch.set(doc(db, 'bosses', boss.day, 'entries', uid), { pseudo: boss.pseudo, score: boss.score, updatedAt: serverTimestamp() })
       await batch.commit()
@@ -192,6 +193,9 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
       if (!mine.exists()) return null
       const above = await getCountFromServer(query(collection(db, 'coopSeasons', month, 'entries'), where('eggs', '>', mine.data().eggs)))
       return above.data().count + 1
+    },
+    async defenseBoard(week, size = 20) {
+      return rows(await getDocs(query(collection(db, 'defense', week, 'entries'), orderBy('wave', 'desc'), limit(size))))
     },
     async bossBoard(day, size = 20) {
       return rows(await getDocs(query(collection(db, 'bosses', day, 'entries'), orderBy('score', 'desc'), limit(size))))

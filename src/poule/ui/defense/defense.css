@@ -205,8 +205,10 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  /* A column: the board takes whatever room the other rows leave (they
+     come and go: twist, tip, tower panel). */
+  display: flex;
+  flex-direction: column;
   padding: calc(6px + var(--safe-top)) 8px calc(8px + var(--safe-bottom));
   background: #1b2147;
   color: #fff;
@@ -270,6 +272,7 @@
 }
 .def-board {
   position: relative;
+  flex: 1 1 0;
   min-height: 0;
   margin: 6px -8px;
   overflow: hidden;
@@ -541,4 +544,7 @@
   border-radius: 12px;
   background: #000c;
   font-size: 12px;
+}
+.def-game > :not(.def-board) {
+  flex: none;
 }

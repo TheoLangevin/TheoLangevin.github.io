@@ -27,6 +27,14 @@ export const STARS_AT = Object.freeze({ 3: 18, 2: 10 })
 export const STARS_PER_MAP = 3
 /** Speeds of the game clock. */
 export const SPEEDS = Object.freeze([1, 2, 3])
+/** Interest: at each wave's end, this share of the gold kept (no more than INTEREST_CAP). */
+export const INTEREST = 0.05
+export const INTEREST_CAP = 20
+/** Kills this close together (s) make a combo; every COMBO_STEP kills pay the combo's size. */
+export const COMBO_WINDOW = 1.2
+export const COMBO_STEP = 5
+/** A card to pick every CARD_EVERY waves. */
+export const CARD_EVERY = 5
 
 /* ---------- Maps ---------- */
 
@@ -192,7 +200,7 @@ export const MAPS = Object.freeze([
     label: 'La Rivière',
     blurb: 'Une rivière coupe le pré : seuls les canards se posent sur l’eau. Les crocodiles en sortent.',
     waves: 26,
-    hard: 1.55,
+    hard: 1.66,
     favor: 'croc',
     water: [
       [3, 0], [3, 1], [4, 1], [4, 2], [4, 3], [5, 3], [5, 4], [5, 5], [6, 5], [6, 6], [7, 6], [7, 7],
@@ -217,7 +225,7 @@ export const MAPS = Object.freeze([
     label: 'Le Volcan',
     blurb: 'La lave brûle : tout le monde court. Trois chemins, et les pires boss. Le défi ultime.',
     waves: 30,
-    hard: 1.65,
+    hard: 1.82,
     favor: 'raccoon',
     mods: { speed: 1.08 },
     water: [
@@ -277,6 +285,8 @@ export const TOWERS = Object.freeze([
     range: [1.4, 1.5, 1.6, 1.7],
     air: false,
     special: { label: 'Meute', detail: 'Mord deux ennemis à la fois.' },
+    branch: { label: 'Molosse', detail: 'Un seul gros coup : dégâts ×1,8.', mul: { dmg: 1.8 } },
+    skins: ['🐕', '🐩', '🦮'],
   },
   {
     id: 'egg',
@@ -291,6 +301,8 @@ export const TOWERS = Object.freeze([
     range: [2.6, 2.8, 3, 3.3],
     air: true,
     special: { label: 'Œuf d’or', detail: '1 tir sur 4 fait triple dégâts.' },
+    branch: { label: 'Mitrailleuse', detail: 'Tire presque deux fois plus vite.', mul: { rate: 0.55 } },
+    skins: ['🥚', '🐣', '🍳'],
   },
   {
     id: 'corn',
@@ -306,6 +318,8 @@ export const TOWERS = Object.freeze([
     splash: [0.9, 1, 1.1, 1.4],
     air: false,
     special: { label: 'Pop-corn', detail: 'L’explosion étourdit un instant.' },
+    branch: { label: 'Grosse Bertha', detail: 'Explosion 50 % plus large et +30 % de dégâts.', mul: { splash: 1.5, dmg: 1.3 } },
+    skins: ['🌽', '🍿', '🥖'],
   },
   {
     id: 'ice',
@@ -321,6 +335,8 @@ export const TOWERS = Object.freeze([
     slow: [0.35, 0.42, 0.5, 0.55],
     air: true,
     special: { label: 'Blizzard', detail: 'Ralentit tout autour d’elle, tout le temps.' },
+    branch: { label: 'Givre tranchant', detail: 'Dégâts ×2,5 et +20 % de portée.', mul: { dmg: 2.5, range: 1.2 } },
+    skins: ['❄️', '🧊', '☃️'],
   },
   {
     id: 'zap',
@@ -336,6 +352,8 @@ export const TOWERS = Object.freeze([
     chain: [3, 3, 4, 6],
     air: true,
     special: { label: 'Surcharge', detail: 'Six cibles, et l’armure ne compte plus.' },
+    branch: { label: 'Foudre', detail: 'Deux cibles de moins, mais dégâts ×2.', mul: { dmg: 2, chain: -2 } },
+    skins: ['⚡', '🤖', '🔋'],
   },
   {
     id: 'gold',
@@ -350,6 +368,8 @@ export const TOWERS = Object.freeze([
     range: [1.6, 1.6, 1.8, 2],
     air: false,
     special: { label: 'Trésor', detail: '+2 pièces par ennemi vaincu près d’elle.' },
+    branch: { label: 'Banque', detail: 'Rapporte deux fois plus d’or par vague.', mul: { income: 2.2 } },
+    skins: ['🌟', '👑', '💎'],
   },
   {
     id: 'honey',
@@ -364,6 +384,8 @@ export const TOWERS = Object.freeze([
     onPath: true,
     air: false,
     special: { label: 'Miel brûlant', detail: 'Fait aussi des dégâts à ceux qui collent.' },
+    branch: { label: 'Grand pot', detail: '+60 % de zone et colle 10 % de plus.', mul: { range: 1.6, slow: 0.1 } },
+    skins: ['🍯', '🧈', '🍮'],
   },
   {
     id: 'cow',
@@ -379,6 +401,8 @@ export const TOWERS = Object.freeze([
     push: [0.8, 0.95, 1.1, 1.4],
     air: false,
     special: { label: 'Ruade', detail: 'Étourdit aussi ceux qu’elle renvoie.' },
+    branch: { label: 'Taureau', detail: 'Dégâts ×2,5 et renvoie 30 % plus loin.', mul: { dmg: 2.5, push: 1.3 } },
+    skins: ['🐄', '🐂', '🦬'],
   },
   {
     id: 'duck',
@@ -395,6 +419,8 @@ export const TOWERS = Object.freeze([
     swims: true,
     target: 'strong',
     special: { label: 'Plomb', detail: 'Ignore l’armure et fait +50 % aux boss.' },
+    branch: { label: 'Mitraille', detail: 'Tire deux fois plus vite.', mul: { rate: 0.5 } },
+    skins: ['🦆', '🦢', '🐧'],
   },
   {
     id: 'hive',
@@ -410,6 +436,8 @@ export const TOWERS = Object.freeze([
     range: [2.2, 2.3, 2.5, 2.7],
     air: true,
     special: { label: 'Essaim', detail: 'Le poison saute sur un voisin quand sa cible tombe.' },
+    branch: { label: 'Nid géant', detail: '+40 % de portée et 2 doses de poison de plus.', mul: { range: 1.4, stacks: 2 } },
+    skins: ['🐝', '🪺', '🌻'],
   },
   {
     id: 'rooster',
@@ -423,6 +451,8 @@ export const TOWERS = Object.freeze([
     range: [1.6, 1.6, 1.8, 2],
     air: false,
     special: { label: 'Réveil', detail: 'Démasque tout ce qui est caché à 3 cases.' },
+    branch: { label: 'Cocorico', detail: 'Accélère ses voisines 60 % de plus.', mul: { haste: 1.6 } },
+    skins: ['🐓', '🦚', '🦜'],
   },
   {
     id: 'turkey',
@@ -439,6 +469,8 @@ export const TOWERS = Object.freeze([
     splash: [1.2, 1.3, 1.4, 1.7],
     air: false,
     special: { label: 'Feu d’artifice', detail: 'Laisse un feu qui brûle 2 secondes.' },
+    branch: { label: 'Pluie d’obus', detail: 'Tire 40 % plus souvent.', mul: { rate: 0.6 } },
+    skins: ['🦃', '🎆', '🧨'],
   },
   {
     id: 'sun',
@@ -454,6 +486,8 @@ export const TOWERS = Object.freeze([
     ramp: [2, 2, 2.5, 4],
     air: true,
     special: { label: 'Plein soleil', detail: 'Le rayon chauffe jusqu’à ×5.' },
+    branch: { label: 'Loupe', detail: '+35 % de portée et +30 % de dégâts.', mul: { range: 1.35, dmg: 1.3 } },
+    skins: ['☀️', '🌞', '🔆'],
   },
 ])
 
@@ -554,3 +588,47 @@ export const TWISTS = Object.freeze([
 
 /** The endless board: best wave reached this week, on the week's map. */
 export const MAX_WAVE = 500
+
+/* ---------- Cards: one to pick among three every few waves ---------- */
+
+/**
+ * `perk`: what it adds to the game's perks (see the engine). Cards with
+ * `tower` exist once per tower (`{tower}` in their text is its name).
+ */
+export const CARDS = Object.freeze([
+  { id: 'fury', icon: '💪', label: 'Rage', detail: '+15 % de dégâts pour toutes tes tours.', perk: { dmg: 0.15 } },
+  { id: 'haste', icon: '⏩', label: 'Cadence', detail: 'Toutes tes tours tirent 12 % plus vite.', perk: { rate: 0.12 } },
+  { id: 'reach', icon: '🔭', label: 'Longue-vue', detail: '+12 % de portée pour toutes tes tours.', perk: { range: 0.12 } },
+  { id: 'purse', icon: '💰', label: 'Bourse', detail: '+150 pièces tout de suite.', perk: { gold: 150 } },
+  { id: 'bank', icon: '🏦', label: 'Banquier', detail: 'Intérêts doublés (10 %, jusqu’à 40 pièces).', perk: { interest: 1 } },
+  { id: 'eggs', icon: '🥚', label: 'Nid douillet', detail: '+3 œufs à protéger.', perk: { lives: 3 } },
+  { id: 'bounty', icon: '🪙', label: 'Chasse à la prime', detail: '+20 % d’or par ennemi vaincu.', perk: { bounty: 0.2 } },
+  { id: 'magic', icon: '🔮', label: 'Poule sorcière', detail: 'Sorts rechargés et 30 % moins d’attente.', perk: { spells: 0.3 } },
+  { id: 'discount', icon: '🏷️', label: 'Soldes', detail: 'Tours et améliorations 15 % moins chères.', perk: { discount: 0.15 } },
+  { id: 'mud', icon: '🟫', label: 'Boue', detail: 'Tous les ennemis vont 10 % moins vite.', perk: { mud: 0.1 } },
+  { id: 'rust', icon: '🔩', label: 'Rouille', detail: '−3 d’armure pour tous les ennemis.', perk: { rust: 3 } },
+  { id: 'crit', icon: '🎯', label: 'Coup de bec', detail: '10 % de chances de coup critique (×2).', perk: { crit: 0.1 } },
+  { id: 'combo', icon: '🔥', label: 'Enchaînement', detail: 'Les combos rapportent le double.', perk: { combo: 1 } },
+  { id: 'tower', tower: true, icon: '⭐', label: 'Spécialiste', detail: '{tower} : +35 % de dégâts et +10 % de portée.', perk: {} },
+])
+
+/* ---------- Challenges per map (beyond the stars) ---------- */
+
+/** `check(result)`: result has lives, maxLives, maxTowers, spells, types (set of tower ids built). */
+export const CHALLENGES = Object.freeze([
+  { id: 'perfect', icon: '🛡️', label: 'Aucun œuf perdu' },
+  { id: 'few', icon: '✋', label: 'Jamais plus de 6 tours', max: 6 },
+  { id: 'nospell', icon: '🤐', label: 'Sans aucun sort' },
+  { id: 'no-dog', icon: '🚫', label: 'Sans Chien de garde', without: 'dog' },
+  { id: 'no-egg', icon: '🚫', label: 'Sans Lance-œufs', without: 'egg' },
+  { id: 'no-corn', icon: '🚫', label: 'Sans Canon à maïs', without: 'corn' },
+  { id: 'no-ice', icon: '🚫', label: 'Sans Poule des glaces', without: 'ice' },
+])
+/** Medals for each challenge done. */
+export const CHALLENGE_MEDALS = 2
+
+/** Tower looks: look n opens at SKIN_STARS[n] stars in all. */
+export const SKIN_STARS = Object.freeze([0, 8, 18])
+
+/** The daily challenge's streak: extra medals per day in a row (from the second), up to this many. */
+export const STREAK_MAX = 5

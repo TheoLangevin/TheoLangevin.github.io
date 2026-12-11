@@ -5,11 +5,17 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
-    id: '2026-12-10-defense-iso',
-    date: '10 déc. 2026',
-    title: 'Défends la ferme : nouvelle arène 🏟️',
+    id: '2026-12-11-defense-arena',
+    date: '11 déc. 2026',
+    title: 'Défends la ferme : l’arène, les cartes et 7 nouvelles défenses 🏟️',
     items: [
       '🏟️ Nouvelle vue façon arène : tout le plateau tient à l’écran, vu d’en haut et un peu de face, avec les tours sur leurs socles. Pince ou + / − pour zoomer.',
+      '👆 Pose tes tours au doigt : glisse sur le plateau, la portée s’affiche (et les cases du chemin couvertes), lâche pour poser. Appui long : toutes les portées d’un coup.',
+      '🃏 Toutes les 5 vagues, choisis une carte parmi trois : Rage, Longue-vue, Soldes, Coup de bec… Chaque partie est différente.',
+      '💜 Au niveau 4, chaque tour choisit entre deux évolutions.',
+      '💥 Chiffres de dégâts, coups critiques, pièces qui s’envolent, combos, arrivée des boss : ça cogne !',
+      '🏦 Intérêts sur l’or gardé entre les vagues, bonus pour lancer la vague en avance, et 🔁 pour enchaîner les vagues tout seul.',
+      '🏅 La meilleure tour de la partie, 3 défis par carte (+2 🎖️ chacun), une série pour le défi du jour et des looks pour tes tours (onglet 🎨).',
       '🐓 7 nouvelles défenses, débloquées avec tes étoiles : Flaque de miel (posée sur le chemin), Vache qui rue, Canard tireur (même sur l’eau), Ruche et son poison, Coq-sonneur, Dindon-mortier, Tournesol et son rayon.',
       '🐍 6 nouveaux ennemis : chauves-souris en nuée, serpents cachés, ratons voleurs d’or, tortues à carapace, crocodiles qui se soignent, et l’Aigle royal, un boss qui vole.',
       '🏞️ 2 nouvelles cartes pour finir : la Rivière (26 vagues) et le Volcan (30 vagues, trois chemins, trois boss).',

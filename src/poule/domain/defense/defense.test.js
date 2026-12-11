@@ -194,3 +194,107 @@ test('défense : boss par vague et derniers boss', () => {
   expect(E.bossesOf(30, 30)).toEqual(['king', 'eagle', 'bear'])
   expect(E.bossesOf(7, 20)).toEqual([])
 })
+
+test('défense : une carte toutes les 5 vagues, qui met la partie en attente jusqu’au choix', () => {
+  const st = E.newGame(MAPS[0])
+  st.gold = 5000
+  for (const [col, r] of [[2, 4], [5, 4], [5, 6], [3, 8], [4, 9], [0, 3], [3, 4], [4, 4]]) E.build(st, 'corn', col, r)
+  for (const t of st.towers) for (let i = 0; i < 2; i++) E.upgrade(st, t.id)
+  for (let n = 0; n < 5; n++) {
+    E.callWave(st)
+    until(st, 'break')
+  }
+  expect(st.cleared).toBe(5)
+  expect(st.draft.length).toBe(3)
+  expect(E.canCall(st)).toBe(false)
+  const left = st.countdown
+  run(st, 3)
+  expect(st.countdown).toBe(left)
+  const i = st.draft.findIndex((card) => card.id === 'fury')
+  const t = st.towers[0]
+  const before = E.towerStats(st, t).dmg
+  expect(E.pickCard(st, Math.max(0, i))).toBe(true)
+  expect(st.draft).toBe(null)
+  expect(E.canCall(st)).toBe(true)
+  if (i >= 0) expect(E.towerStats(st, t).dmg).toBeGreaterThan(before)
+  // A tower card names a tower; the bank doubles interest.
+  st.perks.tower.corn = 0.35
+  expect(E.towerStats(st, t).dmg).toBeGreaterThan(before * 1.3)
+})
+
+test('défense : au niveau 4, deux évolutions au choix', () => {
+  const st = E.newGame(MAPS[0])
+  st.gold = 5000
+  const a = E.build(st, 'dog', 2, 4)
+  const b = E.build(st, 'dog', 3, 4)
+  for (let i = 0; i < 2; i++) {
+    E.upgrade(st, a.id)
+    E.upgrade(st, b.id)
+  }
+  E.upgrade(st, a.id, 'a')
+  E.upgrade(st, b.id, 'b')
+  expect(a.branch).toBe('a')
+  expect(b.branch).toBe('b')
+  expect(E.towerStats(st, a).special).toBe(true)
+  expect(E.towerStats(st, b).special).toBe(false)
+  expect(E.towerStats(st, b).dmg).toBeGreaterThan(E.towerStats(st, a).dmg * 1.7)
+  // Soldes: everything cheaper; the sale gives back a share of what was paid.
+  st.perks.discount = 0.15
+  expect(E.buildCost(st, 'dog')).toBe(Math.round(TOWERS[0].cost[0] * 0.85))
+  expect(E.sellValue(st, b)).toBeLessThan(a.spent)
+})
+
+test('défense : intérêts, combos, meilleure tour et défis', () => {
+  const st = E.newGame(MAPS[0], { waves: 2 })
+  st.gold = 5000
+  for (const [col, r] of [[2, 4], [5, 4], [5, 6], [3, 8], [4, 9], [0, 3], [3, 4], [4, 4]]) E.build(st, 'corn', col, r)
+  for (const t of st.towers) for (let i = 0; i < 3; i++) E.upgrade(st, t.id)
+  st.gold = 200
+  E.callWave(st)
+  until(st, 'break')
+  // 5 % of what was kept (the wave's bounties too), 20 at most.
+  expect(st.stats.interest).toBeGreaterThanOrEqual(10)
+  expect(st.stats.interest).toBeLessThanOrEqual(20)
+  E.callWave(st)
+  run(st, 200)
+  expect(st.phase).toBe('won')
+  expect(E.bestTower(st).dealt).toBeGreaterThan(0)
+  expect(st.towers.reduce((a, t) => a + t.kills, 0)).toBe(st.stats.kills)
+  const ids = P.challengesOf('prairie').map((x) => x.id)
+  expect(ids).toEqual(['perfect', 'few', 'nospell'])
+  expect(E.challengesMet(st, ids)).toEqual(['perfect', 'nospell'])
+})
+
+test('défense : défis, looks et série du défi du jour dans la sauvegarde', () => {
+  let coop = c.freshCoop(NOW)
+  let r = P.finishGame(coop, { mode: 'map', map: 'prairie', won: true, stars: 3, waves: 15, challenges: ['perfect', 'nospell', 'bogus'] }, NOW)
+  expect(r.gains.challenges).toEqual(['perfect', 'nospell'])
+  expect(r.gains.medals).toBe(3 * 2 + 3 + 2 * 2)
+  r = P.finishGame(r.coop, { mode: 'map', map: 'prairie', won: true, stars: 3, waves: 15, challenges: ['perfect', 'few'] }, NOW)
+  expect(r.gains.challenges).toEqual(['few'])
+  coop = r.coop
+  expect(P.challengesDone(coop, 'prairie').length).toBe(3)
+  // looks open with stars
+  expect(P.wearSkin(coop, 'dog', 1)).toBe(null)
+  coop = { ...coop, defense: { ...coop.defense, stars: { ...coop.defense.stars, orchard: 3, swamp: 3 } } }
+  coop = P.wearSkin(coop, 'dog', 1)
+  expect(P.skinIcons(coop).dog).toBe('🐩')
+  // the streak: two days in a row, then a gap
+  const daily = (now) => P.finishGame(coop, { mode: 'daily', map: P.dailyOf(now).map.id, won: true, waves: 12 }, now)
+  r = daily(NOW)
+  expect(r.gains.streak).toBe(1)
+  coop = r.coop
+  r = daily(NOW + 86400000)
+  expect(r.gains.streak).toBe(2)
+  expect(r.gains.medals).toBe(3 + 1)
+  coop = r.coop
+  expect(P.streakOf(coop, NOW + 3 * 86400000)).toBe(0)
+  expect(c.validCoop(coop)).toBe(true)
+  // an old save without the new fields stays valid
+  const old = { ...coop, defense: { ...coop.defense } }
+  delete old.defense.challenges
+  delete old.defense.skins
+  delete old.defense.streak
+  expect(c.validCoop(old)).toBe(true)
+  expect(c.validCoop({ ...coop, defense: { ...coop.defense, skins: { dog: 9 } } })).toBe(false)
+})

@@ -218,7 +218,7 @@
 }
 .def-hud {
   display: grid;
-  grid-template-columns: 44px 1fr 1fr 1fr 52px;
+  grid-template-columns: 40px 1fr 1fr 1fr 40px 46px;
   gap: 6px;
   align-items: center;
 }
@@ -547,4 +547,219 @@
 }
 .def-game > :not(.def-board) {
   flex: none;
+}
+
+/* ---------- Juice and choices ---------- */
+.def-hud__stat b.is-bump {
+  animation: def-bump 0.35s ease-out;
+}
+@keyframes def-bump {
+  40% {
+    transform: scale(1.3);
+    color: var(--gold);
+  }
+}
+.def-hud__auto.is-on {
+  background: #2ed47a55;
+}
+.def-call__bonus {
+  color: var(--gold);
+}
+
+.def-overlay--cards {
+  background: #0f1330d0;
+}
+.def-cards {
+  display: grid;
+  gap: 8px;
+  width: min(420px, 100%);
+  text-align: center;
+  color: #fff;
+}
+.def-cards h2 {
+  margin: 0;
+  font: 400 28px/1.1 var(--display);
+}
+.def-cards__row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.def-card {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  min-height: 180px;
+  padding: 14px 8px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fff, #ffeec4);
+  box-shadow: 0 5px 0 #c99a2e;
+  color: var(--ink);
+  animation: def-deal 0.35s ease-out both;
+}
+.def-card--tower {
+  background: linear-gradient(160deg, #fff, #e3d8ff);
+  box-shadow: 0 5px 0 #8c74d8;
+}
+.def-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #c99a2e;
+}
+.def-card__icon {
+  font-size: 40px;
+  line-height: 1.1;
+}
+.def-card b {
+  font: 400 17px/1.1 var(--display);
+}
+.def-card small {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+@keyframes def-deal {
+  from {
+    opacity: 0;
+    transform: translateY(30px) rotate(-6deg) scale(0.8);
+  }
+}
+
+.def-fork {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.def-fork__opt {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 14px;
+  text-align: left;
+  color: var(--ink);
+  background: #fff4d6;
+  box-shadow: 0 3px 0 #c99a2e;
+}
+.def-fork__opt--b {
+  background: #ece5ff;
+  box-shadow: 0 3px 0 #8c74d8;
+}
+.def-fork__opt:disabled {
+  opacity: 0.5;
+}
+.def-fork__opt b {
+  font-size: 14px;
+}
+.def-fork__opt small {
+  font-size: 11px;
+  line-height: 1.25;
+}
+.def-fork__opt i {
+  font-style: normal;
+  font-weight: 900;
+  font-size: 13px;
+}
+.def-panel__score {
+  display: block;
+  opacity: 0.75;
+}
+
+.def-mvp {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #fff4d6;
+  text-align: left;
+}
+.def-mvp__icon {
+  font-size: 38px;
+  text-align: center;
+}
+.def-mvp div {
+  display: grid;
+}
+.def-recap {
+  margin: 0;
+}
+.def-challenges {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+.def-challenges li {
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--soft);
+  opacity: 0.7;
+}
+.def-challenges li.is-done {
+  opacity: 1;
+  background: #d8f7e6;
+}
+.def-map__challenges {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+}
+.def-map__challenges span {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.def-map__challenges span.is-done {
+  filter: none;
+  opacity: 1;
+}
+.def-map__challenges small {
+  margin-left: 2px;
+  opacity: 0.7;
+}
+.def-streak {
+  margin: 0;
+}
+.def-looks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.def-looks li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.def-looks__row {
+  display: flex;
+  gap: 6px;
+}
+.def-look {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--soft);
+  font-size: 24px;
+  line-height: 1;
+}
+.def-look small {
+  font-size: 10px;
+  font-weight: 900;
+}
+.def-look.is-on {
+  outline: 3px solid var(--gold);
+  background: #fff4d6;
+}
+.def-look:disabled {
+  opacity: 0.55;
 }

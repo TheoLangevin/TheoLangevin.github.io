@@ -1,5 +1,5 @@
 import { COLS, ENEMIES, ROWS, TOWERS } from '../../config/defense.js'
-import { canBuildAt, decorCells, pathCells, towerStats, waterCells } from '../../domain/defense/engine.js'
+import { canBuildAt, decorCells, pathCells, pointAt, towerStats, waterCells } from '../../domain/defense/engine.js'
 
 /**
  * « Défends la ferme » seen like an arena: the board stands upright on the
@@ -290,6 +290,13 @@ export function drawFrame(ctx, state, view) {
   // Everything below in device pixels.
   const cam = { zoom: view.cam.zoom * dpr, ox: view.cam.ox * dpr, oy: view.cam.oy * dpr }
   const tile = TW * cam.zoom
+  // A boss arriving shakes the arena.
+  const boss = state.fx.find((f) => f.kind === 'boss')
+  if (boss && boss.ttl > boss.max - 0.6) {
+    const k = (boss.ttl - (boss.max - 0.6)) / 0.6
+    cam.ox += (Math.random() - 0.5) * tile * 0.18 * k
+    cam.oy += (Math.random() - 0.5) * tile * 0.18 * k
+  }
   ctx.fillStyle = state.map.theme.sky ?? '#1b2147'
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   if (view.ground) {
@@ -313,6 +320,13 @@ export function drawFrame(ctx, state, view) {
     }
   }
 
+  // Between waves: arrows run along the paths, and the next wave waits at the hole.
+  if (state.phase !== 'wave' || state.queue.length === 0) {
+    const quiet = state.phase === 'ready' || state.phase === 'break'
+    if (quiet) drawArrows(ctx, cam, state, tile, view)
+    if (quiet && view.next?.length) drawPreview(ctx, cam, state, tile, view.next)
+  }
+
   // Burning ground.
   for (const f of state.fires) {
     const p = toScreen(cam, f.x, f.y)
@@ -323,8 +337,46 @@ export function drawFrame(ctx, state, view) {
   }
 
   // The selected tower's reach (an ellipse on the ground).
+  if (view.allRanges) {
+    for (const t of state.towers) {
+      const spec = TOWER.get(t.type)
+      ring(ctx, cam, t.x, t.y, towerStats(state, t).range, tile, `${spec.color}22`, `${spec.color}aa`)
+    }
+  }
   const selected = state.towers.find((t) => t.id === view.selected)
-  if (selected) ring(ctx, cam, selected.x, selected.y, towerStats(state, selected).range, tile, '#ffffff30', '#ffffffc0')
+  if (selected) {
+    ring(ctx, cam, selected.x, selected.y, towerStats(state, selected).range, tile, '#ffffff30', '#ffffffc0')
+    // What the next level would reach (dashed).
+    if (selected.level < 4) {
+      const next = towerStats(state, { ...selected, level: selected.level + 1 }).range
+      ctx.setLineDash([tile * 0.12, tile * 0.1])
+      ring(ctx, cam, selected.x, selected.y, next, tile, 'rgba(0,0,0,0)', '#ffc934')
+      ctx.setLineDash([])
+    }
+  }
+  // The tower being placed, under the finger, with its reach.
+  if (view.build && view.ghost) {
+    const g = view.ghost
+    const spec = TOWER.get(view.build)
+    const ok = canBuildAt(state, g.c, g.r, view.build)
+    const range = towerStats(state, { type: view.build, level: 1, aura: 0, haste: 0, branch: null }).range
+    ring(ctx, cam, g.c + 0.5, g.r + 0.5, range, tile, ok ? '#2ed47a33' : '#ff5a5f33', ok ? '#2ed47a' : '#ff5a5f')
+    // Path tiles in reach light up.
+    if (ok) {
+      ctx.fillStyle = '#ffffff55'
+      for (const key of state.pathSet) {
+        const [c, r] = key.split(',').map(Number)
+        if (Math.hypot(c - g.c, r - g.r) <= range) {
+          diamond(ctx, cam, c, r, 0.3)
+          ctx.fill()
+        }
+      }
+    }
+    const p = toScreen(cam, g.c + 0.5, g.r + 0.5)
+    ctx.globalAlpha = 0.75
+    stand(ctx, view.skins?.[spec.id] ?? spec.icon, p.sx, p.sy - tile * 0.12, tile * 0.55)
+    ctx.globalAlpha = 1
+  }
 
   // Things standing on the board, back to front.
   const things = []
@@ -396,8 +448,8 @@ function drawTower(ctx, cam, state, t, tile, view) {
       ctx.lineWidth = 3
       ctx.stroke()
     }
-    stand(ctx, spec.icon, p.sx, p.sy + tile * 0.05, tile * 0.3)
-    pips(ctx, p.sx, p.sy + tile * 0.12, t.level, tile)
+    stand(ctx, view.skins?.[spec.id] ?? spec.icon, p.sx, p.sy + tile * 0.05, tile * 0.3)
+    pips(ctx, p.sx, p.sy + tile * 0.12, t.level, tile, t.branch)
     return
   }
   const h = tile * (0.12 + 0.06 * t.level)
@@ -405,8 +457,15 @@ function drawTower(ctx, cam, state, t, tile, view) {
   const s = towerStats(state, t)
   const recoil = t.cd > s.rate - 0.08 ? 0.9 : 1
   const bob = spec.id === 'rooster' || spec.id === 'gold' ? Math.sin(view.t * 3 + t.id) * tile * 0.02 : 0
-  stand(ctx, spec.icon, top.sx, top.sy + tile * 0.08 + bob, tile * 0.5 * recoil)
-  pips(ctx, top.sx, top.sy + h * 0.5 + tile * 0.06, t.level, tile)
+  // Level 4 glows.
+  if (t.level === 4) {
+    ctx.fillStyle = t.branch === 'b' ? '#b9a3ff55' : '#ffc93455'
+    ctx.beginPath()
+    ctx.ellipse(top.sx, top.sy - tile * 0.16, tile * (0.34 + Math.sin(view.t * 4 + t.id) * 0.03), tile * 0.3, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  stand(ctx, view.skins?.[spec.id] ?? spec.icon, top.sx, top.sy + tile * 0.08 + bob, tile * 0.5 * recoil)
+  pips(ctx, top.sx, top.sy + h * 0.5 + tile * 0.06, t.level, tile, t.branch)
   if (t.aura > 0) stand(ctx, '✨', top.sx + tile * 0.26, top.sy - tile * 0.1, tile * 0.2)
   if (t.haste > 0) stand(ctx, '⏩', top.sx - tile * 0.26, top.sy - tile * 0.1, tile * 0.18)
   // The sunflower's beam.
@@ -422,9 +481,9 @@ function drawTower(ctx, cam, state, t, tile, view) {
   }
 }
 
-function pips(ctx, x, y, level, tile) {
+function pips(ctx, x, y, level, tile, branch = null) {
   for (let i = 0; i < level; i++) {
-    ctx.fillStyle = level === 4 ? '#ffc934' : '#ffffff'
+    ctx.fillStyle = level === 4 ? (branch === 'b' ? '#b9a3ff' : '#ffc934') : '#ffffff'
     ctx.strokeStyle = '#1b2147'
     ctx.lineWidth = 1
     ctx.beginPath()
@@ -445,8 +504,16 @@ function drawEnemy(ctx, cam, state, e, tile, view) {
   ctx.ellipse(p.sx, p.sy, size * 0.34, size * 0.14, 0, 0, Math.PI * 2)
   ctx.fill()
   const hiddenNow = e.hidden && !e.seen
+  // Hit: a white flash and a little squash.
+  const struck = state.t - e.hitAt < 0.09
+  if (struck) {
+    ctx.fillStyle = '#ffffffaa'
+    ctx.beginPath()
+    ctx.ellipse(p.sx, p.sy - lift - size * 0.38, size * 0.48, size * 0.44, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
   if (hiddenNow) ctx.globalAlpha = 0.35
-  stand(ctx, spec.icon, p.sx, p.sy - lift + size * 0.1, size, e.dir > 0)
+  stand(ctx, spec.icon, p.sx, p.sy - lift + size * 0.1, size * (struck ? 1.08 : 1), e.dir > 0)
   ctx.globalAlpha = 1
   const headY = p.sy - lift - size * 0.95
   if (spec.crown) stand(ctx, '👑', p.sx, headY + size * 0.12, size * 0.42)
@@ -538,6 +605,63 @@ function drawEffects(ctx, cam, state, tile, view) {
       ctx.strokeText(f.text, p.x, p.y)
       ctx.fillText(f.text, p.x, p.y)
       ctx.globalAlpha = 1
+    } else if (f.kind === 'num') {
+      const p = lifted(f.x + ((f.x * 7.3) % 0.3) - 0.15, f.y, tile * (0.75 + (1 - k) * 0.45))
+      const size = Math.round(tile * (f.crit ? 0.34 : 0.22) * (k > 0.8 ? 1 + (k - 0.8) * 2 : 1))
+      ctx.globalAlpha = Math.min(1, k * 2)
+      ctx.font = `900 ${size}px Nunito, system-ui, sans-serif`
+      ctx.textAlign = 'center'
+      ctx.fillStyle = f.crit ? '#ffc934' : '#ffffff'
+      ctx.strokeStyle = f.crit ? '#b8401a' : '#1b2147'
+      ctx.lineWidth = Math.max(2, tile * 0.05)
+      const text = f.crit ? `${f.text}!` : f.text
+      ctx.strokeText(text, p.x, p.y)
+      ctx.fillText(text, p.x, p.y)
+      ctx.globalAlpha = 1
+    } else if (f.kind === 'coin') {
+      // From the enemy up to the gold counter, above the board.
+      const a = lifted(f.x, f.y, tile * 0.4)
+      const u = 1 - k
+      const e = u * u
+      const tx = ctx.canvas.width * 0.5
+      const x = a.x + (tx - a.x) * e
+      const y = a.y + (-tile * 0.4 - a.y) * e - Math.sin(u * Math.PI) * tile * 0.6
+      stand(ctx, '🪙', x, y, tile * 0.22 * (1 - e * 0.4))
+    } else if (f.kind === 'levelup') {
+      const p = toScreen(cam, f.x, f.y)
+      ring(ctx, cam, f.x, f.y, 0.3 + (1 - k) * (f.big ? 1.2 : 0.6), tile, 'rgba(0,0,0,0)', `rgba(255, 201, 52, ${k})`)
+      for (let i = 0; i < (f.big ? 6 : 3); i++) {
+        const a = (i / (f.big ? 6 : 3)) * Math.PI * 2 + (1 - k) * 2
+        stand(ctx, '✨', p.sx + Math.cos(a) * tile * 0.45 * (1 - k * 0.5), p.sy - tile * 0.4 - (1 - k) * tile * 0.5, tile * 0.18)
+      }
+    } else if (f.kind === 'combo' || f.kind === 'gain') {
+      const big = f.kind === 'combo'
+      ctx.globalAlpha = Math.min(1, k * 3)
+      const pop = k > 0.85 ? 1 + (k - 0.85) * 3 : 1
+      ctx.font = `900 ${Math.round(tile * (big ? 0.42 : 0.3) * pop)}px Nunito, system-ui, sans-serif`
+      ctx.textAlign = 'center'
+      ctx.fillStyle = big ? '#ff8a3d' : '#ffc934'
+      ctx.strokeStyle = '#1b2147'
+      ctx.lineWidth = Math.max(3, tile * 0.07)
+      const y = ctx.canvas.height * (big ? 0.2 : 0.12) - (1 - k) * tile * 0.5
+      ctx.strokeText(f.text, ctx.canvas.width / 2, y)
+      ctx.fillText(f.text, ctx.canvas.width / 2, y)
+      ctx.globalAlpha = 1
+    } else if (f.kind === 'boss') {
+      const u = 1 - k
+      ctx.fillStyle = `rgba(20, 10, 40, ${0.45 * Math.min(1, k * 2)})`
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+      const slide = u < 0.15 ? (0.15 - u) / 0.15 : 0
+      const x = ctx.canvas.width / 2 - slide * ctx.canvas.width
+      const y = ctx.canvas.height * 0.4
+      ctx.fillStyle = '#ff5a5f'
+      ctx.fillRect(x - ctx.canvas.width / 2, y - tile * 0.55, ctx.canvas.width, tile * 1.1)
+      ctx.font = `900 ${Math.round(tile * 0.5)}px Nunito, system-ui, sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = '#fff'
+      ctx.fillText(`${f.icon} BOSS : ${f.text}`, x, y)
+      ctx.textBaseline = 'alphabetic'
     } else if (f.kind === 'heal') {
       const p = lifted(f.x, f.y, tile * (0.7 + (1 - k) * 0.3))
       stand(ctx, '💚', p.x, p.y, tile * 0.22)
@@ -570,6 +694,62 @@ function drawEffects(ctx, cam, state, tile, view) {
       ctx.stroke()
     }
   }
+}
+
+/** Little chevrons running from the hole to the hen house. */
+function drawArrows(ctx, cam, state, tile, view) {
+  ctx.fillStyle = '#ffffffb0'
+  for (const path of state.paths) {
+    for (let d = (view.t * 1.2) % 1; d < path.total; d += 1) {
+      const a = pointAt(path, d)
+      const b = pointAt(path, d + 0.1)
+      const p = toScreen(cam, a.x, a.y)
+      const q = toScreen(cam, b.x, b.y)
+      const ang = Math.atan2(q.sy - p.sy, q.sx - p.sx)
+      const fade = Math.min(1, d / 0.8, (path.total - d) / 0.8)
+      ctx.globalAlpha = Math.max(0, fade) * 0.85
+      ctx.save()
+      ctx.translate(p.sx, p.sy)
+      ctx.rotate(ang)
+      const w = tile * 0.13
+      ctx.beginPath()
+      ctx.moveTo(w, 0)
+      ctx.lineTo(-w * 0.6, -w * 0.8)
+      ctx.lineTo(-w * 0.2, 0)
+      ctx.lineTo(-w * 0.6, w * 0.8)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+  ctx.globalAlpha = 1
+}
+
+/** The next wave's enemies, as a bubble by the entrance. */
+function drawPreview(ctx, cam, state, tile, groups) {
+  const start = state.paths[0].pts[1] ?? state.paths[0].pts[0]
+  const p = toScreen(cam, start.x, start.y)
+  const items = groups.slice(0, 4)
+  const w = tile * (0.2 + items.length * 0.62)
+  const h = tile * 0.5
+  const x = Math.min(ctx.canvas.width - w - 4, Math.max(4, p.sx - w / 2))
+  const y = Math.max(4, p.sy - tile * 1.3)
+  ctx.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(Date.now() / 600))
+  ctx.fillStyle = '#1b2147dd'
+  ctx.beginPath()
+  ctx.roundRect?.(x, y, w, h, h / 2)
+  ctx.fill()
+  ctx.globalAlpha = 1
+  ctx.font = `900 ${Math.round(tile * 0.2)}px Nunito, system-ui, sans-serif`
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  items.forEach((g, i) => {
+    const cx = x + tile * (0.32 + i * 0.62)
+    stand(ctx, ENEMY.get(g.type).icon, cx, y + h * 0.82, tile * 0.3)
+    ctx.fillStyle = '#fff'
+    ctx.fillText(`×${g.count}`, cx + tile * 0.14, y + h * 0.55)
+  })
+  ctx.textBaseline = 'alphabetic'
 }
 
 /** The decorations of a map (cached per map). */

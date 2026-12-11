@@ -4,6 +4,12 @@ import {
   ENDLESS_GROWTH,
   ENEMIES,
   BOUNTY_GROWTH,
+  CARD_EVERY,
+  CARDS,
+  COMBO_STEP,
+  COMBO_WINDOW,
+  INTEREST,
+  INTEREST_CAP,
   HP_CURVE,
   HP_GROWTH,
   LIVES,
@@ -25,13 +31,14 @@ import {
  * touches the page, so the whole game runs in tests and simulations.
  *
  * Positions are in tiles on the flat grid (a tile's centre is c + 0.5,
- * r + 0.5); the screen projects them (isometric view).
+ * r + 0.5); the screen projects them.
  */
 
 const ENEMY = new Map(ENEMIES.map((e) => [e.id, e]))
 const TOWER = new Map(TOWERS.map((t) => [t.id, t]))
 const SPELL = new Map(SPELLS.map((s) => [s.id, s]))
 const TECH_BY = new Map(TECH.map((t) => [t.id, t]))
+const CARD = new Map(CARDS.map((c) => [c.id, c]))
 
 /** A small seeded random generator (mulberry32). */
 export function rngOf(seed) {
@@ -230,9 +237,16 @@ export function newGame(map, { tech = {}, mods = {}, endless = false, waves = ma
     spells: Object.fromEntries(SPELLS.map((s) => [s.id, 0])),
     nextId: 1,
     pathTurn: 0,
-    stats: { kills: 0, leaked: 0, gold: 0, built: 0, stolen: 0 },
+    stats: { kills: 0, leaked: 0, gold: 0, built: 0, stolen: 0, spells: 0, maxTowers: 0, early: 0, interest: 0, combos: 0, bestCombo: 0, cards: [], types: [] },
+    perks: freshPerks(),
+    draft: null,
+    combo: { n: 0, until: 0 },
+    src: null,
   }
 }
+
+/** What the cards picked so far add up to. */
+const freshPerks = () => ({ dmg: 0, rate: 0, range: 0, bounty: 0, interest: 0, spells: 0, discount: 0, mud: 0, rust: 0, crit: 0, combo: 0, tower: {} })
 
 const towerAt = (state, c, r) => state.towers.find((t) => t.c === c && t.r === r)
 export const towerSpec = (id) => TOWER.get(id)
@@ -256,25 +270,31 @@ export function towerStats(state, tower) {
   const spec = TOWER.get(tower.type)
   const l = tower.level - 1
   const tech = (id) => techOf(state, id)
-  const range = spec.range[l] * (spec.onPath ? 1 : (state.mods.range ?? 1)) * (tower.type === 'egg' ? 1 + tech('egg') : 1)
+  // Level 4 is one of two: the special (a) or the branch (b, plain numbers).
+  const b = tower.level === 4 && tower.branch === 'b' ? spec.branch.mul : {}
+  const m = (k) => b[k] ?? 1
+  const perks = state.perks ?? freshPerks()
+  const own = perks.tower[tower.type] ?? 0
+  const range = spec.range[l] * (spec.onPath ? 1 : (state.mods.range ?? 1)) * (tower.type === 'egg' ? 1 + tech('egg') : 1) * m('range') * (1 + perks.range + own * 0.3)
   const rateMod = tower.type === 'ice' ? 1 : (state.mods.rate ?? 1)
   const dmgTech = { dog: tech('dog'), duck: tech('duck'), turkey: tech('turkey') }[tower.type] ?? 0
+  const boost = (1 + perks.dmg) * (1 + own)
   return {
     range,
     minRange: spec.minRange ?? 0,
-    dmg: (spec.dmg?.[l] ?? 0) * (1 + tower.aura) * (1 + dmgTech),
-    rate: (spec.rate?.[l] ?? 1) / rateMod / (1 + tower.haste),
-    splash: (spec.splash?.[l] ?? 0) * (1 + (tower.type === 'corn' ? tech('corn') : 0)),
-    slow: Math.min(0.8, (spec.slow?.[l] ?? 0) + (tower.type === 'ice' ? tech('ice') : 0)),
-    chain: (spec.chain?.[l] ?? 0) + tech('zap'),
-    income: Math.round((spec.income?.[l] ?? 0) * (1 + tech('gold'))),
+    dmg: (spec.dmg?.[l] ?? 0) * (1 + tower.aura) * (1 + dmgTech) * m('dmg') * boost,
+    rate: ((spec.rate?.[l] ?? 1) * m('rate')) / rateMod / (1 + tower.haste) / (1 + perks.rate),
+    splash: (spec.splash?.[l] ?? 0) * (1 + (tower.type === 'corn' ? tech('corn') : 0)) * m('splash'),
+    slow: Math.min(0.85, (spec.slow?.[l] ?? 0) + (tower.type === 'ice' ? tech('ice') : 0) + (b.slow ?? 0)),
+    chain: Math.max(1, (spec.chain?.[l] ?? 0) + tech('zap') + (b.chain ?? 0)),
+    income: Math.round((spec.income?.[l] ?? 0) * (1 + tech('gold')) * m('income')),
     aura: spec.aura?.[l] ?? 0,
-    haste: spec.haste?.[l] ?? 0,
-    push: spec.push?.[l] ?? 0,
-    poison: (spec.poison?.[l] ?? 0) * (1 + tower.aura) * (1 + tech('hive')),
-    stacks: spec.stacks?.[l] ?? 0,
+    haste: (spec.haste?.[l] ?? 0) * m('haste'),
+    push: (spec.push?.[l] ?? 0) * m('push'),
+    poison: (spec.poison?.[l] ?? 0) * (1 + tower.aura) * (1 + tech('hive')) * boost,
+    stacks: (spec.stacks?.[l] ?? 0) + (b.stacks ?? 0),
     ramp: spec.ramp?.[l] ?? 0,
-    special: tower.level === 4,
+    special: tower.level === 4 && tower.branch !== 'b',
   }
 }
 
@@ -300,28 +320,38 @@ function refreshAuras(state) {
 }
 
 /** What a tower cost in all (for its sale). */
-export const towerSpent = (tower) => TOWER.get(tower.type).cost.slice(0, tower.level).reduce((a, b) => a + b, 0)
+export const towerSpent = (tower) => tower.spent ?? TOWER.get(tower.type).cost.slice(0, tower.level).reduce((a, b) => a + b, 0)
 export const sellValue = (state, tower) => Math.floor(towerSpent(tower) * Math.min(0.95, SELL_SHARE + techOf(state, 'refund')))
-export const upgradeCost = (tower) => (tower.level >= 4 ? null : TOWER.get(tower.type).cost[tower.level])
+const discounted = (state, cost) => Math.round(cost * (1 - (state?.perks?.discount ?? 0)))
+export const upgradeCost = (tower, state = null) => (tower.level >= 4 ? null : discounted(state, TOWER.get(tower.type).cost[tower.level]))
+export const buildCost = (state, type) => discounted(state, TOWER.get(type).cost[0])
 
 export function build(state, type, c, r) {
   const spec = TOWER.get(type)
-  if (!spec || banned(state, type) || isOver(state) || !canBuildAt(state, c, r, type) || state.gold < spec.cost[0]) return null
-  state.gold -= spec.cost[0]
-  const tower = { id: state.nextId++, type, c, r, x: c + 0.5, y: r + 0.5, level: 1, cd: 0, aura: 0, haste: 0, target: spec.target ?? 'first', shots: 0, heat: 0, beam: null }
+  const cost = spec && buildCost(state, type)
+  if (!spec || banned(state, type) || isOver(state) || !canBuildAt(state, c, r, type) || state.gold < cost) return null
+  state.gold -= cost
+  const tower = { id: state.nextId++, type, c, r, x: c + 0.5, y: r + 0.5, level: 1, cd: 0, aura: 0, haste: 0, target: spec.target ?? 'first', shots: 0, heat: 0, beam: null, branch: null, dealt: 0, kills: 0, spent: cost, born: state.t }
   state.towers.push(tower)
   state.stats.built++
+  state.stats.maxTowers = Math.max(state.stats.maxTowers, state.towers.length)
+  if (!state.stats.types.includes(type)) state.stats.types.push(type)
+  state.fx.push({ kind: 'levelup', x: tower.x, y: tower.y, ttl: 0.5, max: 0.5 })
   refreshAuras(state)
   return tower
 }
 
-export function upgrade(state, id) {
+/** Upgrades a tower; from level 3, `branch` picks its level 4 ('a': the special, 'b': the branch). */
+export function upgrade(state, id, branch = 'a') {
   const tower = state.towers.find((t) => t.id === id)
-  const cost = tower && upgradeCost(tower)
+  const cost = tower && upgradeCost(tower, state)
   if (!cost || isOver(state) || state.gold < cost) return false
   state.gold -= cost
+  tower.spent = (tower.spent ?? 0) + cost
   tower.level++
+  if (tower.level === 4) tower.branch = branch === 'b' ? 'b' : 'a'
   refreshAuras(state)
+  state.fx.push({ kind: 'levelup', x: tower.x, y: tower.y, ttl: 0.7, max: 0.7, big: tower.level === 4 })
   return true
 }
 
@@ -343,13 +373,15 @@ export const isOver = (state) => state.phase === 'won' || state.phase === 'lost'
 const wavesToWin = (state) => (state.endless ? Infinity : state.map.waves)
 
 /** Can the next wave come now (before the first, during a break, or once the current one is all out)? */
-export const canCall = (state) => !isOver(state) && state.wave < wavesToWin(state) && (state.phase !== 'wave' || state.queue.length === 0)
+export const canCall = (state) => !isOver(state) && !state.draft && state.wave < wavesToWin(state) && (state.phase !== 'wave' || state.queue.length === 0)
 
 /** Sends the next wave; early, it pays EARLY_GOLD per second the countdown had left. */
 export function callWave(state) {
   if (!canCall(state)) return 0
   const early = state.phase === 'break' ? Math.floor(state.countdown * EARLY_GOLD) : state.phase === 'wave' ? 10 : 0
   state.gold += early
+  state.stats.early += early
+  if (early > 0) state.fx.push({ kind: 'gain', text: `+${early} 🪙 en avance !`, ttl: 1.2, max: 1.2 })
   state.wave++
   state.active.push(state.wave)
   for (const g of waveOf(state.map, state.wave, state.mods, state.endless ? -1 : state.map.waves)) {
@@ -365,7 +397,9 @@ export function callWave(state) {
 export function cast(state, id, x = 0, y = 0) {
   const spell = SPELL.get(id)
   if (!spell || isOver(state) || state.spells[id] > 0 || state.phase === 'ready') return false
-  state.spells[id] = spell.cooldown * (1 - techOf(state, 'spells'))
+  state.spells[id] = spell.cooldown * (1 - techOf(state, 'spells')) * (1 - (state.perks?.spells ?? 0))
+  state.stats.spells++
+  state.src = null
   if (id === 'rain') {
     const dmg = spell.dmg * (1 + techOf(state, 'rain')) * (1 + 0.04 * state.wave)
     for (const e of state.enemies) if (Math.hypot(e.x - x, e.y - y) <= spell.radius) hit(state, e, dmg, { pierce: true, kind: 'splash' })
@@ -387,8 +421,8 @@ function spawn(state, type, wave, at = null, along = null) {
     hp,
     max: hp,
     bounty,
-    speed: e.speed * (state.mods.speed ?? 1),
-    armor: (e.armor ?? 0) + (state.mods.armor ?? 0),
+    speed: e.speed * (state.mods.speed ?? 1) * (1 - (state.perks?.mud ?? 0)),
+    armor: Math.max(0, (e.armor ?? 0) + (state.mods.armor ?? 0) - (state.perks?.rust ?? 0)),
     flying: Boolean(e.flying),
     hidden: Boolean(e.hidden),
     seen: !e.hidden,
@@ -404,6 +438,10 @@ function spawn(state, type, wave, at = null, along = null) {
     wave,
     summonCd: 4,
     healCd: 1,
+    acc: 0,
+    numAt: 0,
+    hitAt: -1,
+    crit: false,
   }
   const path = enemy.flying ? state.air[pick] : state.paths[pick]
   const p = pointAt(path, enemy.d)
@@ -411,6 +449,7 @@ function spawn(state, type, wave, at = null, along = null) {
   enemy.y = p.y
   enemy.progress = enemy.d / path.total
   state.enemies.push(enemy)
+  if (e.boss && at == null) state.fx.push({ kind: 'boss', text: e.label, icon: e.icon, ttl: 2.2, max: 2.2 })
   return enemy
 }
 
@@ -423,20 +462,42 @@ function slow(e, by, seconds, t) {
  * Damages an enemy. `pierce` ignores its armor; `kind` ('shot', 'splash',
  * 'poison', 'beam') matters to shells; `boss` multiplies against bosses.
  */
-function hit(state, e, dmg, { pierce = false, kind = 'shot', boss = 1 } = {}) {
+function hit(state, e, dmg, { pierce = false, kind = 'shot', boss = 1, big = false } = {}) {
   if (e.hp <= 0) return
   const spec = ENEMY.get(e.type)
   let done = pierce ? dmg : Math.max(dmg * 0.2, dmg - e.armor)
   if (spec.shell && kind === 'shot') done *= spec.shell
   if (spec.boss) done *= boss
+  const crit = kind !== 'poison' && (state.perks?.crit ?? 0) > 0 && state.rng() < state.perks.crit
+  if (crit) done *= 2
+  done = Math.min(done, e.hp)
   e.hp -= done
+  // For the numbers that pop up, and the game's best tower.
+  e.acc += done
+  if (kind !== 'poison') e.hitAt = state.t
+  if (crit || big) e.crit = true
+  if (state.src) state.src.dealt += done
   if (e.hp <= 0) kill(state, e)
 }
 
 function kill(state, e) {
-  state.gold += e.bounty
-  state.stats.gold += e.bounty
+  const bounty = Math.round(e.bounty * (1 + (state.perks?.bounty ?? 0)))
+  state.gold += bounty
+  state.stats.gold += bounty
   state.stats.kills++
+  if (state.src) state.src.kills++
+  // Combos: kills close together.
+  const combo = state.combo
+  combo.n = combo.until >= state.t ? combo.n + 1 : 1
+  combo.until = state.t + COMBO_WINDOW
+  state.stats.bestCombo = Math.max(state.stats.bestCombo, combo.n)
+  if (combo.n % COMBO_STEP === 0) {
+    // Small money, big show: 2 pieces per step of the combo, 10 at most.
+    const pay = Math.min(10, 2 * (combo.n / COMBO_STEP)) * (1 + (state.perks?.combo ?? 0))
+    state.gold += pay
+    state.stats.combos += pay
+    state.fx.push({ kind: 'combo', n: combo.n, text: `×${combo.n} COMBO ! +${pay} 🪙`, ttl: 1.1, max: 1.1 })
+  }
   // Treasure: golden hens at level 4 pay extra for what falls near them.
   for (const g of state.towers) {
     if (g.type === 'gold' && g.level === 4 && dist(g, e) <= towerStats(state, g).range) state.gold += 2
@@ -446,7 +507,12 @@ function kill(state, e) {
     const next = state.enemies.filter((o) => o !== e && o.hp > 0 && dist(o, e) <= 1.5).sort((a, b) => dist(a, e) - dist(b, e))[0]
     if (next) next.poison = { ...e.poison, until: state.t + 4 }
   }
-  state.fx.push({ kind: 'pop', x: e.x, y: e.y, ttl: 0.5, max: 0.5, text: `+${e.bounty}` })
+  state.fx.push({ kind: 'pop', x: e.x, y: e.y, ttl: 0.5, max: 0.5, text: `+${bounty}` })
+  state.fx.push({ kind: 'coin', x: e.x, y: e.y, ttl: 0.7, max: 0.7 })
+  if (e.acc > 0) {
+    state.fx.push({ kind: 'num', x: e.x, y: e.y, text: String(Math.round(e.acc)), crit: e.crit, ttl: 0.7, max: 0.7 })
+    e.acc = 0
+  }
 }
 
 /** Can this tower see this enemy? Snakes hide unless close or near a rooster. */
@@ -498,7 +564,7 @@ function fire(state, tower, dt) {
     }
   } else if (tower.type === 'egg') {
     const crit = s.special && tower.shots % 4 === 0
-    hit(state, target, s.dmg * (crit ? 3 : 1))
+    hit(state, target, s.dmg * (crit ? 3 : 1), { big: crit })
     state.fx.push({ kind: 'shot', x0: tower.x, y0: tower.y, x: target.x, y: target.y, color: crit ? '#ffc934' : '#fff3d6', ttl: 0.16, max: 0.16 })
   } else if (tower.type === 'duck') {
     hit(state, target, s.dmg, { pierce: s.special, boss: s.special ? 1.5 : 1 })
@@ -513,7 +579,7 @@ function fire(state, tower, dt) {
     state.fx.push({ kind: 'boom', x: target.x, y: target.y, r: s.splash, ttl: 0.35, max: 0.35 })
   } else if (tower.type === 'turkey') {
     // A shell: it lands 0.8 s later where the target was.
-    state.shells.push({ x: target.x, y: target.y, at: state.t + 0.8, dmg: s.dmg, r: s.splash, fire: s.special })
+    state.shells.push({ x: target.x, y: target.y, at: state.t + 0.8, dmg: s.dmg, r: s.splash, fire: s.special, src: tower })
     state.fx.push({ kind: 'mortar', x0: tower.x, y0: tower.y, x: target.x, y: target.y, ttl: 0.8, max: 0.8 })
   } else if (tower.type === 'ice') {
     hit(state, target, s.dmg)
@@ -533,7 +599,7 @@ function fire(state, tower, dt) {
     state.fx.push({ kind: 'zap', pts: [{ x: tower.x, y: tower.y }, ...chain.map((e) => ({ x: e.x, y: e.y }))], ttl: 0.2, max: 0.2 })
   } else if (tower.type === 'hive') {
     const p = target.poison && target.poison.until > state.t ? target.poison : { dps: 0, stacks: 0 }
-    target.poison = { dps: Math.max(p.dps, s.poison), stacks: Math.min(s.stacks, p.stacks + 1), until: state.t + 4, spread: s.special }
+    target.poison = { dps: Math.max(p.dps, s.poison), stacks: Math.min(s.stacks, p.stacks + 1), until: state.t + 4, spread: s.special, src: tower }
     state.fx.push({ kind: 'bee', x0: tower.x, y0: tower.y, x: target.x, y: target.y, ttl: 0.3, max: 0.3 })
   } else if (tower.type === 'cow') {
     for (const e of inRange) {
@@ -574,6 +640,7 @@ export function step(state, dt) {
   }
 
   // Enemies move, heal, summon, suffer poison; those at the hen house take eggs.
+  state.src = null
   for (const e of state.enemies) {
     if (e.hp <= 0) continue
     const spec = ENEMY.get(e.type)
@@ -592,7 +659,10 @@ export function step(state, dt) {
     if (spec.regen) e.hp = Math.min(e.max, e.hp + e.max * spec.regen * dt)
     if (e.poison) {
       if (e.poison.until <= state.t) e.poison = null
-      else hit(state, e, e.poison.dps * e.poison.stacks * dt, { pierce: true, kind: 'poison' })
+      else {
+        state.src = e.poison.src ?? null
+        hit(state, e, e.poison.dps * e.poison.stacks * dt, { pierce: true, kind: 'poison' })
+      }
       if (e.hp <= 0) continue
     }
     if (spec.heal) {
@@ -628,13 +698,15 @@ export function step(state, dt) {
   // Shells land; fires burn.
   for (const sh of state.shells) {
     if (sh.at > state.t) continue
+    state.src = sh.src ?? null
     for (const e of state.enemies) if (e.hp > 0 && !e.flying && Math.hypot(e.x - sh.x, e.y - sh.y) <= sh.r) hit(state, e, sh.dmg, { kind: 'splash' })
-    if (sh.fire) state.fires.push({ x: sh.x, y: sh.y, r: sh.r * 0.8, until: state.t + 2, dps: sh.dmg * 0.3 })
+    if (sh.fire) state.fires.push({ x: sh.x, y: sh.y, r: sh.r * 0.8, until: state.t + 2, dps: sh.dmg * 0.3, src: sh.src })
     state.fx.push({ kind: 'boom', x: sh.x, y: sh.y, r: sh.r, ttl: 0.4, max: 0.4, big: true })
     sh.done = true
   }
   state.shells = state.shells.filter((sh) => !sh.done)
   for (const f of state.fires) {
+    state.src = f.src ?? null
     for (const e of state.enemies) if (e.hp > 0 && !e.flying && Math.hypot(e.x - f.x, e.y - f.y) <= f.r) hit(state, e, f.dps * dt, { pierce: true, kind: 'poison' })
   }
   state.fires = state.fires.filter((f) => f.until > state.t)
@@ -649,7 +721,18 @@ export function step(state, dt) {
   // Towers.
   for (const tower of state.towers) {
     tower.cd -= dt
+    state.src = tower
     if (tower.cd <= 0 && fire(state, tower, dt)) tower.cd = towerStats(state, tower).rate
+  }
+  state.src = null
+  // Damage numbers: what each enemy took, a few times a second.
+  for (const e of state.enemies) {
+    if (e.acc >= 1 && e.numAt <= state.t && e.hp > 0) {
+      state.fx.push({ kind: 'num', x: e.x, y: e.y, text: String(Math.round(e.acc)), crit: e.crit, ttl: 0.7, max: 0.7 })
+      e.acc = 0
+      e.crit = false
+      e.numAt = state.t + 0.4
+    }
   }
   state.enemies = state.enemies.filter((e) => e.hp > 0)
 
@@ -659,6 +742,14 @@ export function step(state, dt) {
 
   // A wave (or several, called early) is over: pay, then win or break.
   if (state.phase === 'wave' && state.queue.length === 0 && state.enemies.length === 0 && state.shells.length === 0) {
+    // Interest first, on what was kept through the wave.
+    const rate = INTEREST * (1 + (state.perks?.interest ?? 0))
+    const interest = Math.min(INTEREST_CAP * (1 + (state.perks?.interest ?? 0)), Math.floor(state.gold * rate))
+    if (interest > 0) {
+      state.gold += interest
+      state.stats.interest += interest
+      state.fx.push({ kind: 'gain', text: `🏦 +${interest} 🪙 d’intérêts`, ttl: 1.4, max: 1.4 })
+    }
     for (const n of state.active) state.gold += WAVE_GOLD + WAVE_GOLD_PER * n
     const income = state.towers.reduce((a, t) => a + towerStats(state, t).income, 0) * state.active.length
     state.gold += income
@@ -668,8 +759,9 @@ export function step(state, dt) {
     else {
       state.phase = 'break'
       state.countdown = WAVE_BREAK
+      if (state.cleared % CARD_EVERY === 0) state.draft = drawCards(state)
     }
-  } else if (state.phase === 'break') {
+  } else if (state.phase === 'break' && !state.draft) {
     state.countdown -= dt
     if (state.countdown <= 0) callWave(state)
   }
@@ -681,4 +773,68 @@ export function starsOf(state, at = STARS_AT) {
   if (state.phase !== 'won') return 0
   const left = state.lives / state.maxLives
   return left >= at[3] / LIVES ? 3 : left >= at[2] / LIVES ? 2 : 1
+}
+
+/* ---------- Cards ---------- */
+
+/** Three cards to pick from (a tower card names one of the towers on the board, or one the player may build). */
+export function drawCards(state) {
+  const built = [...new Set(state.towers.map((t) => t.type))]
+  const pool = CARDS.filter((c) => !c.tower).map((c) => ({ id: c.id }))
+  const types = built.length ? built : [...state.allowed]
+  for (const type of types) pool.push({ id: 'tower', tower: type })
+  const out = []
+  while (out.length < 3 && pool.length) {
+    const i = Math.floor(state.rng() * pool.length)
+    const [card] = pool.splice(i, 1)
+    // Never two tower cards in one draw.
+    if (card.tower && out.some((c) => c.tower)) continue
+    out.push(card)
+  }
+  return out
+}
+
+/** Picks card `index` of the draw; its effect lasts the whole game. */
+export function pickCard(state, index) {
+  const card = state.draft?.[index]
+  if (!card) return false
+  const spec = CARD.get(card.id)
+  const p = state.perks
+  for (const [k, v] of Object.entries(spec.perk)) {
+    if (k === 'gold') state.gold += v
+    else if (k === 'lives') {
+      state.lives += v
+      state.maxLives += v
+    } else if (k === 'spells') {
+      p.spells = Math.min(0.6, p.spells + v)
+      for (const id of Object.keys(state.spells)) state.spells[id] = 0
+    } else p[k] += v
+  }
+  if (card.tower) p.tower[card.tower] = (p.tower[card.tower] ?? 0) + 0.35
+  // Slower and weaker for what is already on the board too.
+  if (spec.perk.mud || spec.perk.rust) {
+    for (const e of state.enemies) {
+      e.speed *= 1 - (spec.perk.mud ?? 0)
+      e.armor = Math.max(0, e.armor - (spec.perk.rust ?? 0))
+    }
+  }
+  state.stats.cards.push(card.tower ? `tower:${card.tower}` : card.id)
+  state.draft = null
+  refreshAuras(state)
+  return true
+}
+
+/** The tower that did the most this game (damage, then kills), or null. */
+export const bestTower = (state) => state.towers.reduce((a, t) => (!a || t.dealt > a.dealt ? t : a), null)
+
+/** The challenges a finished game met (ids), from CHALLENGES. */
+export function challengesMet(state, ids) {
+  if (state.phase !== 'won') return []
+  return ids.filter((id) => {
+    if (id === 'perfect') return state.lives >= state.maxLives
+    if (id === 'few') return state.stats.maxTowers <= 6
+    if (id === 'nospell') return state.stats.spells === 0
+    if (id.startsWith('no-')) return !state.stats.types.includes(id.slice(3))
+    return false
+  })
 }

@@ -77,20 +77,29 @@ export function zoomAt(cam, k, sx, sy) {
 /* ---------- Sprites ---------- */
 
 const sprites = new Map()
-/** An emoji as a ready bitmap of `px` device pixels (cached). */
+/**
+ * An emoji as a ready bitmap (cached). Sizes snap to a few steps, so zooming
+ * does not make a new canvas every frame (Safari on iPhone caps the memory
+ * all canvases may use, and then draws nothing at all).
+ */
 export function sprite(emoji, px) {
-  const size = Math.max(4, Math.round(px))
-  const key = `${emoji}:${size}`
+  const step = Math.max(8, Math.min(192, Math.round(2 ** (Math.round(Math.log2(Math.max(8, px)) * 3) / 3))))
+  const key = `${emoji}:${step}`
   let canvas = sprites.get(key)
   if (!canvas) {
+    if (sprites.size > 160) {
+      for (const old of sprites.values()) old.width = old.height = 0
+      sprites.clear()
+    }
     canvas = document.createElement('canvas')
-    canvas.width = canvas.height = Math.ceil(size * 1.3)
+    canvas.width = canvas.height = Math.ceil(step * 1.3)
     const ctx = canvas.getContext('2d')
-    ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(emoji, canvas.width / 2, canvas.height / 2 + size * 0.06)
-    if (sprites.size > 400) sprites.clear()
+    if (ctx) {
+      ctx.font = `${step}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(emoji, canvas.width / 2, canvas.height / 2 + step * 0.06)
+    }
     sprites.set(key, canvas)
   }
   return canvas
@@ -98,10 +107,13 @@ export function sprite(emoji, px) {
 /** Draws an emoji standing with its feet at (x, y). */
 function stand(ctx, emoji, x, y, px, flip = false) {
   const s = sprite(emoji, px)
+  if (!s.width) return
+  // The bitmap is drawn at the exact size asked for.
+  const w = Math.ceil(Math.max(4, px) * 1.3)
   ctx.save()
-  ctx.translate(x, y - s.height * 0.42)
+  ctx.translate(x, y - w * 0.42)
   if (flip) ctx.scale(-1, 1)
-  ctx.drawImage(s, -s.width / 2, -s.height / 2)
+  ctx.drawImage(s, -w / 2, -w / 2, w, w)
   ctx.restore()
 }
 
@@ -173,14 +185,22 @@ function box(ctx, cam, x, y, size, h, color) {
  * The board's ground (grass, path, water, slab) for a camera, on its own
  * canvas in device pixels; redrawn only when the zoom changes.
  */
+let groundCanvas = null
+/** Safari on iPhone refuses canvases past about 16 million pixels. */
+const GROUND_MAX = 3000
 export function drawGround(map, cam, dpr) {
-  const z = cam.zoom * dpr
-  const w = Math.ceil((BOARD.right - BOARD.left) * z)
-  const h = Math.ceil((BOARD.bottom - BOARD.top) * z)
-  const canvas = document.createElement('canvas')
+  const bw = BOARD.right - BOARD.left
+  const bh = BOARD.bottom - BOARD.top
+  const z = Math.min(cam.zoom * dpr, GROUND_MAX / bw, GROUND_MAX / bh)
+  const w = Math.max(1, Math.ceil(bw * z))
+  const h = Math.max(1, Math.ceil(bh * z))
+  // One canvas, reused: a new one per zoom fills Safari's canvas memory.
+  const canvas = groundCanvas ?? (groundCanvas = document.createElement('canvas'))
   canvas.width = w
   canvas.height = h
+  canvas.scale = z
   const ctx = canvas.getContext('2d')
+  if (!ctx) return null
   // A camera whose origin is the canvas' top-left corner.
   const local = { zoom: z, ox: -BOARD.left * z, oy: -BOARD.top * z }
   const { theme } = map
@@ -265,7 +285,11 @@ export function drawFrame(ctx, state, view) {
   const tile = TW * cam.zoom
   ctx.fillStyle = state.map.theme.sky ?? '#1b2147'
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
-  if (view.ground) ctx.drawImage(view.ground, cam.ox + BOARD.left * cam.zoom, cam.oy + BOARD.top * cam.zoom)
+  if (view.ground) {
+    // Drawn at the camera's zoom, even while a newer ground is pending.
+    const k = cam.zoom / (view.ground.scale || cam.zoom)
+    ctx.drawImage(view.ground, cam.ox + BOARD.left * cam.zoom, cam.oy + BOARD.top * cam.zoom, view.ground.width * k, view.ground.height * k)
+  }
 
   // Where the tower being placed may go.
   if (view.build) {

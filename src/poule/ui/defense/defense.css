@@ -532,3 +532,13 @@
   display: grid;
   gap: 8px;
 }
+.def-crash {
+  position: absolute;
+  inset: auto 10px 10px;
+  z-index: 2;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #000c;
+  font-size: 12px;
+}

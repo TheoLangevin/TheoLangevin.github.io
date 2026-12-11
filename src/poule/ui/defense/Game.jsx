@@ -43,6 +43,7 @@ export default function Game({ setup, tech, towers, tutorial, onExit, onRetry, o
   const [end, setEnd] = useState(null)
   const [hint, setHint] = useState(tutorial ? 'build' : null)
   const [, force] = useState(0)
+  const [crash, setCrash] = useState(null)
 
 
   // The canvas fills its box; the camera starts centred on the board.
@@ -50,7 +51,7 @@ export default function Game({ setup, tech, towers, tutorial, onExit, onRetry, o
     const fit = () => {
       const el = canvas.current
       const box = wrap.current?.getBoundingClientRect()
-      if (!el || !box || box.width < 10) return
+      if (!el || !box || box.width < 10 || box.height < 10) return
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       el.width = Math.round(box.width * dpr)
       el.height = Math.round(box.height * dpr)
@@ -83,6 +84,21 @@ export default function Game({ setup, tech, towers, tutorial, onExit, onRetry, o
     let acc = 0
     let hudAt = 0
     const loop = (now) => {
+      // Next frame first: an error below must not stop the game for good.
+      raf = requestAnimationFrame(loop)
+      try {
+        frame(now)
+      } catch (error) {
+        if (!failed) {
+          failed = true
+          console.error(error)
+          setCrash(String(error?.message ?? error))
+        }
+      }
+    }
+    let failed = false
+    let groundAt = 0
+    const frame = (now) => {
       const st = game.current
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
@@ -100,9 +116,11 @@ export default function Game({ setup, tech, towers, tutorial, onExit, onRetry, o
       const v = view.current
       if (ctx && v.cam) {
         // The ground is redrawn only when the zoom changed.
-        if (!v.ground || Math.abs(v.groundZoom - v.cam.zoom) > 1e-3) {
+        // At most four times a second while zooming; scaled in between.
+        if (!v.ground || (Math.abs(v.groundZoom - v.cam.zoom) > 1e-3 && now - groundAt > 250)) {
           v.ground = drawGround(setup.map, v.cam, v.dpr)
           v.groundZoom = v.cam.zoom
+          groundAt = now
         }
         drawFrame(ctx, st, v)
       }
@@ -110,7 +128,6 @@ export default function Game({ setup, tech, towers, tutorial, onExit, onRetry, o
         hudAt = now
         setHud(hudOf(st))
       }
-      raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
@@ -258,6 +275,7 @@ export default function Game({ setup, tech, towers, tutorial, onExit, onRetry, o
       )}
 
       <div className="def-board" ref={wrap}>
+        {crash && <p className="def-crash">Oups, l'affichage a planté : {crash}</p>}
         <canvas
           ref={canvas}
           onPointerDown={onDown}

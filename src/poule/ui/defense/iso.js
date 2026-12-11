@@ -2,49 +2,47 @@ import { COLS, ENEMIES, ROWS, TOWERS } from '../../config/defense.js'
 import { canBuildAt, decorCells, pathCells, towerStats, waterCells } from '../../domain/defense/engine.js'
 
 /**
- * « Défends la ferme » in 2D isometric. The game lives on a flat grid
- * (tiles, x to the right, y down); here each tile is a diamond TW × TH and
- * things stand up on it. A camera (zoom, offset) moves over the board.
+ * « Défends la ferme » seen like an arena: the board stands upright on the
+ * phone (COLS across, ROWS down), seen from above and a little in front, so
+ * rows are a bit squashed and things stand up on their tiles.
  *
- * World pixels: wx = (x − y) · TW/2, wy = (x + y) · TH/2. Screen (CSS
- * pixels): sx = wx · zoom + ox, sy = wy · zoom + oy.
+ * World pixels: wx = x · TW, wy = y · TH. Screen (CSS pixels):
+ * sx = wx · zoom + ox, sy = wy · zoom + oy.
  */
 
 export const TW = 64
-export const TH = 32
-/** Thickness of the board's slab, under its front edges. */
-const SLAB = 14
+/** A tile's depth on screen: the tilt of the view. */
+export const TH = 50
+/** Thickness of the board's slab, under its front edge. */
+const SLAB = 16
 
 const ENEMY = new Map(ENEMIES.map((e) => [e.id, e]))
 const TOWER = new Map(TOWERS.map((t) => [t.id, t]))
 
 /** The board's box in world pixels (slab and some headroom for tall things included). */
 export const BOARD = Object.freeze({
-  left: -ROWS * (TW / 2),
-  right: COLS * (TW / 2),
-  top: -TW,
-  bottom: (COLS + ROWS) * (TH / 2) + SLAB + 8,
+  left: -TW * 0.15,
+  right: COLS * TW + TW * 0.15,
+  top: -TW * 0.75,
+  bottom: ROWS * TH + SLAB + 6,
 })
 
-export const toWorld = (x, y) => ({ wx: ((x - y) * TW) / 2, wy: ((x + y) * TH) / 2 })
+export const toWorld = (x, y) => ({ wx: x * TW, wy: y * TH })
 export function toScreen(cam, x, y) {
-  const { wx, wy } = toWorld(x, y)
-  return { sx: wx * cam.zoom + cam.ox, sy: wy * cam.zoom + cam.oy }
+  return { sx: x * TW * cam.zoom + cam.ox, sy: y * TH * cam.zoom + cam.oy }
 }
 /** A screen point (CSS pixels) back to the grid (fractional tiles). */
 export function toGrid(cam, sx, sy) {
-  const wx = (sx - cam.ox) / cam.zoom
-  const wy = (sy - cam.oy) / cam.zoom
-  const a = wx / (TW / 2)
-  const b = wy / (TH / 2)
-  return { x: (a + b) / 2, y: (b - a) / 2 }
+  return { x: (sx - cam.ox) / cam.zoom / TW, y: (sy - cam.oy) / cam.zoom / TH }
 }
+/** Radii on screen of a circle of `radius` tiles lying on the ground. */
+const flat = (radius, tile) => [radius * tile, radius * tile * (TH / TW)]
 
 /** The camera that shows the board in a `w` × `h` box: zoom `zoom`, centred. */
 export function fitCamera(w, h, zoom = null) {
   const fitW = w / (BOARD.right - BOARD.left)
   const fitH = h / (BOARD.bottom - BOARD.top)
-  const z = clampZoom(w, h, zoom ?? Math.min(fitH, Math.max(fitW, Math.min(1, fitH))))
+  const z = clampZoom(w, h, zoom ?? Math.min(fitW, fitH))
   return center({ zoom: z, ox: 0, oy: 0, w, h })
 }
 export function clampZoom(w, h, z) {
@@ -207,7 +205,16 @@ export function drawGround(map, cam, dpr) {
   const path = pathCells(map)
   const water = waterCells(map)
 
-  // The slab under the front edges.
+  // A low wall all around, like an arena's.
+  const nw = toScreen(local, 0, 0)
+  const far = toScreen(local, COLS, ROWS)
+  const rim = TW * 0.12 * z
+  ctx.fillStyle = shade(theme.grass, 0.38)
+  ctx.beginPath()
+  ctx.roundRect?.(nw.sx - rim, nw.sy - rim, far.sx - nw.sx + rim * 2, far.sy - nw.sy + rim + SLAB * z, rim * 1.5)
+  ctx.fill()
+
+  // The slab under the front edge.
   const slab = SLAB * z
   const corner = (x, y) => toScreen(local, x, y)
   const sw = corner(0, ROWS)
@@ -311,7 +318,7 @@ export function drawFrame(ctx, state, view) {
     const p = toScreen(cam, f.x, f.y)
     ctx.fillStyle = `rgba(255, 110, 40, ${0.25 + 0.1 * Math.sin(view.t * 20)})`
     ctx.beginPath()
-    ctx.ellipse(p.sx, p.sy, (f.r * tile) / Math.SQRT2, (f.r * tile) / 2 / Math.SQRT2, 0, 0, Math.PI * 2)
+    ctx.ellipse(p.sx, p.sy, ...flat(f.r, tile), 0, 0, Math.PI * 2)
     ctx.fill()
   }
 
@@ -321,17 +328,17 @@ export function drawFrame(ctx, state, view) {
 
   // Things standing on the board, back to front.
   const things = []
-  for (const d of view.decor) things.push({ depth: d.c + d.r + 1, kind: 'decor', d })
-  for (const t of state.towers) things.push({ depth: t.x + t.y + (TOWER.get(t.type).onPath ? -0.5 : 0), kind: 'tower', t })
-  for (const e of state.enemies) if (!e.flying) things.push({ depth: e.x + e.y, kind: 'enemy', e })
+  for (const d of view.decor) things.push({ depth: d.r + 0.6, kind: 'decor', d })
+  for (const t of state.towers) things.push({ depth: t.y + (TOWER.get(t.type).onPath ? -0.5 : 0), kind: 'tower', t })
+  for (const e of state.enemies) if (!e.flying) things.push({ depth: e.y, kind: 'enemy', e })
   for (const points of state.map.paths) {
     const end = points[points.length - 1]
-    things.push({ depth: end[0] + Math.min(end[1], ROWS - 1) + 1.2, kind: 'house', c: end[0], r: Math.min(end[1], ROWS - 1) })
+    things.push({ depth: Math.min(end[1], ROWS - 1) + 0.7, kind: 'house', c: end[0], r: Math.min(end[1], ROWS - 1) })
     const [c0, r0] = points[0]
     const [c1, r1] = points[1]
     const hx = Math.min(COLS - 0.5, Math.max(0.5, c0 + 0.5 + Math.sign(c1 - c0)))
     const hy = Math.min(ROWS - 0.5, Math.max(0.5, r0 + 0.5 + Math.sign(r1 - r0)))
-    things.push({ depth: hx + hy - 1, kind: 'hole', x: hx, y: hy })
+    things.push({ depth: hy - 0.6, kind: 'hole', x: hx, y: hy })
   }
   things.sort((a, b) => a.depth - b.depth)
   for (const it of things) {
@@ -342,7 +349,7 @@ export function drawFrame(ctx, state, view) {
       const p = toScreen(cam, it.x, it.y)
       ctx.fillStyle = '#1b2147aa'
       ctx.beginPath()
-      ctx.ellipse(p.sx, p.sy, tile * 0.26, tile * 0.12, 0, 0, Math.PI * 2)
+      ctx.ellipse(p.sx, p.sy, tile * 0.28, tile * 0.2, 0, 0, Math.PI * 2)
       ctx.fill()
     } else if (it.kind === 'house') {
       const p = toScreen(cam, it.c + 0.5, it.r + 0.5)
@@ -370,7 +377,7 @@ function ring(ctx, cam, x, y, radius, tile, fill, stroke) {
   ctx.strokeStyle = stroke
   ctx.lineWidth = Math.max(1.5, tile * 0.03)
   ctx.beginPath()
-  ctx.ellipse(p.sx, p.sy, (radius * tile) / Math.SQRT2, (radius * tile) / 2 / Math.SQRT2, 0, 0, Math.PI * 2)
+  ctx.ellipse(p.sx, p.sy, ...flat(radius, tile), 0, 0, Math.PI * 2)
   ctx.fill()
   ctx.stroke()
 }

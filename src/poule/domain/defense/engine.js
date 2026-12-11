@@ -585,7 +585,7 @@ export function step(state, dt) {
     const path = e.flying ? state.air[e.path] : state.paths[e.path]
     const p = pointAt(path, e.d)
     // On screen (isometric) an enemy faces right when it goes towards +x or −y.
-    if (Math.abs(p.x - e.x) > 1e-4 || Math.abs(p.y - e.y) > 1e-4) e.dir = p.x - e.x - (p.y - e.y) > 0 ? 1 : -1
+    if (Math.abs(p.x - e.x) > 1e-4) e.dir = p.x - e.x > 0 ? 1 : -1
     e.x = p.x
     e.y = p.y
     e.progress = e.d / path.total

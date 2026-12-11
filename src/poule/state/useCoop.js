@@ -356,6 +356,11 @@ export const useCoop = create((set, get) => {
       return gains
     },
 
+    wearDefenseSkin(towerId, index) {
+      const next = defense.wearSkin(get().coop, towerId, index)
+      if (next) apply(next, { sync: true })
+    },
+
     buyDefenseTech(id) {
       const next = defense.buyTech(get().coop, id)
       if (!next) return

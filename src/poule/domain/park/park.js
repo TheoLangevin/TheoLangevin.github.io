@@ -12,6 +12,7 @@ import {
   FREE_DIGS,
   GENE_MAX,
   GENE_MIN,
+  HATCH_DAILY,
   HYBRID_AMBER,
   HYBRID_DNA,
   HYBRID_LEVEL,
@@ -63,6 +64,7 @@ export const freshPark = () => ({
   plots: PLOTS.map(() => null),
   kiosks: KIOSK_SPOTS.map(() => null),
   digs: { day: '', n: 0 },
+  hatches: { day: '', n: 0 },
   ladder: 0,
   team: [],
   arena: { week: '', rating: ARENA_START, best: ARENA_START, day: '', fights: 0, wins: 0 },
@@ -170,24 +172,34 @@ export function dig(coop, now, rng = Math.random) {
 export const incubatorCount = (coop) => parkOf(coop).incubators.length
 export const owns = (coop, speciesId, level = 1) => parkOf(coop).creatures.some((c) => c.s === speciesId && c.lv >= level)
 
-/** What hatching a species takes: { dna: { id: n }, amber }, and whether it can be started now. */
-export function hatchNeeds(coop, speciesId) {
+/** Hatches started today. */
+export const hatchesToday = (coop, now) => {
+  const h = parkOf(coop).hatches ?? { day: '', n: 0 }
+  return h.day === dayOf(now) ? h.n : 0
+}
+/** What today's next hatch costs, as a multiple of the normal price (1 for the first HATCH_DAILY). */
+export const hatchFactor = (coop, now) => Math.max(1, hatchesToday(coop, now) - HATCH_DAILY + 2)
+
+/** What hatching a species takes now: { dna: { id: n }, amber, factor }, and whether the parents are ready. */
+export function hatchNeeds(coop, speciesId, now = Date.now()) {
   const s = speciesById(speciesId)
   if (!s) return null
+  const factor = hatchFactor(coop, now)
   if (s.rarity === 'hybrid') {
     const [a, b] = s.parents
     return {
-      dna: { [a]: HYBRID_DNA, [b]: HYBRID_DNA },
-      amber: HYBRID_AMBER,
+      dna: { [a]: HYBRID_DNA * factor, [b]: HYBRID_DNA * factor },
+      amber: HYBRID_AMBER * factor,
+      factor,
       parents: s.parents,
       parentsReady: owns(coop, a, HYBRID_LEVEL) && owns(coop, b, HYBRID_LEVEL),
     }
   }
-  return { dna: { [speciesId]: RARITIES[s.rarity].dna }, amber: 0, parents: null, parentsReady: true }
+  return { dna: { [speciesId]: RARITIES[s.rarity].dna * factor }, amber: 0, factor, parents: null, parentsReady: true }
 }
-export function canHatch(coop, speciesId) {
+export function canHatch(coop, speciesId, now = Date.now()) {
   const park = parkOf(coop)
-  const need = hatchNeeds(coop, speciesId)
+  const need = hatchNeeds(coop, speciesId, now)
   if (!need || !need.parentsReady || park.amber < need.amber) return false
   if (park.creatures.length + park.incubators.filter(Boolean).length >= MAX_CREATURES) return false
   if (!park.incubators.some((slot) => !slot)) return false
@@ -195,15 +207,17 @@ export function canHatch(coop, speciesId) {
 }
 
 export function startHatch(coop, speciesId, now) {
-  if (!canHatch(coop, speciesId)) return null
+  if (!canHatch(coop, speciesId, now)) return null
   const park = parkOf(coop)
-  const need = hatchNeeds(coop, speciesId)
+  const need = hatchNeeds(coop, speciesId, now)
   const dna = { ...park.dna }
   for (const [id, n] of Object.entries(need.dna)) dna[id] -= n
   const slot = park.incubators.findIndex((x) => !x)
   const minutes = RARITIES[speciesById(speciesId).rarity].minutes
   const incubators = park.incubators.map((x, i) => (i === slot ? { s: speciesId, until: now + minutes * 60_000 } : x))
-  return withPark(coop, { ...park, dna, amber: park.amber - need.amber, incubators })
+  const day = dayOf(now)
+  const hatches = { day, n: hatchesToday(coop, now) + 1 }
+  return withPark(coop, { ...park, dna, amber: park.amber - need.amber, incubators, hatches })
 }
 
 /** Amber to finish an incubation now. */
@@ -465,6 +479,7 @@ export function validPark(p) {
   if (!Array.isArray(p.kiosks) || p.kiosks.length !== KIOSK_SPOTS.length) return false
   if (!p.kiosks.every((k) => k === null || (isMap(k) && KIOSKS.some((x) => x.id === k.id) && Number.isInteger(k.lv) && k.lv >= 1 && k.lv <= KIOSK_MAX))) return false
   if (!isMap(p.digs) || typeof p.digs.day !== 'string' || p.digs.day.length > 10 || !int(p.digs.n, 100)) return false
+  if (p.hatches !== undefined && (!isMap(p.hatches) || typeof p.hatches.day !== 'string' || p.hatches.day.length > 10 || !int(p.hatches.n, 1000))) return false
   if (!int(p.ladder, TRAINERS)) return false
   if (!Array.isArray(p.team) || p.team.length > TEAM_SIZE || !p.team.every((id) => ids.has(id))) return false
   const a = p.arena

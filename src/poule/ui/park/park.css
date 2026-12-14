@@ -556,3 +556,17 @@
   place-content: center;
   font-size: 30px;
 }
+
+.park-hatches {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.park-hatches.is-dear {
+  background: #ffe1e1;
+  color: #a1261d;
+}

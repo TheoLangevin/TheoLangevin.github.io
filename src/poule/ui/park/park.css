@@ -570,3 +570,18 @@
   background: #ffe1e1;
   color: #a1261d;
 }
+
+.park-pick {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.park-where {
+  padding-left: 50px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.park-list > li.is-elsewhere {
+  opacity: 0.85;
+}

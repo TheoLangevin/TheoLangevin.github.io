@@ -1,9 +1,11 @@
 import * as defense from '../domain/defense/progress.js'
+import * as park from '../domain/park/park.js'
 import { create } from 'zustand'
 import { BOSS_SECONDS, GOLDEN_EVERY, SET_SITUATIONS, SPECIAL_HENS, TROPHIES, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST } from '../config/legend.js'
+import { ARENA_REWARD as PARK_ARENA_REWARD, ARENA_START as PARK_ARENA_START, LADDER_REWARD as PARK_LADDER_REWARD } from '../config/park.js'
 import { FOX } from '../config/farm.js'
 import { COUNCIL_EVENTS, COUNCIL_POLL } from '../config/council.js'
 import * as farm from '../domain/farm.js'
@@ -361,6 +363,73 @@ export const useCoop = create((set, get) => {
       if (!next) return
       fxBuy()
       apply(next, { sync: true })
+    },
+
+    /**
+     * The Poule Park: `parkDo(name, ...args)` runs park.<name>(coop, ...args, now)
+     * for the plain actions (those returning the next coop).
+     */
+    parkDo(name, ...args) {
+      const plain = ['startHatch', 'skipHatch', 'feed', 'buyIncubator', 'release', 'collect', 'buildPlot', 'upgradePlot', 'placeCreature', 'removeCreature', 'buildKiosk']
+      const { coop } = get()
+      if (!coop || !plain.includes(name)) return false
+      const next = park[name](coop, ...args, Date.now())
+      if (!next) return false
+      apply(next, { sync: true })
+      return true
+    },
+    parkTeam(ids) {
+      const { coop } = get()
+      if (!coop) return
+      apply(park.setTeam(coop, ids), { sync: true })
+    },
+    parkDig() {
+      const { coop } = get()
+      const out = coop && park.dig(coop, Date.now())
+      if (!out) return null
+      apply(out.coop, { sync: true })
+      return out.found
+    },
+    parkHatch(index) {
+      const { coop } = get()
+      const out = coop && park.collectHatch(coop, index, Date.now())
+      if (!out) return null
+      apply(out.coop, { sync: true })
+      return out.creature
+    },
+    /** After a fight: rewards, the ladder's progress or the arena's points. */
+    parkFought({ kind, won, trainer = null, delta = 0, week = '', day = '' }) {
+      const { coop } = get()
+      if (!coop) return null
+      let next = coop
+      let gain = null
+      const p = park.parkOf(coop)
+      if (kind === 'ladder' && won && trainer > p.ladder) {
+        const out = park.reward(next, { ...PARK_LADDER_REWARD, ladder: trainer })
+        next = out.coop
+        gain = { ...PARK_LADDER_REWARD, species: out.species }
+      }
+      if (kind === 'arena') {
+        const a = park.parkOf(next).arena
+        const fresh = a.week !== week
+        const rating = Math.max(0, (fresh ? PARK_ARENA_START : a.rating) + delta)
+        const arena = {
+          week,
+          rating,
+          best: Math.max(fresh ? PARK_ARENA_START : a.best, rating),
+          day,
+          fights: (a.day === day && !fresh ? a.fights : 0) + 1,
+          wins: a.wins + (won ? 1 : 0),
+        }
+        next = { ...next, park: { ...park.parkOf(next), arena } }
+        if (won) {
+          const out = park.reward(next, PARK_ARENA_REWARD)
+          next = out.coop
+          gain = { ...PARK_ARENA_REWARD, species: out.species }
+        }
+      }
+      apply(next, { sync: true })
+      return gain
     },
 
     buyMode: 1,

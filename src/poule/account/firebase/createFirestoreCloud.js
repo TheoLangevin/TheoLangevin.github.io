@@ -194,6 +194,12 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
       const above = await getCountFromServer(query(collection(db, 'coopSeasons', month, 'entries'), where('eggs', '>', mine.data().eggs)))
       return above.data().count + 1
     },
+    async publishPark(uid, line) {
+      await setDoc(doc(db, 'park', line.week, 'teams', uid), { pseudo: line.pseudo, rating: line.rating, team: line.team, updatedAt: serverTimestamp() })
+    },
+    async parkBoard(week, size = 50) {
+      return rows(await getDocs(query(collection(db, 'park', week, 'teams'), orderBy('rating', 'desc'), limit(size))))
+    },
     async defenseBoard(week, size = 20) {
       return rows(await getDocs(query(collection(db, 'defense', week, 'entries'), orderBy('wave', 'desc'), limit(size))))
     },

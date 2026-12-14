@@ -83,6 +83,7 @@ import { SECRETS, SECRET_IDS } from '../config/secrets.js'
 import { BLESSING_BOOST, COUNCIL_EVENTS } from '../config/council.js'
 import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
 import { freshDefense, validDefense } from './defense/progress.js'
+import { fameBonus, freshPark, validPark } from './park/park.js'
 import { foxTake, freshFarm, giveDeco, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { BOSS_RELIC_EVERY, BOSS_TROPHY_LEVEL, CONSTELLATIONS, STARS_PER, WORLDS } from '../config/worlds.js'
 import { PITY, drawCoopPrize } from './wheel.js'
@@ -199,6 +200,7 @@ const LATER_FIELDS = () => ({
   wshop: { day: '', n: {} },
   wsteps: [],
   defense: freshDefense(),
+  park: freshPark(),
 })
 
 /** A saved coop from an older version, with the fields added since. */
@@ -281,6 +283,7 @@ export function validCoop(value) {
   const ws = value.wshop
   if (!isMap(ws) || !(ws.day === '' || day(ws.day)) || !isMap(ws.n) || !Object.entries(ws.n).every(([k, n]) => k.length <= 40 && int(n, 10))) return false
   if (!validDefense(value.defense)) return false
+  if (!validPark(value.park)) return false
   if (!Array.isArray(value.wsteps) || value.wsteps.length > 60 || !value.wsteps.every((k) => typeof k === 'string' && k.length <= 20)) return false
   const jobs = Object.keys(value.farm?.jobs ?? {})
   if (jobs.length > henSlots(value) || !jobs.every((id) => value.hens[id])) return false
@@ -434,6 +437,7 @@ function globalMultiplierOf(coop) {
     (1 + PLATINUM_BONUS * (coop.platinum?.length ?? 0)) *
     (1 + 0.05 * talent(coop, 'prod')) *
     (1 + COSMIC.bonus * (coop.cosmic ?? 0)) *
+    (1 + fameBonus(coop)) *
     (1 + lasting(coop, 'prod')) *
     (1 + starBonus(coop, 'prod'))
   )
@@ -459,6 +463,7 @@ export function bonusSummary(coop, now = Date.now()) {
     ['💠 Platine', PLATINUM_BONUS * (coop.platinum?.length ?? 0)],
     ['🎓 Talent production', 0.05 * talent(coop, 'prod')],
     ['🌌 Cosmos', COSMIC.bonus * (coop.cosmic ?? 0)],
+    ['🦖 Poule Park', fameBonus(coop)],
   ]
     .filter(([, value]) => value > 0)
     .map(([label, value, detail]) => ({ label, value: pct(value), detail }))

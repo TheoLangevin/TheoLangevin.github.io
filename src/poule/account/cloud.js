@@ -66,6 +66,7 @@ export function createMemoryCloud() {
   const coopSeasons = new Map()
   const bossDays = new Map()
   const defenseWeeks = new Map()
+  const parkWeeks = new Map()
   const trades = new Map()
   const henGifts = new Map()
   const legends = new Map()
@@ -215,6 +216,13 @@ export function createMemoryCloud() {
       const mine = all.get(uid)
       if (!mine) return null
       return [...all.values()].filter((l) => l.eggs > mine.eggs).length + 1
+    },
+    async publishPark(uid, line) {
+      if (!parkWeeks.has(line.week)) parkWeeks.set(line.week, new Map())
+      parkWeeks.get(line.week).set(uid, { pseudo: line.pseudo, rating: line.rating, team: line.team })
+    },
+    async parkBoard(week, size = 50) {
+      return [...(parkWeeks.get(week) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.rating - a.rating).slice(0, size)
     },
     async defenseBoard(week, size = 20) {
       return [...(defenseWeeks.get(week) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.wave - a.wave).slice(0, size)

@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { modeById } from '../../config/modes.js'
 import { ADVENT } from '../../config/christmas.js'
 import { adventOn } from '../../domain/advent.js'
+import { PARK_UNLOCK } from '../../config/park.js'
 import { multiplierAt, payoutCents } from '../../domain/multiplier.js'
 import { usePoule } from '../../state/usePoule.js'
 import { multiplierLabel, tokens } from '../format.js'
@@ -65,6 +66,15 @@ export default function HomeScreen({ go }) {
   const defenseNew = (() => {
     try {
       return !localStorage.getItem('poule_defense_seen')
+    } catch {
+      return false
+    }
+  })()
+  // The test page shows it to everyone, to try it.
+  const parkOpen = (s.coopLink?.lifetime ?? 0) >= PARK_UNLOCK || (typeof location !== 'undefined' && location.pathname.startsWith('/poule-test'))
+  const parkNew = (() => {
+    try {
+      return parkOpen && !localStorage.getItem('poule_park_seen')
     } catch {
       return false
     }
@@ -182,6 +192,19 @@ export default function HomeScreen({ go }) {
         </span>
         <span className="farm-card__go">Jouer</span>
       </button>
+
+      {parkOpen && (
+        <button type="button" className={`farm-card card park-card${parkNew ? ' is-new' : ''}`} onClick={() => go('park')}>
+          <span className="farm-card__icon park-card__icon" aria-hidden="true">
+            🦖
+          </span>
+          <span className="farm-card__text">
+            <b>Poule Park{parkNew && <i className="def-card__new">Nouveau</i>}</b>
+            <small>Fouille, fais éclore et croise des poules préhistoriques, ouvre ton parc et combats dans l’arène</small>
+          </span>
+          <span className="farm-card__go">Y aller</span>
+        </button>
+      )}
     </main>
   )
 }

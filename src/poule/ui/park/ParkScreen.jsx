@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ARENA_FIGHTS,
+  BREED_LEVEL,
+  DECOR_SLOTS,
+  DECORS,
+  DEX_BONUS,
+  DEX_FIGHT,
+  DEX_STEPS,
+  LEAGUES,
+  MUTATIONS,
+  PICKS,
+  RESEARCH,
+  SKILL_LEVELS,
+  SPECIES,
   ARENA_REWARD,
   BASE_SPECIES,
   ENCLOSURE_ROOM,
@@ -35,8 +47,9 @@ const TABS = [
   { id: 'park', label: '🏞️ Parc' },
   { id: 'dig', label: '⛏️ Fouilles' },
   { id: 'nest', label: '🥚 Couveuse' },
-  { id: 'zoo', label: '🦖 Ménagerie' },
+  { id: 'zoo', label: '🦖 Poules' },
   { id: 'arena', label: '⚔️ Arène' },
+  { id: 'lab', label: '🔬 Labo' },
 ]
 const money = (n) => fmt(Math.floor(n))
 const time = (ms) => {
@@ -54,6 +67,7 @@ export default function ParkScreen() {
   const [now, setNow] = useState(Date.now())
   const [fight, setFight] = useState(null)
   const [peek, setPeek] = useState(false)
+  const tick = useCoop((s) => s.parkTick)
 
   useEffect(() => {
     let close = null
@@ -73,6 +87,13 @@ export default function ParkScreen() {
     }
     return () => clearInterval(id)
   }, [])
+  // Park events come while the park is open.
+  useEffect(() => {
+    if (!coop || (!P.isUnlocked(coop) && !peek)) return
+    tick()
+    const id = setInterval(tick, 30_000)
+    return () => clearInterval(id)
+  }, [tick, Boolean(coop), peek])
 
   if (!coop) return <main className="screen" aria-busy="true" />
   if (!P.isUnlocked(coop) && !peek) return <Teaser coop={coop} onPeek={TEST_PAGE ? () => setPeek(true) : null} />
@@ -97,6 +118,8 @@ export default function ParkScreen() {
             {t.label}
             {t.id === 'dig' && P.freeDigsLeft(coop, now) > 0 && <i className="coop-sections__dot" />}
             {t.id === 'nest' && ready && <i className="coop-sections__dot" />}
+            {t.id === 'park' && P.eventOf(coop, now) && <i className="coop-sections__dot" />}
+            {t.id === 'zoo' && park.creatures.some((c) => P.pickDue(c) >= 0) && <i className="coop-sections__dot" />}
           </button>
         ))}
       </div>
@@ -106,6 +129,7 @@ export default function ParkScreen() {
       {tab === 'nest' && <Nest coop={coop} now={now} />}
       {tab === 'zoo' && <Zoo coop={coop} />}
       {tab === 'arena' && <Arena coop={coop} now={now} onFight={setFight} />}
+      {tab === 'lab' && <Lab coop={coop} />}
       {fight && <Fight fight={fight} onClose={() => setFight(null)} />}
     </main>
   )
@@ -192,16 +216,23 @@ function Park({ coop, now }) {
   }
 
   const till = P.tillOf(coop, now)
-  const income = P.incomeOf(park)
+  const income = P.incomeOf(park, now)
   const shown = park.plots.some((p) => p?.ids.length)
+  const boost = park.boost && park.boost.until > now ? park.boost : null
   return (
     <>
+      <EventCard coop={coop} now={now} />
       <section className="card park-till">
         <div>
           <b>💰 Caisse : {money(till)}</b>
           <small className="muted">
             {income > 0 ? `${money(income * 3600)} / h · se remplit jusqu’à ${TILL_HOURS} h` : shown ? '' : 'Mets des poules dans un enclos pour attirer des visiteurs'}
           </small>
+          {boost && (
+            <small className={`park-boost${boost.mult < 1 ? ' is-down' : ''}`}>
+              {boost.mult < 1 ? '⛈️' : '📣'} Recettes ×{String(boost.mult).replace('.', ',')} encore {time(boost.until - now)}
+            </small>
+          )}
         </div>
         <button type="button" className="big big--cash" disabled={till < 1} onClick={() => doIt('collect')}>
           Récolter
@@ -218,6 +249,57 @@ function Park({ coop, now }) {
 }
 
 /** A panel over the bottom of the screen (above the tab bar), closed by its ✕ or a tap outside. */
+function EventCard({ coop, now }) {
+  const answer = useCoop((s) => s.parkAnswer)
+  const [result, setResult] = useState(null)
+  const event = P.eventOf(coop, now)
+  const park = P.parkOf(coop)
+  if (!event && !result) return null
+  if (!event)
+    return (
+      <section className="card park-event park-event--done">
+        <p>
+          {result.ok ? '✅ ' : '❌ '}
+          {[
+            result.money && `💰 +${money(result.money)}`,
+            result.amber && `🟠 +${result.amber}`,
+            result.dna && `🧬 +${result.dna.n} ${speciesById(result.dna.species).label}`,
+            result.creature && `🐣 ${speciesById(result.creature.s).label} rejoint le parc`,
+            result.boost && `Recettes ×${String(result.boost.mult).replace('.', ',')} pendant ${result.boost.hours} h`,
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'C’est fait.'}
+        </p>
+        <button type="button" className="park-x" onClick={() => setResult(null)} aria-label="Fermer">
+          ✕
+        </button>
+      </section>
+    )
+  return (
+    <section className="card park-event">
+      <h2>
+        {event.icon} {event.title}
+      </h2>
+      <p>{event.text}</p>
+      <div className="park-event__choices">
+        {event.choices.map((choice, i) => {
+          const cost = P.choiceCost(park, choice)
+          return (
+            <button key={choice.label} type="button" className="park-btn park-btn--soft" disabled={park.money < cost} onClick={() => setResult(answer(i))}>
+              <b>{choice.label}</b>
+              <small>
+                {choice.detail}
+                {cost > 0 && ` · 💰 ${money(cost)}`}
+              </small>
+            </button>
+          )
+        })}
+      </div>
+      <small className="muted">Reste {time(P.parkOf(coop).event.until - now)} pour répondre.</small>
+    </section>
+  )
+}
+
 function Sheet({ title, onClose, children }) {
   return (
     <>
@@ -269,6 +351,8 @@ function PlotSheet({ coop, index, onClose }) {
       <p className="muted">
         {inside.length}/{room} poules · niveau {plot.lv}
       </p>
+      {species && inside.length > 0 && <Mood park={park} index={index} species={species} />}
+      <Decors coop={coop} index={index} species={species} />
       <ul className="park-list">
         {inside.map((c) => (
           <li key={c.id}>
@@ -305,6 +389,84 @@ function PlotSheet({ coop, index, onClose }) {
         </button>
       )}
     </Sheet>
+  )
+}
+
+function Mood({ park, index, species }) {
+  const mood = P.happinessOf(park, index)
+  return (
+    <div className="park-mood">
+      <p>
+        <b>
+          {P.moodIcon(mood.value)} Bonheur {mood.value} %
+        </b>
+        <small className="muted"> · visiteurs ×{String(Math.round((0.5 + mood.value / 100) * 100) / 100).replace('.', ',')}</small>
+      </p>
+      <span className="park-bar park-bar--mood">
+        <span style={{ width: `${mood.value}%` }} />
+      </span>
+      <ul>
+        {mood.reasons.map((r) => (
+          <li key={r.text} className={r.good ? 'is-good' : 'is-bad'}>
+            {r.good ? '＋' : '－'} {r.text}
+          </li>
+        ))}
+      </ul>
+      <small className="muted">
+        {species.label} aime : {species.likes.map((id) => DECORS.find((d) => d.id === id)).map((d) => `${d.icon} ${d.label}`).join(', ')} · groupe de {species.group[0]} à {species.group[1]}
+        {species.diet === 'herb' ? ' · a peur des carnivores à côté' : ' · carnivore'}
+      </small>
+    </div>
+  )
+}
+
+function Decors({ coop, index, species }) {
+  const doIt = useCoop((s) => s.parkDo)
+  const park = P.parkOf(coop)
+  const plot = park.plots[index]
+  const [bye, setBye] = useState(null)
+  const decors = plot.d ?? []
+  return (
+    <div className="park-decors">
+      <h3>
+        Décors ({decors.length}/{DECOR_SLOTS})
+      </h3>
+      {decors.length > 0 && (
+        <p className="park-decors__mine">
+          {decors.map((id, k) => {
+            const d = DECORS.find((x) => x.id === id)
+            return (
+              <button
+                key={k}
+                type="button"
+                className={`park-chip${bye === k ? ' is-bye' : ''}`}
+                onClick={() => {
+                  if (bye === k) {
+                    doIt('removeDecor', index, k)
+                    setBye(null)
+                  } else setBye(k)
+                }}
+              >
+                {d.icon} {bye === k ? 'Enlever ?' : d.label}
+              </button>
+            )
+          })}
+        </p>
+      )}
+      {decors.length < DECOR_SLOTS && (
+        <div className="park-decors__shop">
+          {DECORS.map((d) => {
+            const liked = species?.likes.includes(d.id)
+            return (
+              <button key={d.id} type="button" className={`park-chip${liked ? ' is-liked' : ''}`} disabled={park.money < d.price} onClick={() => doIt('buyDecor', index, d.id)}>
+                {d.icon} {d.label} {liked && '❤️'}
+                <small>💰 {money(d.price)}</small>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -357,13 +519,15 @@ function CreatureTag({ c, extra = null }) {
       <span className="park-tag__icon" style={{ '--rar': RARITIES[s.rarity].color }}>
         {s.icon}
         {c.sh && <i className="park-shiny">✨</i>}
+        {c.m && <i className="park-mutation">{MUTATIONS.find((m) => m.id === c.m)?.icon}</i>}
       </span>
       <span>
         <b>
           {s.label} · niv. {c.lv}
         </b>
         <small>
-          <span style={{ color: RARITIES[s.rarity].color }}>{RARITIES[s.rarity].label}</span> · gènes {P.geneScore(c)} %{extra && ` · ${extra}`}
+          <span style={{ color: RARITIES[s.rarity].color }}>{RARITIES[s.rarity].label}</span>
+          {c.m && ` · ${MUTATIONS.find((m) => m.id === c.m)?.label}`} · gènes {P.geneScore(c)} %{extra && ` · ${extra}`}
         </small>
       </span>
     </span>
@@ -536,6 +700,8 @@ function Nest({ coop, now }) {
         </ul>
       </section>
 
+      <Breeding coop={coop} now={now} free={free} />
+
       <section className="card">
         <h2>🧪 Hybrides</h2>
         <p className="muted">
@@ -570,15 +736,90 @@ function Nest({ coop, now }) {
   )
 }
 
+function Breeding({ coop, now, free }) {
+  const doIt = useCoop((s) => s.parkDo)
+  const park = P.parkOf(coop)
+  const ready = park.creatures.filter((c) => c.lv >= BREED_LEVEL)
+  const species = [...new Set(ready.map((c) => c.s))].filter((id) => ready.filter((c) => c.s === id).length >= 2)
+  const [pick, setPick] = useState({})
+  return (
+    <section className="card">
+      <h2>💞 Élevage</h2>
+      <p className="muted">
+        Deux poules de la même espèce, niveau {BREED_LEVEL} ou plus : le petit prend les meilleurs gènes de ses parents (à ±4 %), et parfois une couleur rare. Ça compte comme une éclosion du jour.
+      </p>
+      {species.length === 0 && <p className="muted">Il te faut deux poules de la même espèce au niveau {BREED_LEVEL}.</p>}
+      {species.map((id) => {
+        const s = speciesById(id)
+        const pool = ready.filter((c) => c.s === id).sort((a, b) => P.geneScore(b) - P.geneScore(a))
+        const a = pool.find((c) => c.id === pick[id]?.[0]) ?? pool[0]
+        const b = pool.find((c) => c.id === pick[id]?.[1] && c.id !== a.id) ?? pool.find((c) => c.id !== a.id)
+        const need = P.breedNeeds(coop, id, now)
+        const ok = free && park.money >= need.money && (park.dna[id] ?? 0) >= need.dna && park.amber >= need.amber
+        const best = a.g.map((x, i) => Math.max(x, b.g[i]))
+        const label = (c) => `${c.sh ? '✨ ' : ''}niv. ${c.lv} · gènes ${P.geneScore(c)} %${c.m ? ` · ${MUTATIONS.find((m) => m.id === c.m)?.label}` : ''}`
+        return (
+          <div key={id} className="park-breed">
+            <b>
+              {s.icon} {s.label}
+            </b>
+            <div className="park-breed__pair">
+              {[a, b].map((c, k) => (
+                <select
+                  key={k}
+                  value={c.id}
+                  onChange={(e) => setPick({ ...pick, [id]: k === 0 ? [Number(e.target.value), b.id] : [a.id, Number(e.target.value)] })}
+                  aria-label={k === 0 ? 'Premier parent' : 'Second parent'}
+                >
+                  {pool.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {label(x)}
+                    </option>
+                  ))}
+                </select>
+              ))}
+            </div>
+            <small className="muted">
+              Gènes attendus ≈ {Math.round(((best.reduce((x, y) => x + y, 0) / 3 - 0.85) / 0.35) * 100)} % · 💰 {money(need.money)}
+              {need.dna > 0 && ` · 🧬 ${need.dna}`}
+              {need.amber > 0 && ` · 🟠 ${need.amber}`}
+            </small>
+            <button type="button" className="park-btn" disabled={!ok || a.id === b.id} onClick={() => doIt('breed', a.id, b.id)}>
+              Croiser
+            </button>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
 /* ---------- Menagerie ---------- */
 
 function Zoo({ coop }) {
+  const [view, setView] = useState('mine')
+  return (
+    <>
+      <div className="segmented park-sub" role="tablist">
+        <button type="button" role="tab" aria-selected={view === 'mine'} onClick={() => setView('mine')}>
+          🦖 Mes poules
+        </button>
+        <button type="button" role="tab" aria-selected={view === 'dex'} onClick={() => setView('dex')}>
+          📖 Encyclopédie
+        </button>
+      </div>
+      {view === 'mine' ? <Mine coop={coop} /> : <Dex coop={coop} />}
+    </>
+  )
+}
+
+function Mine({ coop }) {
   const doIt = useCoop((s) => s.parkDo)
   const setTeam = useCoop((s) => s.parkTeam)
   const park = P.parkOf(coop)
   const [open, setOpen] = useState(null)
   const [bye, setBye] = useState(null)
-  const list = [...park.creatures].sort((a, b) => P.powerOf(b) - P.powerOf(a))
+  const list = [...park.creatures].sort((a, b) => (P.pickDue(b) >= 0) - (P.pickDue(a) >= 0) || P.powerOf(b, coop) - P.powerOf(a, coop))
   if (!list.length) {
     return (
       <section className="card">
@@ -595,16 +836,18 @@ function Zoo({ coop }) {
       <ul className="park-list park-zoo">
         {list.map((c) => {
           const s = speciesById(c.s)
-          const st = P.statsOf(c)
+          const st = P.statsIn(coop, c)
           const cost = P.levelCost(c)
+          const due = P.pickDue(c)
           const inTeam = park.team.includes(c.id)
           const where = P.plotOfCreature(park, c.id)
           const isOpen = open === c.id
           return (
             <li key={c.id} className={isOpen ? 'is-open' : ''}>
               <button type="button" className="park-zoo__head" onClick={() => setOpen(isOpen ? null : c.id)} aria-expanded={isOpen}>
-                <CreatureTag c={c} extra={`⚡ ${P.powerOf(c)}`} />
+                <CreatureTag c={c} extra={`⚡ ${P.powerOf(c, coop)}`} />
                 <span className="park-zoo__marks">
+                  {due >= 0 && <i className="park-new">Compétence !</i>}
                   {inTeam && '⚔️'}
                   {where >= 0 && '🏞️'}
                 </span>
@@ -620,6 +863,32 @@ function Zoo({ coop }) {
                   <p className="muted">
                     <b>{SKILLS[s.skill].label}</b> : {SKILLS[s.skill].detail}
                   </p>
+                  {(c.k ?? []).length > 0 && (
+                    <p className="park-picks">
+                      {c.k.map((id, t) => {
+                        const pick = PICKS[t].find((x) => x.id === id)
+                        return (
+                          <span key={id} className="park-chip is-on">
+                            {pick.icon} {pick.label}
+                          </span>
+                        )
+                      })}
+                    </p>
+                  )}
+                  {due >= 0 && (
+                    <div className="park-pickchoice">
+                      <b>Niveau {SKILL_LEVELS[due]} : choisis une compétence (pour toujours)</b>
+                      <div>
+                        {PICKS[due].map((pick) => (
+                          <button key={pick.id} type="button" className="park-btn park-btn--soft" onClick={() => doIt('choosePick', c.id, pick.id)}>
+                            {pick.icon} {pick.label}
+                            <small>{pick.detail}</small>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {due < 0 && (c.k ?? []).length < SKILL_LEVELS.length && <p className="muted">Prochaine compétence au niveau {SKILL_LEVELS[(c.k ?? []).length]}.</p>}
                   <p className="muted">{s.blurb}</p>
                   <div className="park-zoo__actions">
                     <button type="button" className="park-btn" disabled={!cost || park.money < cost} onClick={() => doIt('feed', c.id)}>
@@ -658,6 +927,74 @@ function Zoo({ coop }) {
   )
 }
 
+function Dex({ coop }) {
+  const park = P.parkOf(coop)
+  const done = P.dexDone(park)
+  return (
+    <section className="card">
+      <h2>📖 Encyclopédie</h2>
+      <p className="muted">
+        {done}/{SPECIES.length * DEX_STEPS.length} étapes · chaque étape : +{Math.round(DEX_BONUS * 100)} % de recettes et +{DEX_FIGHT * 100} % de force en combat. En tout : +{Math.round(done * DEX_BONUS * 100)} % et +
+        {Math.round(done * DEX_FIGHT * 1000) / 10} %.
+      </p>
+      <ul className="park-dex">
+        {SPECIES.map((s) => {
+          const e = P.dexEntry(park, s.id)
+          const known = e.hatched > 0
+          return (
+            <li key={s.id} className={known ? '' : 'is-unknown'} style={{ '--rar': RARITIES[s.rarity].color }}>
+              <span className="park-dex__icon">{known ? s.icon : '❔'}</span>
+              <b>{known ? s.label : '???'}</b>
+              <small>{known ? `${e.owned} au parc · niv. max ${e.best}` : RARITIES[s.rarity].label}</small>
+              <span className="park-dex__steps">
+                {DEX_STEPS.map((step) => (
+                  <span key={step.id} title={step.label} className={step.test(e) ? 'is-done' : ''}>
+                    {step.test(e) ? '★' : '☆'}
+                  </span>
+                ))}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="muted">★ : {DEX_STEPS.map((s) => s.label.toLowerCase()).join(' · ')}</p>
+    </section>
+  )
+}
+
+function Lab({ coop }) {
+  const doIt = useCoop((s) => s.parkDo)
+  const park = P.parkOf(coop)
+  return (
+    <section className="card">
+      <h2>🔬 Labo du parc</h2>
+      <p className="muted">Des recherches pour toujours, payées avec l’argent du parc.</p>
+      <ul className="park-list">
+        {RESEARCH.map((r) => {
+          const level = P.labLevel(park, r.id)
+          const cost = P.researchCost(park, r.id)
+          return (
+            <li key={r.id}>
+              <span className="park-tag">
+                <span className="park-tag__icon">{r.icon}</span>
+                <span>
+                  <b>
+                    {r.label} · {level}/{r.max}
+                  </b>
+                  <small>{r.detail}</small>
+                </span>
+              </span>
+              <button type="button" className="park-btn" disabled={cost == null || park.money < cost} onClick={() => doIt('buyResearch', r.id)}>
+                {cost == null ? 'Max' : `💰 ${money(cost)}`}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 /* ---------- Arena ---------- */
 
 function Arena({ coop, now, onFight }) {
@@ -670,6 +1007,8 @@ function Arena({ coop, now, onFight }) {
   const day = dayOf(now)
   const a = park.arena
   const rating = a.week === week ? a.rating : 1000
+  const league = P.leagueOf(rating)
+  const claimed = a.week === week ? (a.leagues ?? []) : []
   const fightsLeft = ARENA_FIGHTS - (a.week === week && a.day === day ? a.fights : 0)
 
   const load = useCallback(() => {
@@ -726,7 +1065,7 @@ function Arena({ coop, now, onFight }) {
               </span>
             ))}
           </span>
-          <button type="button" className="park-btn" disabled={!team.length} onClick={() => onFight({ kind: 'ladder', trainer: next, name: trainer.name, foe: trainer.team, mine: team, seed: Date.now() % 1e9 })}>
+          <button type="button" className="park-btn" disabled={!team.length} onClick={() => onFight({ kind: 'ladder', trainer: next, name: trainer.name, foe: trainer.team, mine: team.map((c) => ({ ...c, ...P.statsIn(coop, c) })), seed: Date.now() % 1e9 })}>
             Défier
           </button>
         </div>
@@ -735,6 +1074,9 @@ function Arena({ coop, now, onFight }) {
       <section className="card">
         <h2>🌍 L’arène de la semaine</h2>
         <p className="park-hero__chips park-hero__chips--dark">
+          <span>
+            {league.icon} {league.label}
+          </span>
           <span>🏅 {rating} points</span>
           <span>
             🎯 {Math.max(0, fightsLeft)}/{ARENA_FIGHTS} combats aujourd’hui
@@ -743,6 +1085,16 @@ function Arena({ coop, now, onFight }) {
         <p className="muted">
           Contre les équipes des autres joueurs. Victoire : 💰 {ARENA_REWARD.money}, 🟠 {ARENA_REWARD.amber}, 🧬 {ARENA_REWARD.dna} et des points.
         </p>
+        <ol className="park-leagues">
+          {LEAGUES.map((l) => (
+            <li key={l.id} className={`${l.id === league.id ? 'is-here' : ''}${claimed.includes(l.id) ? ' is-claimed' : ''}`}>
+              <span>{l.icon}</span>
+              <small>{l.from}</small>
+              {l.from > 0 && <small>{claimed.includes(l.id) ? '✅' : `🟠${l.reward.amber}`}</small>}
+            </li>
+          ))}
+        </ol>
+        <p className="muted">Chaque semaine, atteindre une ligue rapporte sa récompense (ambre et argent). Les points repartent de 1000 le lundi.</p>
         {rows == null && <p className="muted">Chargement…</p>}
         {rows != null && rivals.length === 0 && <p className="muted">Personne d’autre dans l’arène cette semaine pour l’instant. Ton équipe y apparaît dès ta prochaine synchro.</p>}
         {rivals.map((r) => (
@@ -763,7 +1115,7 @@ function Arena({ coop, now, onFight }) {
               type="button"
               className="park-btn"
               disabled={!team.length || fightsLeft <= 0}
-              onClick={() => onFight({ kind: 'arena', name: r.pseudo, rating: r.rating, myRating: rating, foe: P.rivalTeam(r), mine: team, seed: Date.now() % 1e9, week, day })}
+              onClick={() => onFight({ kind: 'arena', name: r.pseudo, rating: r.rating, myRating: rating, foe: P.rivalTeam(r), mine: team.map((c) => ({ ...c, ...P.statsIn(coop, c) })), seed: Date.now() % 1e9, week, day })}
             >
               Combattre
             </button>
@@ -873,12 +1225,17 @@ function Fight({ fight, onClose }) {
                 {gain.delta} points
               </p>
             )}
-            {gain?.reward && (
+            {gain?.reward?.money != null && (
               <p>
                 💰 +{gain.reward.money} · 🟠 +{gain.reward.amber} · 🧬 +{gain.reward.dna} {speciesById(gain.reward.species)?.label}
               </p>
             )}
-            {fight.kind === 'ladder' && gain?.won && !gain.reward && <p className="muted">Déjà battu : pas de nouvelle récompense.</p>}
+            {gain?.reward?.league && (
+              <p className="park-promo">
+                {gain.reward.league.icon} Ligue {gain.reward.league.label} ! 🟠 +{gain.reward.league.reward.amber} · 💰 +{gain.reward.league.reward.money}
+              </p>
+            )}
+            {fight.kind === 'ladder' && gain?.won && !gain.reward?.money && <p className="muted">Déjà battu : pas de nouvelle récompense.</p>}
             {!gain?.won && <p className="muted">Monte le niveau de tes poules, ou essaie une autre équipe.</p>}
             <button type="button" className="big" onClick={onClose}>
               Continuer

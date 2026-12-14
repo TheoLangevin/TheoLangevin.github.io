@@ -21,9 +21,27 @@ export function seeded(seed) {
 
 /** A fighter from a creature ({ s, lv, g, sh }) or from a published line ({ s, lv, hp, atk, spd, sh }). */
 export function fighterOf(c, side, slot) {
-  const st = c.hp != null ? { hp: c.hp, atk: c.atk, spd: c.spd } : statsOf(c)
+  const st = c.hp != null ? { crit: 0.1, thorns: 0, leech: 0, ...c } : statsOf(c)
   const s = speciesById(c.s)
-  return { side, slot, s: c.s, icon: s.icon, label: s.label, skill: s.skill, lv: c.lv, sh: Boolean(c.sh), max: st.hp, hp: st.hp, atk: st.atk, spd: st.spd, charged: false, gauge: 0 }
+  return {
+    side,
+    slot,
+    s: c.s,
+    icon: s.icon,
+    label: s.label,
+    skill: s.skill,
+    lv: c.lv,
+    sh: Boolean(c.sh),
+    max: st.hp,
+    hp: st.hp,
+    atk: st.atk,
+    spd: st.spd,
+    crit: st.crit ?? 0.1,
+    thorns: st.thorns ?? 0,
+    leech: st.leech ?? 0,
+    charged: false,
+    gauge: 0,
+  }
 }
 
 const reduce = { tough: 0.85, shell: 0.75 }
@@ -61,12 +79,25 @@ export function simulate(teamA, teamB, seed = 1) {
       atk *= 2
       from.charged = true
     }
-    const crit = rng() < 0.1
+    const crit = rng() < from.crit
     let dmg = atk * (0.85 + rng() * 0.3) * (crit ? 1.5 : 1) * mult * (reduce[to.skill] ?? 1)
     if (from.skill === 'bite' && kind === 'hit') dmg += to.max * 0.03
     dmg = Math.max(1, Math.round(dmg))
     to.hp = Math.max(0, to.hp - dmg)
     log.push({ kind, from: id(from), to: id(to), dmg, crit, left: to.hp })
+    if (from.leech && from.hp > 0) {
+      const heal = Math.round(dmg * from.leech)
+      if (heal > 0 && from.hp < from.max) {
+        from.hp = Math.min(from.max, from.hp + heal)
+        log.push({ kind: 'heal', from: id(from), to: id(from), dmg: heal, left: from.hp })
+      }
+    }
+    if (to.thorns && from.hp > 0 && to.hp > 0) {
+      const back = Math.max(1, Math.round(dmg * to.thorns))
+      from.hp = Math.max(0, from.hp - back)
+      log.push({ kind: 'spikes', from: id(to), to: id(from), dmg: back, left: from.hp })
+      if (from.hp === 0) log.push({ kind: 'ko', to: id(from) })
+    }
     if (to.skill === 'spikes' && from.hp > 0) {
       const back = Math.max(1, Math.round(dmg * 0.2))
       from.hp = Math.max(0, from.hp - back)
@@ -129,7 +160,11 @@ export function trainerOf(n) {
   const team = Array.from({ length: size }, (_, i) => {
     const s = pool[Math.floor(rng() * pool.length) % pool.length]
     const g = 0.9 + (n / TRAINERS) * 0.12
-    return { s: s.id, lv: Math.max(1, lv - (i === 0 ? 0 : 1)), g: [g, g, g], sh: n === TRAINERS && i === 0 }
+    const c = { s: s.id, lv: Math.max(1, lv - (i === 0 ? 0 : 1)), g: [g, g, g], sh: n === TRAINERS && i === 0 }
+    // Later trainers train too (players have happy hens, a lab and an encyclopedia).
+    const st = statsOf(c)
+    const k = 1 + 0.3 * (n / TRAINERS) ** 1.5
+    return { ...c, ...st, hp: Math.round(st.hp * k), atk: Math.round(st.atk * k * 10) / 10 }
   })
   return { n, name: TRAINER_NAMES[(n - 1) % TRAINER_NAMES.length], title: n === TRAINERS ? 'Championne du Parc' : `Dresseur n° ${n}`, team }
 }

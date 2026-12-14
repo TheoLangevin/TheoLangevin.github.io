@@ -90,19 +90,22 @@ describe('Poule Park', () => {
     coop = P.placeCreature(coop, 0, 2, NOW)
     // One species per enclosure.
     expect(P.placeCreature(coop, 0, 4, NOW)).toBe(null)
-    expect(P.incomeOf(P.parkOf(coop))).toBe(20 * 2 * 0.03)
-    expect(Math.abs(P.tillOf(coop, NOW + 10_000) - (12)) < 1e-3).toBe(true)
+    // Two rexes: a rex wants to be alone (mood 40 − 15 = 25 → ×0.75).
+    expect(P.happinessOf(P.parkOf(coop), 0).value).toBe(25)
+    // The encyclopedia: rex and dodo seen, +2 % each.
+    expect(Math.abs(P.incomeOf(P.parkOf(coop), NOW) - 20 * 2 * 0.75 * 0.03 * 1.04) < 1e-9).toBe(true)
+    expect(Math.abs(P.tillOf(coop, NOW + 10_000) - (9.36)) < 1e-3).toBe(true)
     // The till stops filling after 12 h.
-    expect(Math.abs(P.tillOf(coop, NOW + 48 * 3600_000) - (1.2 * 12 * 3600)) < 1e-3).toBe(true)
+    expect(Math.abs(P.tillOf(coop, NOW + 48 * 3600_000) - (0.936 * 12 * 3600)) < 1e-3).toBe(true)
     coop = P.collect(coop, NOW + 10_000)
-    expect(P.parkOf(coop).money).toBe(12)
-    expect(P.fameBonus(coop)).toBeGreaterThan(0.15)
+    expect(P.parkOf(coop).money).toBe(9)
+    expect(P.fameBonus(coop)).toBeGreaterThan(0.14)
     expect(c.globalMultiplier(coop)).toBeGreaterThan(c.globalMultiplier({ ...coop, park: { ...coop.park, earned: 0 } }))
     // A kiosk: +8 % per level for the fountain.
     coop = { ...coop, park: { ...coop.park, money: 500 } }
     coop = P.buildKiosk(coop, 0, 'fountain', NOW + 10_000)
     expect(P.parkOf(coop).money).toBe(200)
-    expect(Math.abs(P.incomeOf(P.parkOf(coop)) - (1.2 * 1.08)) < 1e-3).toBe(true)
+    expect(Math.abs(P.incomeOf(P.parkOf(coop), NOW) - (0.9 * 1.12)) < 1e-3).toBe(true)
     // Feeding raises a level.
     coop = { ...coop, park: { ...coop.park, money: 1000 } }
     coop = P.feed(coop, 1, NOW + 10_000)
@@ -143,4 +146,99 @@ describe('Poule Park', () => {
     expect(P.hatchFactor(coop, NOW + 86_400_000)).toBe(1)
     expect(c.validCoop(coop)).toBe(true)
   })
+
+  it('bonheur : décors aimés, taille du groupe, carnivore à côté', () => {
+    let coop = opened()
+    const park = P.parkOf(coop)
+    const c = (id, s) => ({ id, s, lv: 1, g: [1, 1, 1], sh: false })
+    coop = { ...coop, park: { ...park, money: 1e6, creatures: [c(1, 'dodo'), c(2, 'dodo'), c(3, 'rex')], nextId: 4 } }
+    coop = P.buildPlot(coop, 0, NOW)
+    coop = P.buildPlot(coop, 2, NOW)
+    coop = P.placeCreature(coop, 0, 1, NOW)
+    // Alone, the dodo is lonely: 40 − 20.
+    expect(P.happinessOf(P.parkOf(coop), 0).value).toBe(20)
+    coop = P.placeCreature(coop, 0, 2, NOW)
+    expect(P.happinessOf(P.parkOf(coop), 0).value).toBe(60)
+    coop = P.buyDecor(coop, 0, 'nest', NOW)
+    coop = P.buyDecor(coop, 0, 'flowers', NOW)
+    expect(P.happinessOf(P.parkOf(coop), 0).value).toBe(100)
+    // A rex next door frightens them.
+    coop = P.placeCreature(coop, 2, 3, NOW)
+    expect(P.happinessOf(P.parkOf(coop), 0).value).toBe(75)
+    expect(P.happinessOf(P.parkOf(coop), 0).reasons.some((r) => !r.good)).toBe(true)
+    // A happy hen fights better.
+    expect(P.statsIn(coop, P.creatureOf(coop, 1)).hp).toBeGreaterThan(P.statsOf(P.creatureOf(coop, 1)).hp)
+    expect(c3valid(coop)).toBe(true)
+  })
+
+  it('labo, compétences, élevage, encyclopédie et ligues', () => {
+    let coop = opened()
+    const park = P.parkOf(coop)
+    coop = {
+      ...coop,
+      park: {
+        ...park,
+        money: 1e7,
+        amber: 50,
+        dna: { velo: 200 },
+        creatures: [
+          { id: 1, s: 'velo', lv: 10, g: [1.2, 0.9, 1], sh: false },
+          { id: 2, s: 'velo', lv: 9, g: [0.9, 1.15, 1.1], sh: false, m: 'albino' },
+        ],
+        nextId: 3,
+      },
+    }
+    // Lab.
+    expect(P.researchCost(P.parkOf(coop), 'digs')).toBe(2500)
+    coop = P.buyResearch(coop, 'digs', NOW)
+    expect(P.freeDigsLeft(coop, NOW)).toBe(6)
+    // Skills: level 10 picks once.
+    expect(P.pickDue(P.creatureOf(coop, 1))).toBe(0)
+    expect(P.choosePick(coop, 2, 'vigor')).toBe(null)
+    const hp = P.statsOf(P.creatureOf(coop, 1)).hp
+    coop = P.choosePick(coop, 1, 'vigor')
+    expect(P.statsOf(P.creatureOf(coop, 1)).hp).toBe(Math.round(hp * 1.15))
+    expect(P.pickDue(P.creatureOf(coop, 1))).toBe(-1)
+    // Breeding: genes from the best of both.
+    coop = P.breed(coop, 1, 2, NOW, seq(0.5, 0.5, 0.5, 0.9, 0.9))
+    const slot = P.parkOf(coop).incubators[0]
+    expect(slot.s).toBe('velo')
+    expect(slot.g).toEqual([1.2, 1.15, 1.1])
+    const born = P.collectHatch(coop, 0, slot.until, seq(0.5)).creature
+    expect(born.g).toEqual([1.2, 1.15, 1.1])
+    expect(c3valid(coop)).toBe(true)
+    // Encyclopedia.
+    expect(P.dexEntry(P.parkOf(coop), 'velo').owned).toBe(2)
+    expect(P.dexDone(P.parkOf(coop))).toBe(1)
+    // Leagues: a reward the first time each week.
+    coop = { ...coop, park: { ...coop.park, arena: { ...coop.park.arena, week: '2026-12-14', rating: 1090 } } }
+    const up = P.arenaResult(coop, { won: true, delta: 20, week: '2026-12-14', day: '2026-12-14' })
+    expect(up.promoted.id).toBe('silver')
+    expect(P.parkOf(up.coop).amber).toBe(P.parkOf(coop).amber + 2)
+    const again = P.arenaResult(up.coop, { won: true, delta: 5, week: '2026-12-14', day: '2026-12-14' })
+    expect(again.promoted).toBe(null)
+  })
+
+  it('événements : arrivent, se répondent, se ratent', () => {
+    let coop = opened()
+    const park = P.parkOf(coop)
+    coop = { ...coop, park: { ...park, money: 1e6, creatures: [{ id: 1, s: 'dodo', lv: 1, g: [1, 1, 1], sh: false }], nextId: 2 } }
+    coop = P.buildPlot(coop, 0, NOW)
+    coop = P.placeCreature(coop, 0, 1, NOW)
+    coop = P.tickEvents(coop, NOW, seq(0))
+    expect(P.eventOf(coop, NOW)).toBe(null)
+    const later = P.parkOf(coop).nextEvent + 1
+    coop = P.tickEvents(coop, later, seq(0.5))
+    const event = P.eventOf(coop, later)
+    expect(event).toBeTruthy()
+    const vip = { ...coop, park: { ...coop.park, event: { id: 'press', until: later + 1000 } } }
+    const out = P.answerEvent(vip, 0, later, seq(0.1))
+    expect(out.outcome.boost.mult).toBe(2)
+    expect(Math.abs(P.incomeOf(P.parkOf(out.coop), later) - 2 * P.baseIncome(P.parkOf(out.coop))) < 1e-9).toBe(true)
+    expect(P.eventOf(out.coop, later)).toBe(null)
+    // An unanswered event goes away.
+    expect(P.eventOf(coop, later + 7 * 3600_000)).toBe(null)
+  })
 })
+
+const c3valid = (coop) => c.validCoop(coop)

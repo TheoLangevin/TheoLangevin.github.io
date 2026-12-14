@@ -4,6 +4,7 @@ import {
   ARENA_REWARD,
   BASE_SPECIES,
   ENCLOSURE_ROOM,
+  HATCH_DAILY,
   HYBRID_AMBER,
   HYBRID_DNA,
   HYBRID_LEVEL,
@@ -432,10 +433,17 @@ function Nest({ coop, now }) {
   const park = P.parkOf(coop)
   const [born, setBorn] = useState(null)
   const free = park.incubators.some((x) => !x)
+  const today = P.hatchesToday(coop, now)
+  const factor = P.hatchFactor(coop, now)
   return (
     <>
       <section className="card park-nest">
         <h2>🥚 Couveuse</h2>
+        <p className={`park-hatches${factor > 1 ? ' is-dear' : ''}`}>
+          {factor === 1
+            ? `Éclosions du jour : ${today}/${HATCH_DAILY} au prix normal`
+            : `Plus de ${HATCH_DAILY} éclosions aujourd’hui : la prochaine coûte ×${factor} (prix normal demain)`}
+        </p>
         <div className="park-incubators">
           {park.incubators.map((slot, i) => {
             if (!slot) return <div key={i} className="park-incubator is-empty">Libre</div>
@@ -491,7 +499,7 @@ function Nest({ coop, now }) {
         <h2>Espèces</h2>
         <ul className="park-list">
           {BASE_SPECIES.map((s) => {
-            const need = RARITIES[s.rarity].dna
+            const need = RARITIES[s.rarity].dna * factor
             const have = park.dna[s.id] ?? 0
             return (
               <li key={s.id}>
@@ -506,7 +514,7 @@ function Nest({ coop, now }) {
                     </small>
                   </span>
                 </span>
-                <button type="button" className="park-btn" disabled={!free || !P.canHatch(coop, s.id)} onClick={() => doIt('startHatch', s.id)}>
+                <button type="button" className="park-btn" disabled={!free || !P.canHatch(coop, s.id, now)} onClick={() => doIt('startHatch', s.id)}>
                   Couver
                 </button>
               </li>
@@ -518,7 +526,7 @@ function Nest({ coop, now }) {
       <section className="card">
         <h2>🧪 Hybrides</h2>
         <p className="muted">
-          Croise deux espèces : les deux parents au niveau {HYBRID_LEVEL}, {HYBRID_DNA} ADN de chacun et {HYBRID_AMBER} 🟠.
+          Croise deux espèces : les deux parents au niveau {HYBRID_LEVEL}, {HYBRID_DNA * factor} ADN de chacun et {HYBRID_AMBER * factor} 🟠.
         </p>
         <ul className="park-list">
           {HYBRIDS.map((h) => {
@@ -537,7 +545,7 @@ function Nest({ coop, now }) {
                     </small>
                   </span>
                 </span>
-                <button type="button" className="park-btn" disabled={!free || !P.canHatch(coop, h.id)} onClick={() => doIt('startHatch', h.id)}>
+                <button type="button" className="park-btn" disabled={!free || !P.canHatch(coop, h.id, now)} onClick={() => doIt('startHatch', h.id)}>
                   Croiser
                 </button>
               </li>

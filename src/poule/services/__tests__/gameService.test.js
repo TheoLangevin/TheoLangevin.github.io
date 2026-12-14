@@ -490,6 +490,13 @@ describe('talents, season pass and tournament', () => {
     await service.start({ modeId: 'easy', betCents: 10000 })
     const { progress } = service.step()
     expect(progress.talentCents).toBe(800) // 8 % of the bet back
+    // Assurance gives back at most 1 000 tokens a day per level.
+    await service.start({ modeId: 'easy', betCents: 1_000_000 })
+    expect(service.step().progress.talentCents).toBe(80_000)
+    await service.start({ modeId: 'easy', betCents: 1_000_000 })
+    expect(service.step().progress.talentCents).toBe(100_000 - 800 - 80_000)
+    await service.start({ modeId: 'easy', betCents: 1_000_000 })
+    expect(service.step().progress.talentCents).toBe(0)
     expect(() => service.buyTalent('nope')).toThrow()
     for (let level = 2; level <= 3; level++) service.buyTalent('second-wind')
     expect(service.exportSave().talents).toMatchObject({ insurance: 1, 'second-wind': 2 })

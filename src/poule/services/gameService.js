@@ -255,12 +255,13 @@ export function createGameService({
       Math.round(
         xpFor(round) * (doubled ? 2 : 1) * xpMultiplier(round.mode.id, new Date(round.startedAt)) * effects.xp * coopXp,
       ) + pickupXp
-    const talentCents =
-      round.status === ROUND_STATUS.won
-        ? Math.round(round.payoutCents * effects.payout)
-        : round.status === ROUND_STATUS.lost
-          ? Math.round(round.betCents * effects.refund)
-          : 0
+    // Assurance gives back part of a lost bet, up to a daily cap.
+    const insured = readJson('insurance_day')
+    const insuredToday = insured?.day === dayId(new Date(round.startedAt)) ? (Number(insured.cents) || 0) : 0
+    const refundCents =
+      round.status === ROUND_STATUS.lost ? Math.max(0, Math.min(Math.round(round.betCents * effects.refund), effects.refundCap - insuredToday)) : 0
+    if (refundCents > 0) writeJson('insurance_day', { day: dayId(new Date(round.startedAt)), cents: insuredToday + refundCents })
+    const talentCents = round.status === ROUND_STATUS.won ? Math.round(round.payoutCents * effects.payout) : refundCents
     const bonusCents = doubled ? lanesCrossed(round) * DOUBLE_LANE_BONUS : 0
     if (doubled) store.settings.set('double_next', '0')
     store.rounds.update(toUpdate(round, xp))

@@ -85,7 +85,7 @@ service cloud.firestore {
         && save.balanceCents is int && save.balanceCents >= 0
         && save.xp is int && save.xp >= 0
         && save.feathers is int && save.feathers >= 0
-        && save.upgrades is list && save.upgrades.size() <= 50
+        && save.upgrades is list && save.upgrades.size() <= 300
         && save.achievements is list && save.achievements.size() <= 100
         && save.rounds is list && save.rounds.size() <= 1000
         && (!('claims' in save) || (save.claims is list && save.claims.size() <= 600));

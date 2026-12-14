@@ -250,9 +250,15 @@ function PlotSheet({ coop, index, onClose }) {
   const species = plot.s ? speciesById(plot.s) : null
   const inside = plot.ids.map((id) => park.creatures.find((c) => c.id === id)).filter(Boolean)
   const room = P.roomOf(plot)
+  // Free ones first; those already shown elsewhere say where (they move here).
   const candidates = park.creatures
     .filter((c) => !plot.ids.includes(c.id) && (!species || !plot.ids.length || c.s === plot.s))
-    .sort((a, b) => P.appealOf(b) - P.appealOf(a))
+    .map((c) => ({ c, where: P.plotOfCreature(park, c.id) }))
+    .sort((a, b) => (a.where >= 0) - (b.where >= 0) || P.appealOf(b.c) - P.appealOf(a.c))
+  const placeName = (i) => {
+    const p = park.plots[i]
+    return p?.s ? `l’enclos ${speciesById(p.s).icon} ${speciesById(p.s).label}` : 'un autre enclos'
+  }
   const up = P.plotUpgradeCost(plot)
   return (
     <Sheet title={species ? `Enclos : ${species.icon} ${species.label}` : 'Enclos vide'} onClose={onClose}>
@@ -273,11 +279,14 @@ function PlotSheet({ coop, index, onClose }) {
         <>
           <h3>Ajouter</h3>
           <ul className="park-list">
-            {candidates.slice(0, 8).map((c) => (
-              <li key={c.id}>
-                <CreatureTag c={c} />
-                <button type="button" className="park-btn" onClick={() => doIt('placeCreature', index, c.id)}>
-                  Mettre ici
+            {candidates.slice(0, 12).map(({ c, where }) => (
+              <li key={c.id} className={where >= 0 ? 'is-elsewhere' : ''}>
+                <span className="park-pick">
+                  <CreatureTag c={c} />
+                  {where >= 0 && <small className="park-where">🏞️ Déjà dans {placeName(where)}</small>}
+                </span>
+                <button type="button" className={`park-btn${where >= 0 ? ' park-btn--soft' : ''}`} onClick={() => doIt('placeCreature', index, c.id)}>
+                  {where >= 0 ? 'La déplacer ici' : 'Mettre ici'}
                 </button>
               </li>
             ))}

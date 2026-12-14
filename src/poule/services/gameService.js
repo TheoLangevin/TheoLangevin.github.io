@@ -406,7 +406,7 @@ export function createGameService({
         })),
         collection: collectionStatus(store.upgrades.owned(), setsClaimed()),
         talents: talents(),
-        coopLink: { omelettes: omelettes(), xpBonus: storedCoop() ? coopXpBonus(storedCoop()) : 0, grain: Number(store.settings.get('coop_grain', 0)) || 0, visited: Boolean(readJson('coop')) },
+        coopLink: { omelettes: omelettes(), xpBonus: storedCoop() ? coopXpBonus(storedCoop()) : 0, grain: Number(store.settings.get('coop_grain', 0)) || 0, visited: Boolean(readJson('coop')), lifetime: storedCoop()?.lifetime ?? 0 },
         pass: passStatus(pass(), profile.xp),
         team: team(),
         progression: {

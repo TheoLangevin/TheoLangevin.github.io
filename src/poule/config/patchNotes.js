@@ -5,6 +5,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-14-park',
+    date: '14 déc. 2026',
+    title: 'Le Poule Park ouvre ses portes 🦖',
+    items: [
+      '🦖 Pour les fermes qui ont pondu 1 Qn d’œufs : le Poule Park, un parc de poules préhistoriques.',
+      '⛏️ Fouille sous ta ferme : 5 fouilles gratuites par jour pour déterrer l’ADN de 12 espèces disparues (et de l’ambre).',
+      '🥚 Fais-les éclore dans la couveuse : chaque poule naît avec ses propres gènes, parfois brillante ✨. Croise-les pour obtenir 5 hybrides.',
+      '🏞️ Construis tes enclos et tes kiosques : les visiteurs paient l’entrée, et la renommée du parc booste la production de ta ferme.',
+      '⚔️ Monte une équipe de 3 et bats les 30 dresseurs, puis affronte les équipes des autres joueurs dans l’arène de la semaine.',
+    ],
+  },
+  {
     id: '2026-12-11-defense-arena',
     date: '11 déc. 2026',
     title: 'Défends la ferme : l’arène, les cartes et 7 nouvelles défenses 🏟️',

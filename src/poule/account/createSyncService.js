@@ -1,4 +1,5 @@
 import { defenseEntry } from '../domain/defense/progress.js'
+import { parkEntry } from '../domain/park/park.js'
 import { familyEventOf, monthOf, weekOf } from '../domain/coop.js'
 import {
   bossEntry,
@@ -77,6 +78,12 @@ export function createSyncService({
       await cloud.publishCoop(uid, coopSeasonEntry(save, pseudo, now()), bossEntry(save, pseudo, now()), defenseEntry(save.coop, pseudo, now().getTime()))
     } catch (error) {
       console.warn('[poule] coop boards refused:', error)
+    }
+    try {
+      const line = parkEntry(save.coop, pseudo, now().getTime())
+      if (line) await cloud.publishPark(uid, line)
+    } catch (error) {
+      console.warn('[poule] park board refused:', error)
     }
   }
 
@@ -490,6 +497,8 @@ export function createSyncService({
     bossBoard: (size) => cloud.bossBoard(now().toISOString().slice(0, 10), size),
     /** « Défends la ferme »: this week's endless board. */
     defenseBoard: (size) => cloud.defenseBoard(weekOf(now().getTime()), size),
+    /** Le Poule Park: this week's arena board (with each player's team). */
+    parkBoard: (size) => cloud.parkBoard(weekOf(now().getTime()), size),
 
     /** Trades of special hens inside the family. */
     async offerTrade({ to, toPseudo, give, want }) {

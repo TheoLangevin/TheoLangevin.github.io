@@ -20,10 +20,14 @@ const markSeen = () => {
   }
 }
 
-/** The notes newer than `seen` (all of them when `seen` is unknown). */
+/**
+ * The notes newer than `seen` (the latest one when `seen` is unknown) that
+ * pop up after an update. A `quiet` note never pops up: it is only in
+ * Profil → Nouveautés.
+ */
 export const unseenNotes = (seen) => {
   const index = PATCH_NOTES.findIndex((note) => note.id === seen)
-  return index < 0 ? PATCH_NOTES.slice(0, 1) : PATCH_NOTES.slice(0, index)
+  return (index < 0 ? PATCH_NOTES.slice(0, 1) : PATCH_NOTES.slice(0, index)).filter((note) => !note.quiet)
 }
 
 export function NotesList({ notes }) {
@@ -57,7 +61,9 @@ export default function PatchNotes() {
     const seen = read()
     if (seen === LATEST_NOTES) return
     if (seen == null && xp === 0) return markSeen()
-    setNotes(unseenNotes(seen))
+    const notes = unseenNotes(seen)
+    if (!notes.length) return markSeen()
+    setNotes(notes)
   }, [ready, xp])
 
   if (!notes?.length || intro) return null
@@ -86,7 +92,7 @@ export function AllNotes() {
   return (
     <>
       <button type="button" className="card notes__open" onClick={() => setOpen(true)}>
-        📰 Nouveautés <small className="muted">{PATCH_NOTES[0].title}</small>
+        📰 Nouveautés <small className="muted">{(PATCH_NOTES.find((note) => !note.quiet) ?? PATCH_NOTES[0]).title}</small>
       </button>
       {open && (
         <Dialog title="Nouveautés" onClose={() => setOpen(false)}>

@@ -78,9 +78,10 @@ export const SKILLS = Object.freeze({
 
 /* ---------- Digs ---------- */
 
-/** Free digs a day; then each dig costs eggs: DIG_SECONDS of production, doubled at each paid dig of the day. */
+/** Free digs a day; then each dig costs eggs: DIG_SECONDS of production, ×DIG_GROWTH at each paid dig of the day. */
 export const FREE_DIGS = 5
-export const DIG_SECONDS = 1800
+export const DIG_SECONDS = 120
+export const DIG_GROWTH = 1.5
 export const MAX_PAID_DIGS = 10
 /** What a dig gives: DNA of one species (`dna` min..max, × its rarity's haul), sometimes amber. */
 export const DIG = Object.freeze({ dna: [4, 9], amberChance: 0.3, amber: [1, 2] })

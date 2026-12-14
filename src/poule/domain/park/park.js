@@ -4,6 +4,7 @@ import {
   ARENA_START,
   BASE_SPECIES,
   DIG,
+  DIG_GROWTH,
   DIG_SECONDS,
   ENCLOSURE_ROOM,
   ENCLOSURE_UPGRADE,
@@ -121,7 +122,7 @@ export function digCost(coop, now) {
   const n = digs.day === dayOf(now) ? digs.n : 0
   if (n < FREE_DIGS) return 0
   if (n >= FREE_DIGS + MAX_PAID_DIGS) return null
-  return Math.max(1, production(coop)) * DIG_SECONDS * 2 ** (n - FREE_DIGS)
+  return Math.max(1, production(coop)) * DIG_SECONDS * DIG_GROWTH ** (n - FREE_DIGS)
 }
 export const digsLeft = (coop, now) => {
   const digs = parkOf(coop).digs

@@ -8,6 +8,7 @@ import * as rules from '../../domain/coop.js'
 import { plotState } from '../../domain/garden.js'
 import * as worldRules from '../../domain/worlds.js'
 import * as defenseRules from '../../domain/defense/progress.js'
+import * as parkRules from '../../domain/park/park.js'
 import { BOOSTS } from '../../config/boosts.js'
 import Dialog from '../account/Dialog.jsx'
 import { hasMissionReward } from '../missions/MissionsSheet.jsx'
@@ -86,6 +87,16 @@ export function useInbox(go) {
     if (!defenseRules.dailyDone(coop, t)) {
       const daily = defenseRules.dailyOf(t)
       today.push({ id: 'defense-daily', icon: '🛡️', title: 'Le défi du jour de Défends la ferme', detail: `${daily.map.icon} ${daily.map.label} · ${daily.twist.label}`, action: 'Jouer', run: () => go('defense') })
+    }
+    if (parkRules.isUnlocked(coop)) {
+      const toPark = () => go('park')
+      const park = parkRules.parkOf(coop)
+      const hatched = park.incubators.filter((x) => x && x.until <= t).length
+      if (hatched) now.push({ id: 'park-hatch', icon: '🐣', title: `${hatched} œuf${hatched > 1 ? 's' : ''} prêt${hatched > 1 ? 's' : ''} à éclore`, detail: 'Dans la couveuse du Poule Park', action: 'Parc', run: toPark })
+      const digs = parkRules.freeDigsLeft(coop, t)
+      if (digs) today.push({ id: 'park-digs', icon: '⛏️', title: `${digs} fouille${digs > 1 ? 's' : ''} gratuite${digs > 1 ? 's' : ''}`, detail: 'De l’ADN de poules préhistoriques à déterrer', action: 'Parc', run: toPark })
+      const income = parkRules.incomeOf(park)
+      if (income > 0 && parkRules.tillOf(coop, t) >= income * 3600 * 6) now.push({ id: 'park-till', icon: '💰', title: 'La caisse du parc déborde', detail: 'Récolte-la avant qu’elle soit pleine', action: 'Parc', run: toPark })
     }
     if (worldRules.veinReady(coop, t)) today.push({ id: 'vein', icon: '⛏️', title: 'Un filon brille au Désert d’Or', detail: 'Creuse-le avant le prochain', action: 'Désert', run: toFarm })
     if (worldRules.isOpen(coop, 'pole') && worldRules.iceOf(coop) > 0 && worldRules.iceOf(coop) >= worldRules.iceCap(coop) * 0.99)

@@ -1,0 +1,551 @@
+/* Le Poule Park. */
+
+.park {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.park h2 {
+  margin: 0 0 6px;
+  font: 400 20px/1.15 var(--display);
+}
+.park h3 {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+.park-hero {
+  padding: 16px 16px 12px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #2e7d4f 0 55%, #e8c98a 55% 100%);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--lip);
+}
+.park-hero h1 {
+  margin: 0 0 8px;
+  font: 400 30px/1.05 var(--display);
+  text-shadow: 0 2px 0 #1b4a2e;
+}
+.park-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.park-hero__chips span {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #ffffffe0;
+  color: #1b2147;
+  font-weight: 900;
+  font-size: 14px;
+}
+.park-hero__chips--dark span {
+  background: var(--soft, #f1ecdf);
+}
+.park-tabs button {
+  position: relative;
+  padding: 0 2px;
+  font-size: clamp(10px, 2.8vw, 14px);
+  white-space: nowrap;
+}
+
+.park-teaser {
+  text-align: center;
+}
+.park-teaser__art {
+  font-size: 36px;
+  letter-spacing: 6px;
+  margin: 0;
+}
+.park-teaser h1 {
+  margin: 4px 0;
+  font: 400 30px/1.05 var(--display);
+}
+.park-bar {
+  display: block;
+  height: 14px;
+  margin: 10px 0 6px;
+  border-radius: 99px;
+  background: #0001;
+  overflow: hidden;
+}
+.park-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2ed47a, #ffc934);
+}
+.park-bar--small {
+  width: min(160px, 40vw);
+  height: 8px;
+  margin: 4px 0 0;
+}
+
+/* The park view */
+.park-till {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+.park-till div {
+  display: grid;
+}
+.park-till .big {
+  min-width: 112px;
+}
+.park-board {
+  position: relative;
+  height: min(118vw, 62vh);
+  min-height: 300px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #bfe8ff;
+}
+.park-board canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: manipulation;
+}
+.park-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+}
+.park-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.park-x {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--soft, #f1ecdf);
+  font-weight: 900;
+}
+
+/* Lists */
+.park-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.park-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: var(--soft, #f1ecdf);
+}
+.park-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.park-tag > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.park-tag b {
+  font-size: 14px;
+}
+.park-tag small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.park-tag__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 0 0 3px var(--rar, #0000);
+  font-size: 26px;
+}
+.park-shiny {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 14px;
+  font-style: normal;
+}
+.park-btn {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--green, #2ed47a);
+  color: #0d3b23;
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: 0 3px 0 #1f9d5a;
+}
+.park-btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+.park-btn--soft {
+  background: #fff;
+  color: var(--ink, #1b2147);
+  box-shadow: 0 3px 0 #0002;
+}
+.park-btn--danger {
+  background: #ffe1e1;
+  color: #a1261d;
+  box-shadow: 0 3px 0 #e8a9a5;
+}
+
+/* Digs and incubator */
+.park-dig {
+  text-align: center;
+}
+.park-dig__art {
+  margin: 0;
+  font-size: 34px;
+}
+.park-found {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #fff7df, #ffe9b0);
+  animation: park-pop 0.45s ease-out both;
+}
+.park-found--born {
+  background: linear-gradient(160deg, #e9fff1, #c8f5d9);
+}
+.park-found__icon {
+  font-size: 54px;
+  line-height: 1.1;
+  animation: park-dig 0.6s ease-out both;
+}
+@keyframes park-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes park-dig {
+  from {
+    transform: translateY(30px) scale(0.4) rotate(-20deg);
+  }
+  60% {
+    transform: translateY(-8px) scale(1.15);
+  }
+}
+.park-incubators {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.park-incubator {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 140px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: linear-gradient(#fff6e6, #f3e1bf);
+  text-align: center;
+}
+.park-incubator.is-empty {
+  border: 2px dashed #0002;
+  background: none;
+  color: #0006;
+  font-weight: 800;
+}
+.park-incubator.is-ready {
+  background: linear-gradient(#e6fff0, #b9f0cf);
+}
+.park-incubator__egg {
+  font-size: 40px;
+  animation: park-wobble 1.6s ease-in-out infinite;
+}
+.park-incubator.is-ready .park-incubator__egg {
+  animation-duration: 0.5s;
+}
+@keyframes park-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+/* Menagerie */
+.park-zoo > li {
+  display: grid;
+  padding: 0;
+}
+.park-zoo__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  background: none;
+}
+.park-zoo__head .park-tag {
+  flex: 1;
+}
+.park-zoo__head .park-tag small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.park-zoo__marks {
+  flex: none;
+  font-size: 16px;
+}
+.park-zoo__body {
+  display: grid;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+.park-zoo__body p {
+  margin: 0;
+  font-size: 13px;
+}
+.park-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-weight: 900;
+}
+.park-zoo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Arena */
+.park-team {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.park-team li {
+  display: grid;
+  justify-items: center;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--soft, #f1ecdf);
+}
+.park-team__icon {
+  font-size: 34px;
+}
+.park-rival {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--soft, #f1ecdf);
+}
+.park-rival > span:first-child {
+  display: grid;
+}
+.park-rival__team {
+  display: flex;
+  gap: 4px;
+  font-size: 24px;
+}
+.park-rival__team span {
+  position: relative;
+}
+.park-rival__team small {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #1b2147;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+}
+.park-board-list {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding-left: 22px;
+  font-size: 14px;
+}
+.park-board-list li span {
+  display: inline-block;
+  min-width: 60%;
+}
+.park-board-list li.is-me {
+  font-weight: 900;
+}
+
+/* A fight */
+.park-fight {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #0f1330e6;
+}
+.park-fight__box {
+  display: grid;
+  gap: 8px;
+  width: min(440px, 100%);
+  padding: 16px 12px;
+  border-radius: 22px;
+  background: linear-gradient(#ffe7b3 0 50%, #a8e08a 50% 100%);
+  color: #1b2147;
+  text-align: center;
+}
+.park-fight__vs,
+.park-fight__me,
+.park-fight__mid {
+  margin: 0;
+  font-weight: 900;
+}
+.park-fight__mid {
+  font-size: 24px;
+}
+.park-fight__row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.park-fighter {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: #ffffffc0;
+  transition: transform 0.15s;
+}
+.park-fighter small {
+  font-size: 11px;
+  font-weight: 800;
+}
+.park-fighter__icon {
+  font-size: 40px;
+  line-height: 1.1;
+}
+.park-fight__row--a .park-fighter.is-acting {
+  transform: translateY(-10px) scale(1.05);
+}
+.park-fight__row--b .park-fighter.is-acting {
+  transform: translateY(10px) scale(1.05);
+}
+.park-fighter.is-hit .park-fighter__icon {
+  animation: park-shake 0.3s;
+}
+.park-fighter.is-ko {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+@keyframes park-shake {
+  25% {
+    transform: translateX(-6px) rotate(-6deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(6deg);
+  }
+}
+.park-hp {
+  display: block;
+  width: 90%;
+  height: 8px;
+  border-radius: 99px;
+  background: #0002;
+  overflow: hidden;
+}
+.park-hp span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff5a5f, #2ed47a);
+  transition: width 0.25s;
+}
+.park-dmg {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 900 18px/1 var(--display);
+  font-style: normal;
+  color: #fff;
+  text-shadow:
+    0 2px 0 #1b2147,
+    0 0 4px #1b2147;
+  animation: park-float 0.6s ease-out both;
+  pointer-events: none;
+}
+.park-dmg.is-crit {
+  color: #ffc934;
+  font-size: 24px;
+}
+.park-dmg.is-heal {
+  color: #2ed47a;
+}
+.park-dmg.is-dodge {
+  color: #bfe8ff;
+  font-size: 14px;
+}
+@keyframes park-float {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.15);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -26px);
+  }
+}
+.park-fight__actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.park-fight__end h2 {
+  margin: 4px 0;
+  font: 400 28px/1.1 var(--display);
+}
+.park-fight__end p {
+  margin: 4px 0;
+  font-weight: 800;
+}
+
+.park-card__icon {
+  display: grid;
+  place-content: center;
+  font-size: 30px;
+}

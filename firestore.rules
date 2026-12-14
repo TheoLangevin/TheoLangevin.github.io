@@ -351,6 +351,22 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
+    // Le Poule Park: the week's arena line (points and team). Points never
+    // above the save's (or the week's start); the team is capped by the game.
+    match /park/{week}/teams/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['pseudo', 'rating', 'team', 'updatedAt'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.rating is int && request.resource.data.rating >= 0 && request.resource.data.rating <= 100000
+        && (request.resource.data.rating <= 1000
+          || request.resource.data.rating <= get(/databases/$(database)/documents/users/$(uid)).data.save.coop.get('park', {}).get('arena', {}).get('rating', 0))
+        && request.resource.data.team is list && request.resource.data.team.size() >= 1 && request.resource.data.team.size() <= 3
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
+    }
+
     // Trades of special hens between members of a family: the giver offers,
     // the receiver accepts or declines, the giver may cancel while it is open.
     function familyOf(team) {

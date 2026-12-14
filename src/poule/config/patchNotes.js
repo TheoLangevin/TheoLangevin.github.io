@@ -5,6 +5,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-14-talents',
+    date: '14 déc. 2026',
+    title: 'Équilibrage des talents de la route ⚖️',
+    items: [
+      '🪙 Bec d’or : +0,5 % par niveau sur chaque encaissement (au lieu de +1 %).',
+      '🛡️ Assurance : toujours 8 % de la mise rendus par niveau, mais jusqu’à 1 000 jetons par jour et par niveau.',
+      'Ensemble, ils rendaient la route gagnante à coup sûr avec de grosses mises : ce n’est plus possible.',
+    ],
+  },
+  {
     id: '2026-12-14-park',
     date: '14 déc. 2026',
     title: 'Le Poule Park ouvre ses portes 🦖',

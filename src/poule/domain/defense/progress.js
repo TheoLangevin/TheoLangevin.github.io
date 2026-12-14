@@ -1,11 +1,27 @@
-import { DAILY_HARD, DAILY_WAVES, FARM_REWARDS, MAPS, MAX_WAVE, MEDALS, STARS_PER_MAP, TECH, TWISTS } from '../../config/defense.js'
+import {
+  CHALLENGE_MEDALS,
+  CHALLENGES,
+  DAILY_HARD,
+  DAILY_WAVES,
+  FARM_REWARDS,
+  MAPS,
+  MAX_WAVE,
+  MEDALS,
+  SKIN_STARS,
+  STARS_PER_MAP,
+  STREAK_MAX,
+  TECH,
+  TOWERS,
+  TWISTS,
+} from '../../config/defense.js'
 import { addBoost, dayOf, weekOf } from '../coop.js'
 import { hashOf } from './engine.js'
 
 /**
  * What « Défends la ferme » keeps between games, inside the coop's save
  * (`coop.defense`): stars per map, best endless wave per map, medals and the
- * workshop's levels, the daily challenge and the week's endless best.
+ * workshop's levels, the daily challenge and the week's endless best, each
+ * map's challenges done, the towers' looks and the daily streak.
  */
 
 export const freshDefense = () => ({
@@ -17,10 +33,15 @@ export const freshDefense = () => ({
   week: { id: '', best: 0 },
   played: 0,
   kills: 0,
+  challenges: {},
+  skins: {},
+  streak: { day: '', n: 0 },
 })
 
 const MAP_IDS = new Set(MAPS.map((m) => m.id))
 const TECH_BY = new Map(TECH.map((t) => [t.id, t]))
+const TOWER_BY = new Map(TOWERS.map((t) => [t.id, t]))
+const CHALLENGE_IDS = new Set(CHALLENGES.map((c) => c.id))
 
 export function validDefense(d) {
   const isMap = (m) => Boolean(m) && typeof m === 'object' && !Array.isArray(m)
@@ -32,14 +53,26 @@ export function validDefense(d) {
   if (!int(d.medals) || !int(d.played) || !int(d.kills)) return false
   if (!isMap(d.daily) || typeof d.daily.day !== 'string' || d.daily.day.length > 10 || typeof d.daily.done !== 'boolean') return false
   if (!isMap(d.week) || typeof d.week.id !== 'string' || d.week.id.length > 10 || !int(d.week.best, MAX_WAVE)) return false
+  // Later fields: absent in older saves.
+  if (d.challenges !== undefined) {
+    const ok = (k, list) => MAP_IDS.has(k) && Array.isArray(list) && list.length <= CHALLENGES.length && list.every((id) => CHALLENGE_IDS.has(id))
+    if (!isMap(d.challenges) || !Object.entries(d.challenges).every(([k, list]) => ok(k, list))) return false
+  }
+  if (d.skins !== undefined && (!isMap(d.skins) || !Object.entries(d.skins).every(([k, n]) => TOWER_BY.has(k) && int(n, TOWER_BY.get(k).skins.length - 1)))) return false
+  if (d.streak !== undefined && (!isMap(d.streak) || typeof d.streak.day !== 'string' || d.streak.day.length > 10 || !int(d.streak.n, 10000))) return false
   return true
 }
 
-export const defenseOf = (coop) => coop.defense ?? freshDefense()
+export const defenseOf = (coop) => ({ ...freshDefense(), ...(coop.defense ?? {}) })
 
 /** A map opens once the one before has at least a star. */
 export const mapOpen = (coop, index) => index === 0 || (defenseOf(coop).stars[MAPS[index - 1].id] ?? 0) > 0
 export const totalStars = (coop) => Object.values(defenseOf(coop).stars).reduce((a, n) => a + n, 0)
+
+/** The towers a player may build: each opens at a number of stars. */
+export const towersOpen = (coop) => TOWERS.filter((t) => totalStars(coop) >= (t.unlock ?? 0)).map((t) => t.id)
+/** The next tower to open, and the stars it needs (null when all are open). */
+export const nextTower = (coop) => TOWERS.filter((t) => totalStars(coop) < (t.unlock ?? 0)).sort((a, b) => a.unlock - b.unlock)[0] ?? null
 
 /** The day's challenge: a map and a twist, the same for everyone. */
 export function dailyOf(now) {
@@ -58,6 +91,35 @@ export function defenseWeek(now) {
 }
 export const endlessOpen = (coop) => (defenseOf(coop).stars[MAPS[0].id] ?? 0) > 0
 export const weekBest = (coop, now) => (defenseOf(coop).week.id === weekOf(now) ? defenseOf(coop).week.best : 0)
+
+/* ---------- Challenges, looks and the daily streak ---------- */
+
+/** A map's three challenges: no egg lost, few towers, and one that changes from map to map. */
+export function challengesOf(mapId) {
+  const i = Math.max(0, MAPS.findIndex((m) => m.id === mapId))
+  const third = ['nospell', 'no-dog', 'no-egg', 'no-corn', 'no-ice'][i % 5]
+  return ['perfect', 'few', third].map((id) => CHALLENGES.find((c) => c.id === id))
+}
+export const challengesDone = (coop, mapId) => defenseOf(coop).challenges[mapId] ?? []
+
+/** A tower's looks, and whether each is open (by stars in all). */
+export const skinsOf = (coop, towerId) => TOWER_BY.get(towerId).skins.map((icon, i) => ({ icon, i, stars: SKIN_STARS[i], open: totalStars(coop) >= SKIN_STARS[i] }))
+/** The look worn by each tower: { towerId: emoji }. */
+export const skinIcons = (coop) =>
+  Object.fromEntries(TOWERS.map((t) => [t.id, t.skins[Math.min(defenseOf(coop).skins[t.id] ?? 0, t.skins.length - 1)]]))
+export function wearSkin(coop, towerId, index) {
+  const skin = TOWER_BY.has(towerId) ? skinsOf(coop, towerId)[index] : null
+  if (!skin?.open) return null
+  const d = defenseOf(coop)
+  return { ...coop, defense: { ...d, skins: { ...d.skins, [towerId]: index } } }
+}
+
+const yesterdayOf = (now) => dayOf(now - 86400000)
+/** The daily streak as it stands today (broken if yesterday was missed). */
+export function streakOf(coop, now) {
+  const s = defenseOf(coop).streak
+  return s.day === dayOf(now) || s.day === yesterdayOf(now) ? s.n : 0
+}
 
 /* ---------- The workshop ---------- */
 
@@ -97,11 +159,22 @@ function payFarm(coop, reward, gains) {
  */
 export function finishGame(coop, result, now) {
   const d = defenseOf(coop)
-  const gains = { medals: 0, grain: 0, tickets: 0, boosts: [], newStars: 0, firstWin: false, newBest: false, daily: false }
+  const gains = { medals: 0, grain: 0, tickets: 0, boosts: [], newStars: 0, firstWin: false, newBest: false, daily: false, challenges: [], streak: 0 }
   const waves = Math.min(MAX_WAVE, Math.max(0, Math.floor(result.waves ?? 0)))
   let defense = { ...d, played: d.played + 1, kills: Math.min(1e9, d.kills + Math.max(0, Math.floor(result.kills ?? 0))) }
   let next = coop
   if (!MAP_IDS.has(result.map)) return { coop: { ...coop, defense }, gains }
+
+  if (result.mode === 'map' && result.won && Array.isArray(result.challenges)) {
+    const valid = challengesOf(result.map).map((c) => c.id)
+    const old = d.challenges?.[result.map] ?? []
+    const fresh = result.challenges.filter((id) => valid.includes(id) && !old.includes(id))
+    if (fresh.length) {
+      gains.challenges = fresh
+      gains.medals += fresh.length * CHALLENGE_MEDALS
+      defense = { ...defense, challenges: { ...defense.challenges, [result.map]: [...old, ...fresh] } }
+    }
+  }
 
   if (result.mode === 'map' && result.won) {
     const old = d.stars[result.map] ?? 0
@@ -133,6 +206,11 @@ export function finishGame(coop, result, now) {
   if (result.mode === 'daily' && result.won && !dailyDone(coop, now)) {
     gains.daily = true
     gains.medals += MEDALS.daily
+    // The streak: a day in a row more, and medals for it.
+    const n = streakOf(coop, now) + 1
+    gains.streak = n
+    gains.medals += Math.min(STREAK_MAX, n - 1)
+    defense = { ...defense, streak: { day: dayOf(now), n } }
     next = payFarm(next, FARM_REWARDS.daily, gains)
     defense = { ...defense, daily: { day: dayOf(now), done: true } }
   }

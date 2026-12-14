@@ -1,11 +1,13 @@
 /**
  * What changed, newest first. The app shows the notes the player has not
  * seen yet once, after an update; all of them stay in Profil → Nouveautés.
- * Add an entry at the top with each update players can notice.
+ * Add an entry at the top with each update players can notice. `quiet: true`:
+ * the note never pops up, it is only listed in Profil → Nouveautés.
  */
 export const PATCH_NOTES = Object.freeze([
   {
     id: '2026-12-14-talents',
+    quiet: true,
     date: '14 déc. 2026',
     title: 'Équilibrage des talents de la route ⚖️',
     items: [

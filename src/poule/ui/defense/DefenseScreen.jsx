@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ENEMIES, MAPS, MEDALS, STARS_PER_MAP, TECH, TOWERS } from '../../config/defense.js'
+import { CHALLENGE_MEDALS, ENEMIES, MAPS, MEDALS, SKIN_STARS, STARS_PER_MAP, STREAK_MAX, TECH, TOWERS } from '../../config/defense.js'
 import * as P from '../../domain/defense/progress.js'
 import { useAccount } from '../../state/useAccount.js'
 import { useCoop } from '../../state/useCoop.js'
@@ -11,6 +11,7 @@ const TABS = [
   { id: 'daily', label: '📅 Défi' },
   { id: 'endless', label: '🌊 Infini' },
   { id: 'workshop', label: '🎖️ Atelier' },
+  { id: 'looks', label: '🎨 Looks' },
   { id: 'guide', label: '📖 Guide' },
 ]
 
@@ -55,6 +56,8 @@ export default function DefenseScreen() {
         key={round}
         setup={setup}
         tech={d.tech}
+        towers={P.towersOpen(coop)}
+        skins={P.skinIcons(coop)}
         tutorial={d.played === 0 && setup.map.id === MAPS[0].id && setup.mode === 'map'}
         onExit={() => setSetup(null)}
         onRetry={() => setRound((n) => n + 1)}
@@ -83,6 +86,11 @@ export default function DefenseScreen() {
           <span>🎖️ {d.medals}</span>
           <span>🦊 {d.kills} vaincus</span>
         </p>
+        {P.nextTower(coop) && (
+          <p className="def-hero__next">
+            Prochaine défense : {P.nextTower(coop).icon} <b>{P.nextTower(coop).label}</b> à {P.nextTower(coop).unlock} ⭐
+          </p>
+        )}
       </section>
 
       <div className="segmented def-tabs" role="tablist">
@@ -98,6 +106,7 @@ export default function DefenseScreen() {
       {tab === 'daily' && <Daily coop={coop} now={now} onPlay={(daily) => start({ mode: 'daily', map: daily.map, mods: { ...daily.twist.mods, seed: daily.day }, waves: daily.waves, twist: daily.twist, seed: daily.seed })} />}
       {tab === 'endless' && <Endless coop={coop} now={now} onPlay={(map) => start({ mode: 'endless', map })} />}
       {tab === 'workshop' && <Workshop coop={coop} />}
+      {tab === 'looks' && <Looks coop={coop} />}
       {tab === 'guide' && <Guide />}
     </main>
   )
@@ -131,6 +140,18 @@ function Maps({ coop, onPlay }) {
                 {map.waves} vagues
                 {stars === 0 && open && ` · 1re victoire : +${MEDALS.win} 🎖️ et des cadeaux pour ta ferme`}
               </span>
+              {open && (
+                <span className="def-map__challenges" title="Défis de la carte">
+                  {P.challengesOf(map.id).map((c) => (
+                    <span key={c.id} className={P.challengesDone(coop, map.id).includes(c.id) ? 'is-done' : ''} title={c.label}>
+                      {c.icon}
+                    </span>
+                  ))}
+                  <small>
+                    {P.challengesDone(coop, map.id).length}/3 défis
+                  </small>
+                </span>
+              )}
             </div>
             <button type="button" className="def-play" disabled={!open} onClick={() => onPlay(map)}>
               {stars ? 'Rejouer' : 'Jouer'}
@@ -162,6 +183,13 @@ function Daily({ coop, now, onPlay }) {
       </p>
       <p className="muted">
         Le même pour tout le monde aujourd’hui. Réussi : +{MEDALS.daily} 🎖️, un ticket et un boost Œufs dorés pour ta ferme (une fois par jour).
+      </p>
+      <p className="def-streak">
+        🔥 Série : <b>{P.streakOf(coop, now)} jour{P.streakOf(coop, now) > 1 ? 's' : ''}</b>
+        <small>
+          {' '}
+          · chaque jour d’affilée en plus : +1 🎖️ (jusqu’à +{STREAK_MAX})
+        </small>
       </p>
       <button type="button" className="big big--play" onClick={() => onPlay(daily)}>
         {done ? 'Rejouer (déjà réussi ✓)' : 'Relever le défi'}
@@ -265,6 +293,43 @@ function Workshop({ coop }) {
   )
 }
 
+function Looks({ coop }) {
+  const wear = useCoop((s) => s.wearDefenseSkin)
+  const d = P.defenseOf(coop)
+  const stars = P.totalStars(coop)
+  return (
+    <section className="card def-workshop">
+      <h2>🎨 Looks de tes tours</h2>
+      <p className="muted">
+        De nouveaux looks s’ouvrent à {SKIN_STARS[1]} et {SKIN_STARS[2]} étoiles (tu en as {stars}). Juste pour le style !
+      </p>
+      <ul className="def-looks">
+        {TOWERS.map((t) => (
+          <li key={t.id}>
+            <b>{t.label}</b>
+            <div className="def-looks__row" role="group" aria-label={`Looks : ${t.label}`}>
+              {P.skinsOf(coop, t.id).map((skin) => (
+                <button
+                  key={skin.i}
+                  type="button"
+                  className={`def-look${(d.skins[t.id] ?? 0) === skin.i ? ' is-on' : ''}`}
+                  disabled={!skin.open}
+                  aria-pressed={(d.skins[t.id] ?? 0) === skin.i}
+                  onClick={() => wear(t.id, skin.i)}
+                  title={skin.open ? '' : `S’ouvre à ${skin.stars} étoiles`}
+                >
+                  <span aria-hidden="true">{skin.open ? skin.icon : '🔒'}</span>
+                  {!skin.open && <small>⭐{skin.stars}</small>}
+                </button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Guide() {
   return (
     <>
@@ -277,10 +342,14 @@ function Guide() {
               <div>
                 <b>
                   {t.label} · 🪙 {t.cost[0]}
+                  {t.unlock ? ` · s’ouvre à ${t.unlock} ⭐` : ''}
                 </b>
                 <small>{t.detail}</small>
                 <small>
                   ⭐ Niveau 4, {t.special.label} : {t.special.detail}
+                </small>
+                <small>
+                  💜 ou {t.branch.label} : {t.branch.detail}
                 </small>
               </div>
             </li>
@@ -311,10 +380,16 @@ function Guide() {
       <section className="card def-guide">
         <h2>💡 Astuces</h2>
         <ul className="def-guide__tips">
-          <li>Touche une tour pour l’améliorer, choisir sa cible ou la revendre.</li>
+          <li>Choisis une tour en bas, puis glisse le doigt sur le plateau : sa portée s’affiche, lâche pour la poser.</li>
+          <li>Appui long sur le plateau : toutes les portées de tes tours.</li>
+          <li>Touche une tour pour l’améliorer, choisir sa cible ou la revendre. Au niveau 4, choisis entre deux évolutions.</li>
+          <li>Toutes les 5 vagues, choisis une carte parmi trois : elle dure toute la partie.</li>
+          <li>Garde de l’or entre les vagues : +5 % d’intérêts (jusqu’à 20 pièces). Enchaîne les ennemis vaincus pour des combos.</li>
+          <li>Chaque carte a 3 défis (+{CHALLENGE_MEDALS} 🎖️ chacun) : aucun œuf perdu, peu de tours…</li>
           <li>Les sorts de la poule (🥚 Pluie d’œufs, 📣 Cot-cot !) se rechargent tout seuls : sers-t’en dans les moments chauds.</li>
-          <li>Lancer la vague en avance rapporte des pièces.</li>
-          <li>3 étoiles : finir avec au moins 18 œufs sur 20.</li>
+          <li>Lancer la vague en avance rapporte des pièces. Le bouton 🔁 en haut lance les vagues tout seul.</li>
+          <li>3 étoiles : finir avec au moins 18 œufs sur 20. Les étoiles ouvrent de nouvelles défenses.</li>
+          <li>Pince ou utilise + et − pour zoomer.</li>
         </ul>
       </section>
     </>

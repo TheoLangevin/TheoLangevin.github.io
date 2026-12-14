@@ -40,7 +40,8 @@
   font-size: 14px;
 }
 .park-hero__chips--dark span {
-  background: var(--soft, #f1ecdf);
+  background: var(--soft);
+  color: var(--ink);
 }
 .park-tabs button {
   position: relative;
@@ -66,7 +67,7 @@
   height: 14px;
   margin: 10px 0 6px;
   border-radius: 99px;
-  background: #0001;
+  background: var(--line);
   overflow: hidden;
 }
 .park-bar span {
@@ -124,7 +125,8 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: var(--soft, #f1ecdf);
+  background: var(--soft);
+  color: var(--ink);
   font-weight: 900;
 }
 
@@ -170,7 +172,7 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   box-shadow: inset 0 0 0 3px var(--rar, #0000);
   font-size: 26px;
 }
@@ -185,24 +187,26 @@
   flex: none;
   padding: 8px 12px;
   border-radius: 12px;
-  background: var(--green, #2ed47a);
-  color: #0d3b23;
+  background: var(--mint);
+  color: var(--navy);
   font-weight: 900;
   font-size: 13px;
-  box-shadow: 0 3px 0 #1f9d5a;
+  box-shadow: 0 3px 0 var(--mint-deep);
 }
 .park-btn:disabled {
   opacity: 0.45;
   box-shadow: none;
 }
 .park-btn--soft {
-  background: #fff;
-  color: var(--ink, #1b2147);
-  box-shadow: 0 3px 0 #0002;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--lip);
+  outline: 1px solid var(--line);
 }
 .park-btn--danger {
   background: #ffe1e1;
   color: #a1261d;
+  outline: none;
   box-shadow: 0 3px 0 #e8a9a5;
 }
 
@@ -215,6 +219,7 @@
   font-size: 34px;
 }
 .park-found {
+  color: var(--navy);
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -253,6 +258,7 @@
   margin-bottom: 8px;
 }
 .park-incubator {
+  color: var(--navy);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -264,9 +270,9 @@
   text-align: center;
 }
 .park-incubator.is-empty {
-  border: 2px dashed #0002;
+  border: 2px dashed var(--line);
   background: none;
-  color: #0006;
+  color: var(--muted);
   font-weight: 800;
 }
 .park-incubator.is-ready {
@@ -298,6 +304,7 @@
   padding: 0;
 }
 .park-zoo__head {
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: space-between;

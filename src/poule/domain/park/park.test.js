@@ -34,7 +34,7 @@ describe('Poule Park', () => {
     const eggs = coop.eggs
     coop = P.dig(coop, NOW, Math.random).coop
     expect(coop.eggs).toBe(eggs - first)
-    expect(P.digCost(coop, NOW)).toBe(first * 2)
+    expect(P.digCost(coop, NOW)).toBe(first * 1.5)
     // A new day: free again.
     expect(P.digCost(coop, NOW + 86_400_000)).toBe(0)
   })

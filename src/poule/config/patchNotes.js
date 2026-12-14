@@ -6,6 +6,19 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-15-park-depth',
+    date: '15 déc. 2026',
+    title: 'Poule Park : bonheur, labo, élevage et ligues 🦕',
+    items: [
+      '😄 Tes poules ont des envies : leurs décors préférés, la bonne taille de groupe, et pas de carnivore dans l’enclos d’à côté. Heureuses, elles attirent plus de visiteurs et se battent mieux.',
+      '🔬 Le Labo du parc : éclosions plus rapides, meilleurs gènes, fouilles en plus, ADN plus rare, publicité, entraînement et poules brillantes.',
+      '🚨 Des événements arrivent au parc (évasion, visiteur VIP, tempête…) : à toi de choisir quoi faire.',
+      '🎯 Aux niveaux 10, 20 et 30, chaque poule choisit une compétence pour toujours.',
+      '💞 Élevage : croise deux poules de la même espèce pour transmettre les meilleurs gènes, et peut-être une couleur rare (dorée, albinos, nocturne… arc-en-ciel).',
+      '🏅 Ligues de l’arène, de Bronze à Légende, avec une récompense chaque semaine, et une Encyclopédie qui donne des bonus pour toujours.',
+    ],
+  },
+  {
     id: '2026-12-14-talents',
     quiet: true,
     date: '14 déc. 2026',

@@ -1,4 +1,5 @@
-import { HABITATS, KIOSK_SPOTS, KIOSKS, PARK_COLS, PARK_ROWS, PLOTS, RARITIES, speciesById } from '../../config/park.js'
+import { DECORS, HABITATS, KIOSK_SPOTS, KIOSKS, PARK_COLS, PARK_ROWS, PLOTS, RARITIES, speciesById } from '../../config/park.js'
+import { happinessOf, moodIcon } from '../../domain/park/park.js'
 
 /**
  * The Poule Park drawn like the defense arena: the map stands upright on the
@@ -152,6 +153,22 @@ export function drawPark(ctx, park, { cam, dpr, t, selected = null, price = null
       ctx.ellipse(tl.x + fx * w, tl.y + fy * h, tile * 0.12, tile * 0.06, 0, 0, Math.PI * 2)
       ctx.fill()
     }
+    // Its decorations, at the back and in the corners.
+    const spots = [
+      [0.18, 0.5],
+      [0.85, 0.42],
+      [0.5, 0.88],
+    ]
+    ;(plot.d ?? []).forEach((id, k) => {
+      const d = DECORS.find((x) => x.id === id)
+      const [fx, fy] = spots[k] ?? spots[0]
+      const gx = spot.c + 0.08 + fx * (spot.w - 0.16)
+      const gy = spot.r + 0.08 + fy * (spot.h - 0.16)
+      items.push({ depth: gy, draw: () => {
+        const q = P(c, gx, gy)
+        stand(ctx, d.icon, q.x, q.y, tile * (id === 'tree' ? 0.7 : 0.45))
+      } })
+    })
     // The fence: back and sides now, front with the animals.
     ctx.strokeStyle = isSel ? '#ffffff' : '#8a5a2b'
     ctx.lineWidth = Math.max(3, tile * 0.07)
@@ -192,7 +209,7 @@ export function drawPark(ctx, park, { cam, dpr, t, selected = null, price = null
         depth: spot.r + 0.15,
         draw: () => {
           ctx.font = `800 ${Math.round(tile * 0.17)}px Nunito, system-ui, sans-serif`
-          const label = species.label
+          const label = plot.ids.length ? `${moodIcon(happinessOf(park, i).value)} ${species.label}` : species.label
           const tw = ctx.measureText(label).width + tile * 0.2
           ctx.fillStyle = RARITIES[species.rarity].color
           ctx.beginPath()

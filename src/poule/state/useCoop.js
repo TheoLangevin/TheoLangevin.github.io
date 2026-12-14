@@ -5,7 +5,7 @@ import { BOSS_SECONDS, GOLDEN_EVERY, SET_SITUATIONS, SPECIAL_HENS, TROPHIES, isN
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST } from '../config/legend.js'
-import { ARENA_REWARD as PARK_ARENA_REWARD, ARENA_START as PARK_ARENA_START, LADDER_REWARD as PARK_LADDER_REWARD } from '../config/park.js'
+import { ARENA_REWARD as PARK_ARENA_REWARD, LADDER_REWARD as PARK_LADDER_REWARD } from '../config/park.js'
 import { FOX } from '../config/farm.js'
 import { COUNCIL_EVENTS, COUNCIL_POLL } from '../config/council.js'
 import * as farm from '../domain/farm.js'
@@ -375,13 +375,43 @@ export const useCoop = create((set, get) => {
      * for the plain actions (those returning the next coop).
      */
     parkDo(name, ...args) {
-      const plain = ['startHatch', 'skipHatch', 'feed', 'buyIncubator', 'release', 'collect', 'buildPlot', 'upgradePlot', 'placeCreature', 'removeCreature', 'buildKiosk']
+      const plain = [
+        'startHatch',
+        'skipHatch',
+        'feed',
+        'buyIncubator',
+        'release',
+        'collect',
+        'buildPlot',
+        'upgradePlot',
+        'placeCreature',
+        'removeCreature',
+        'buildKiosk',
+        'buyDecor',
+        'removeDecor',
+        'buyResearch',
+        'choosePick',
+        'breed',
+      ]
       const { coop } = get()
       if (!coop || !plain.includes(name)) return false
       const next = park[name](coop, ...args, Date.now())
       if (!next) return false
       apply(next, { sync: true })
       return true
+    },
+    /** Brings or drops a park event when due (called while the park is open). */
+    parkTick() {
+      const { coop } = get()
+      const next = coop && park.tickEvents(coop, Date.now())
+      if (next) apply(next, { sync: true })
+    },
+    parkAnswer(index) {
+      const { coop } = get()
+      const out = coop && park.answerEvent(coop, index, Date.now())
+      if (!out) return null
+      apply(out.coop, { sync: true })
+      return out.outcome
     },
     parkTeam(ids) {
       const { coop } = get()
@@ -415,22 +445,13 @@ export const useCoop = create((set, get) => {
         gain = { ...PARK_LADDER_REWARD, species: out.species }
       }
       if (kind === 'arena') {
-        const a = park.parkOf(next).arena
-        const fresh = a.week !== week
-        const rating = Math.max(0, (fresh ? PARK_ARENA_START : a.rating) + delta)
-        const arena = {
-          week,
-          rating,
-          best: Math.max(fresh ? PARK_ARENA_START : a.best, rating),
-          day,
-          fights: (a.day === day && !fresh ? a.fights : 0) + 1,
-          wins: a.wins + (won ? 1 : 0),
-        }
-        next = { ...next, park: { ...park.parkOf(next), arena } }
+        const result = park.arenaResult(next, { won, delta, week, day })
+        next = result.coop
+        if (result.promoted) gain = { league: result.promoted }
         if (won) {
           const out = park.reward(next, PARK_ARENA_REWARD)
           next = out.coop
-          gain = { ...PARK_ARENA_REWARD, species: out.species }
+          gain = { ...gain, ...PARK_ARENA_REWARD, species: out.species }
         }
       }
       apply(next, { sync: true })

@@ -217,9 +217,12 @@ function Park({ coop, now }) {
   )
 }
 
+/** A panel over the bottom of the screen (above the tab bar), closed by its ✕ or a tap outside. */
 function Sheet({ title, onClose, children }) {
   return (
-    <section className="card park-sheet">
+    <>
+      <button type="button" className="park-sheet__back" aria-label="Fermer" onClick={onClose} />
+      <section className="card park-sheet" role="dialog" aria-label={title}>
       <header>
         <h2>{title}</h2>
         <button type="button" className="park-x" onClick={onClose} aria-label="Fermer">
@@ -227,7 +230,8 @@ function Sheet({ title, onClose, children }) {
         </button>
       </header>
       {children}
-    </section>
+      </section>
+    </>
   )
 }
 

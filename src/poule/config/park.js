@@ -93,7 +93,7 @@ export const INCUBATORS = 2
  * Hatches a day at the normal price; after that, each one takes more DNA
  * (and amber): ×2 for the first extra one, ×3 for the next, and so on.
  */
-export const HATCH_DAILY = 3
+export const HATCH_DAILY = 6
 /** A third incubator, bought with park money. */
 export const INCUBATOR_PRICE = 5000
 /** Amber skips an incubation: one amber per this many minutes left (at least one). */

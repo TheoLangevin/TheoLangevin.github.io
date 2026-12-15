@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { BUILDING_TIERS, MILESTONES } from '../../config/coop.js'
 import { FACTORY_BOOST, WORLDS, worldById } from '../../config/worlds.js'
-import { PORTAL_GRAIN } from '../../config/coop.js'
 import { buildingLevel } from '../../domain/coop.js'
 import * as rules from '../../domain/worlds.js'
 import { useCoop } from '../../state/useCoop.js'
@@ -47,8 +46,7 @@ export function WorldBar({ coop }) {
 function PortalDialog({ coop, id, onClose }) {
   const open = useCoop((s) => s.openPortal)
   const world = worldById(id)
-  const grain = PORTAL_GRAIN[id] ?? 0
-  const enough = coop.eggs >= world.portal && coop.grain >= grain
+  const enough = coop.eggs >= world.portal
   return (
     <Dialog
       title="Un portail s’ouvre…"
@@ -63,7 +61,7 @@ function PortalDialog({ coop, id, onClose }) {
             open(id)
           }}
         >
-          {enough ? `Ouvrir · 🥚 ${eggs(world.portal)} + 🌾 ${grain}` : `Il faut 🥚 ${eggs(world.portal)} et 🌾 ${grain}`}
+          {enough ? `Ouvrir · 🥚 ${eggs(world.portal)}` : `Il faut 🥚 ${eggs(world.portal)}`}
         </button>
       }
     >
@@ -88,9 +86,6 @@ function PortalDialog({ coop, id, onClose }) {
           {world.mechanic.icon} {world.mechanic.label} : {world.mechanic.detail}
         </li>
         <li>Les mondes restent après un déménagement</li>
-        <li>
-          Le portail demande aussi 🌾 {grain} grains, gagnés en traversant la route (tu en as {eggs(coop.grain)})
-        </li>
       </ul>
       {!enough && <i className="coop-progress" style={{ '--ratio': Math.min(1, coop.eggs / world.portal) }} />}
     </Dialog>

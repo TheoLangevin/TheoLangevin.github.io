@@ -1,4 +1,4 @@
-import { FEATHER_BONUS, MILESTONES, PORTAL_GRAIN } from '../config/coop.js'
+import { FEATHER_BONUS, MILESTONES } from '../config/coop.js'
 import {
   AUTOMATA,
   CONSTELLATIONS,
@@ -55,14 +55,13 @@ export function validWorlds(worlds) {
   })
 }
 
-/** Opens a world's portal: needs the one before it opened, costs eggs. */
+/** Opens a world's portal: needs the one before it opened, costs eggs only. */
 export function openPortal(coop, id) {
   const index = WORLDS.findIndex((world) => world.id === id)
   if (index < 0 || isOpen(coop, id) || (index > 0 && !isOpen(coop, WORLDS[index - 1].id))) return null
   const cost = WORLDS[index].portal
-  const grain = PORTAL_GRAIN[id] ?? 0
-  if (coop.eggs < cost || coop.grain < grain) return null
-  return { ...coop, eggs: coop.eggs - cost, grain: coop.grain - grain, worlds: { ...coop.worlds, [id]: freshWorld(WORLDS[index]) } }
+  if (coop.eggs < cost) return null
+  return { ...coop, eggs: coop.eggs - cost, worlds: { ...coop.worlds, [id]: freshWorld(WORLDS[index]) } }
 }
 
 export const worldOwned = (coop, id, bid) => coop.worlds[id]?.buildings[bid] ?? 0

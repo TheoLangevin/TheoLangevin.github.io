@@ -6,6 +6,15 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-15-portails',
+    date: '15 déc. 2026',
+    title: 'Portails plus simples et nouvelles unités 🌀',
+    items: [
+      '🌀 Les portails des mondes ne coûtent plus que des œufs : plus besoin de grain. Ton grain sert toujours à la mangeoire.',
+      '🔢 Quatre nouvelles unités au-delà du Qn : Qd (quadrilliard), Qt (quintillion), Qtd (quintilliard) et Sx (sextillion).',
+    ],
+  },
+  {
     id: '2026-12-15-park-depth',
     date: '15 déc. 2026',
     title: 'Poule Park : bonheur, labo, élevage et ligues 🦕',

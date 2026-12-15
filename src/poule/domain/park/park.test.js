@@ -131,7 +131,7 @@ describe('Poule Park', () => {
     expect(SPECIES.every((s) => s.icon && s.skill)).toBe(true)
   })
 
-  it('éclosions : 3 par jour au prix normal, puis de plus en plus cher', () => {
+  it('éclosions : 6 par jour au prix normal, puis de plus en plus cher', () => {
     let coop = opened()
     coop = { ...coop, park: { ...P.parkOf(coop), dna: { dodo: 500 }, incubators: [null, null, null] } }
     const take = () => {
@@ -141,7 +141,7 @@ describe('Poule Park', () => {
       coop = { ...coop, park: { ...coop.park, incubators: [null, null, null] } }
       return before - after
     }
-    expect([take(), take(), take(), take(), take()]).toEqual([10, 10, 10, 20, 30])
+    expect(Array.from({ length: 8 }, take)).toEqual([10, 10, 10, 10, 10, 10, 20, 30])
     expect(P.hatchFactor(coop, NOW)).toBe(4)
     expect(P.hatchFactor(coop, NOW + 86_400_000)).toBe(1)
     expect(c.validCoop(coop)).toBe(true)

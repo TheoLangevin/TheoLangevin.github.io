@@ -81,7 +81,7 @@ import { DECOS, MAX_DECOS } from '../config/farm.js'
 import { BOOSTS, BOOST_CAP, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../config/boosts.js'
 import { SECRETS, SECRET_IDS } from '../config/secrets.js'
 import { BLESSING_BOOST, COUNCIL_EVENTS } from '../config/council.js'
-import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
+import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH, RESEARCH_TIERS } from '../config/lab.js'
 import { freshDefense, validDefense } from './defense/progress.js'
 import { fameBonus, freshPark, validPark } from './park/park.js'
 import { foxTake, freshFarm, giveDeco, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
@@ -323,7 +323,7 @@ export const unlocked = (coop, part) => coop.lifetime >= UNLOCKS[part] || (part 
 export const owned = (coop, id) => coop.buildings[id] ?? 0
 
 /** What the farm's buildings cost, the desert's perk off. */
-export const costFactor = (coop) => (coop ? 1 - worldPerk(coop, 'cost') : 1)
+export const costFactor = (coop) => (coop ? (1 - worldPerk(coop, 'cost')) * (1 - Math.min(0.6, lasting(coop, 'cost_'))) : 1)
 export const buildingCost = (id, count, coop = null) => Math.ceil(BUILDING.get(id).cost * COST_GROWTH ** count * costFactor(coop))
 
 /** Buildings to show: the ones revealed, plus the next one as a mystery. */
@@ -339,7 +339,7 @@ export function visibleBuildings(coop) {
 export function settling(coop) {
   if (!(coop.lastRun > 0)) return 1
   // The Déménageuse speeds it up (read without settling, which it changes).
-  const faster = Math.min(0.75, rawHenSum(coop, 'settle'))
+  const faster = Math.min(0.75, rawHenSum(coop, 'settle') + lasting(coop, 'settle'))
   return Math.min(1, coop.total / (coop.lastRun * SETTLE_SHARE * (1 - faster)))
 }
 
@@ -482,7 +482,7 @@ export function bonusSummary(coop, now = Date.now()) {
     return { label: `${b.icon} ${b.label} (${count})`, value: times(mult), detail: parts.join(' · ') || 'aucun bonus' }
   })
   const events = []
-  if (now < coop.frenzyUntil) events.push({ label: '⚡ Frénésie', value: times(FRENZY_MULTIPLIER) })
+  if (now < coop.frenzyUntil) events.push({ label: '⚡ Frénésie', value: times(frenzyMultiplier(coop)) })
   if (isFed(coop, now)) events.push({ label: '🌾 Poules nourries', value: times(FED_MULTIPLIER) })
   for (const b of runningBoosts(coop, now)) events.push({ label: `${b.icon} Boost ${b.label}`, value: `${times(b.factor ?? 1)} · ${Math.ceil(b.left / 60000)} min` })
   if (settled < 1) events.push({ label: '🚚 Installation après déménagement', value: `${Math.floor(settled * 100)} %`, detail: 'Les bonus des poules et des collections montent avec' })
@@ -532,7 +532,9 @@ function productionOf(coop) {
 export const isFed = (coop, now) => now < coop.fedUntil
 /** Eggs a second right now: production with the frenzy, the fed hens and the running Ponte boosts (as tick lays them). */
 export const liveProduction = (coop, now) => production(coop) * eventMultiplier(coop, now) * Math.min(BOOST_CAP, boostFactor(coop, now, 'prod'))
-export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? FRENZY_MULTIPLIER : 1) * (isFed(coop, now) ? FED_MULTIPLIER : 1)
+/** The frenzy's multiplier (×3, more with the lab's party chemistry). */
+export const frenzyMultiplier = (coop) => FRENZY_MULTIPLIER + lasting(coop, 'frenzyPower')
+export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? frenzyMultiplier(coop) : 1) * (isFed(coop, now) ? FED_MULTIPLIER : 1)
 
 /* ---------- Boosts (config/boosts.js) ---------- */
 
@@ -601,13 +603,30 @@ export function lasting(coop, key) {
 export const researchCost = (coop, id) => Math.ceil(RESEARCH_BY.get(id).cost * RESEARCH_GROWTH ** labLevel(coop, id))
 export const researchHours = (coop, id) => {
   const r = RESEARCH_BY.get(id)
-  return r.hours[Math.min(r.hours.length - 1, labLevel(coop, id))]
+  return r.hours[Math.min(r.hours.length - 1, labLevel(coop, id))] * (1 - Math.min(0.6, lasting(coop, 'labSpeed')))
+}
+
+/** Research levels done in all. */
+export const researchDone = (coop) => Object.values(coop.research?.levels ?? {}).reduce((a, n) => a + n, 0)
+/** Whether a floor of the tree is open. */
+export const tierOpen = (coop, tier) => researchDone(coop) >= (RESEARCH_TIERS[tier] ?? Infinity)
+/**
+ * Why a research can't be started (null when it can, eggs aside): its floor
+ * is closed, it needs another research first, or the other doctrine was chosen.
+ */
+export function researchLock(coop, id) {
+  const r = RESEARCH_BY.get(id)
+  if (!r) return 'unknown'
+  if (!tierOpen(coop, r.tier ?? 1)) return 'tier'
+  if (r.requires && labLevel(coop, r.requires[0]) < r.requires[1]) return 'requires'
+  if (r.excludes && labLevel(coop, r.excludes) > 0) return 'excluded'
+  return null
 }
 
 /** Starts a research (one at a time) with eggs. */
 export function startResearch(coop, id, now) {
   const r = RESEARCH_BY.get(id)
-  if (!r || coop.research?.current || labLevel(coop, id) >= r.max || coop.eggs < researchCost(coop, id)) return null
+  if (!r || coop.research?.current || researchLock(coop, id) || labLevel(coop, id) >= r.max || coop.eggs < researchCost(coop, id)) return null
   return { ...coop, eggs: coop.eggs - researchCost(coop, id), research: { ...coop.research, current: { id, until: now + researchHours(coop, id) * 3_600_000 } } }
 }
 
@@ -875,7 +894,7 @@ export function tick(coop, seconds, now, extra = 1) {
   const boosted = overlap(coop.frenzyUntil, seconds, now)
   const rate = production(coop) * Math.min(BOOST_CAP, boostFactor(coop, now, 'prod') * extra)
   const fed = fedFactor(coop, seconds, now)
-  const grown = gain(advanceWorlds(coop, seconds * fed, 1, now), rate * (seconds + boosted * (FRENZY_MULTIPLIER - 1)) * fed)
+  const grown = gain(advanceWorlds(coop, seconds * fed, 1, now), rate * (seconds + boosted * (frenzyMultiplier(coop) - 1)) * fed)
   return { ...grown, played: coop.played + seconds, bestPps: Math.max(coop.bestPps, rate * eventMultiplier(coop, now)) }
 }
 
@@ -1206,7 +1225,7 @@ export function caughtGolden(coop, now, roll, rollRarity, rollHen, { night = fal
     return { coop: { ...counted, frenzyUntil: Math.max(coop.frenzyUntil, now) + frenzySeconds(coop) * 1000 }, reward: 'frenzy' }
   }
   if (reward.id === 'rain') {
-    const eggs = (production(coop) * RAIN_SECONDS + tapValue(coop) * 30) * (1 + henSum(coop, 'rain'))
+    const eggs = (production(coop) * RAIN_SECONDS + tapValue(coop) * 30) * (1 + henSum(coop, 'rain') + lasting(coop, 'rain'))
     return { coop: gain(counted, eggs), reward: 'rain', eggs }
   }
   const event = activeEvent(now)
@@ -1289,7 +1308,7 @@ export function buyCosmic(coop) {
 
 export const feathersFor = (lifetime, bonus = 0) => Math.floor(Math.cbrt(lifetime / FEATHER_BASE) * (1 + bonus))
 /** Feathers the eggs laid in all are worth, the nebula's perk on. */
-const featherTarget = (coop) => feathersFor(coop.lifetime, worldPerk(coop, 'feathers'))
+const featherTarget = (coop) => feathersFor(coop.lifetime, worldPerk(coop, 'feathers') + lasting(coop, 'feathers'))
 export const featherGain = (coop) => Math.max(0, featherTarget(coop) - coop.feathers)
 /** Feathers spent on talents: every level bought so far. */
 export const talentsSpent = (coop) =>
@@ -1596,8 +1615,10 @@ export function sendExpedition(coop, hen, place, kind, now) {
   const trip = EXPEDITIONS.find((e) => e.id === kind)
   if (!trip || !coop.hens[hen] || !placeOk(coop, place) || coop.expeditions.length >= maxExpeditions(coop)) return null
   if (coop.expeditions.some((e) => e.hen === hen)) return null
-  const seconds = trip.hours * 3600 * (has(coop, 'traveler') ? 0.75 : 1)
-  const amount = Math.max(100, placePps(coop, place) * seconds * EXPEDITION_SHARE * levelScale(coop.hens[hen]))
+  const seconds = trip.hours * 3600 * (has(coop, 'traveler') ? 0.75 : 1) * (1 - Math.min(0.5, lasting(coop, 'trip')))
+  // The haul is what the full trip would bring (shorter boots don't make it smaller), bigger with the bags.
+  const full = trip.hours * 3600 * (has(coop, 'traveler') ? 0.75 : 1)
+  const amount = Math.max(100, placePps(coop, place) * full * EXPEDITION_SHARE * levelScale(coop.hens[hen]) * (1 + lasting(coop, 'haul')))
   const expedition = { hen, place, kind, start: now, end: now + seconds * 1000, amount, tickets: trip.tickets, fragments: trip.fragments }
   return { ...unequipHen(coop, hen), expeditions: [...coop.expeditions, expedition] }
 }

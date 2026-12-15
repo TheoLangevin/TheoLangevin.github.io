@@ -82,6 +82,11 @@
   font-size: 12px;
 }
 
+.coop-boostchip {
+  background: #b9f0cf;
+  color: #0d3b23;
+}
+
 .coop-hen {
   position: absolute;
   z-index: 2;

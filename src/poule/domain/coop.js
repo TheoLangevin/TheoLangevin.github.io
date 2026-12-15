@@ -484,7 +484,7 @@ export function bonusSummary(coop, now = Date.now()) {
   const events = []
   if (now < coop.frenzyUntil) events.push({ label: '⚡ Frénésie', value: times(FRENZY_MULTIPLIER) })
   if (isFed(coop, now)) events.push({ label: '🌾 Poules nourries', value: times(FED_MULTIPLIER) })
-  for (const b of runningBoosts(coop, now)) events.push({ label: `${b.icon} Boost ${b.label}`, value: `${Math.ceil(b.left / 60000)} min` })
+  for (const b of runningBoosts(coop, now)) events.push({ label: `${b.icon} Boost ${b.label}`, value: `${times(b.factor ?? 1)} · ${Math.ceil(b.left / 60000)} min` })
   if (settled < 1) events.push({ label: '🚚 Installation après déménagement', value: `${Math.floor(settled * 100)} %`, detail: 'Les bonus des poules et des collections montent avec' })
   const tapBase = tapValue(coop, 0) / eventMultiplier(coop, 0)
   const worlds = WORLDS.filter((w) => isOpen(coop, w.id)).map((w) => ({
@@ -530,6 +530,8 @@ function productionOf(coop) {
 }
 
 export const isFed = (coop, now) => now < coop.fedUntil
+/** Eggs a second right now: production with the frenzy, the fed hens and the running Ponte boosts (as tick lays them). */
+export const liveProduction = (coop, now) => production(coop) * eventMultiplier(coop, now) * Math.min(BOOST_CAP, boostFactor(coop, now, 'prod'))
 export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? FRENZY_MULTIPLIER : 1) * (isFed(coop, now) ? FED_MULTIPLIER : 1)
 
 /* ---------- Boosts (config/boosts.js) ---------- */

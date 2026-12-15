@@ -12,6 +12,7 @@ export const PATCH_NOTES = Object.freeze([
     items: [
       '🌀 Le dernier monde est maintenant le plus dur : son portail coûte 10 Qn d’œufs.',
       '🏗️ Ses bâtiments coûtent 20 fois plus cher au départ et leur prix monte bien plus vite.',
+      '🔄 Le Pays des Songes repart de zéro pour tout le monde : son portail est refermé. Les décorations déjà gagnées restent dans ta remise.',
     ],
   },
   {

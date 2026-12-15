@@ -170,3 +170,22 @@ test('le Pays des Songes est le monde le plus dur : portail à 10 Qn, bâtiments
   expect(w.openPortal(s, 'dream')).toBe(null)
   expect(w.isOpen(w.openPortal({ ...s, eggs: 1e25 }, 'dream'), 'dream')).toBe(true)
 })
+
+test('remise à zéro : le Pays des Songes se referme une fois sur les anciennes sauvegardes', () => {
+  const base = allOpen(1e12)
+  const old = { ...base, world: 'dream', wsteps: ['dream:0', 'island:0'], bosses: { dream: { level: 2, day: '2026-12-15', tries: 0 } } }
+  delete old.resets
+  const up = c.upgradeCoop(old)
+  expect(up.worlds.dream).toBe(undefined)
+  expect(Boolean(up.worlds.nebula)).toBe(true)
+  expect(up.world).toBe('farm')
+  expect(up.wsteps).toEqual(['island:0'])
+  expect(up.bosses.dream).toBe(undefined)
+  expect(up.resets).toBe(1)
+  expect(c.validCoop(up)).toBe(true)
+  // reopened under the new rules: it stays open
+  const again = w.openPortal({ ...up, eggs: 1e25 }, 'dream')
+  expect(Boolean(c.upgradeCoop(again).worlds.dream)).toBe(true)
+  // a new farm needs no reset
+  expect(c.freshCoop(NOW).resets).toBe(1)
+})

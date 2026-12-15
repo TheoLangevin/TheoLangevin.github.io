@@ -287,7 +287,9 @@ function Stage({ coop }) {
   const now = Date.now()
   const frenzy = now < coop.frenzyUntil
   const skin = COOP_SKINS.find((s) => s.id === coop.skin.hen)
-  const pps = rules.production(coop) * rules.eventMultiplier(coop, now)
+  // What is laid now, boosts included (the counter grows at this rate).
+  const pps = rules.liveProduction(coop, now)
+  const boosts = rules.runningBoosts(coop, now).filter((b) => b.kind === 'prod' || b.kind === 'tap')
   const event = rules.activeEvent(now)
 
   const onTap = (event) => {
@@ -324,6 +326,11 @@ function Stage({ coop }) {
           <span className="coop-settle">🚚 Les poules s’installent : {Math.floor(rules.settling(coop) * 100)} %</span>
         )}
         {frenzy && <span className="coop-frenzy">Frénésie ×3 · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
+        {boosts.map((b) => (
+          <span key={b.id} className="coop-frenzy coop-boostchip">
+            {b.icon} {b.label} · {b.left >= 60_000 ? `${Math.ceil(b.left / 60_000)} min` : `${Math.ceil(b.left / 1000)} s`}
+          </span>
+        ))}
       </div>
       {bonus && <BonusSheet coop={coop} onClose={() => setBonus(false)} />}
       <button

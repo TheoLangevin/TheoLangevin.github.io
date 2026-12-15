@@ -6,6 +6,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-15-songes',
+    date: '15 déc. 2026',
+    title: 'Le Pays des Songes devient un vrai défi 🌙',
+    items: [
+      '🌀 Le dernier monde est maintenant le plus dur : son portail coûte 10 Qn d’œufs.',
+      '🏗️ Ses bâtiments coûtent 20 fois plus cher au départ et leur prix monte bien plus vite.',
+      '🔄 Le Pays des Songes repart de zéro pour tout le monde : son portail est refermé. Les décorations déjà gagnées restent dans ta remise.',
+    ],
+  },
+  {
     id: '2026-12-15-lab-tree',
     date: '15 déc. 2026',
     title: 'Le Labo du poulailler s’agrandit 🔬',

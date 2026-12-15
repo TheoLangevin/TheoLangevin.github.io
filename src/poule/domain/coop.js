@@ -199,6 +199,8 @@ const LATER_FIELDS = () => ({
   cosmic: 0,
   wshop: { day: '', n: {} },
   wsteps: [],
+  /** Resets done by the game on old saves (see RESETS): a new coop needs none of them. */
+  resets: RESETS.length,
   defense: freshDefense(),
   park: freshPark(),
 })
@@ -206,8 +208,31 @@ const LATER_FIELDS = () => ({
 /** A saved coop from an older version, with the fields added since. */
 export function upgradeCoop(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
-  return { ...LATER_FIELDS(), ...raw }
+  const done = Number.isInteger(raw.resets) ? raw.resets : 0
+  let coop = { ...LATER_FIELDS(), ...raw }
+  for (let i = done; i < RESETS.length; i++) coop = RESETS[i](coop)
+  return { ...coop, resets: Math.max(done, RESETS.length) }
 }
+
+/** Takes a world back to closed: its portal, buildings, boss and steps (decorations won stay in the shed). */
+function closeWorld(coop, id) {
+  if (!coop.worlds?.[id]) return coop
+  const { [id]: _world, ...worlds } = coop.worlds
+  const { [id]: _boss, ...bosses } = coop.bosses ?? {}
+  return {
+    ...coop,
+    worlds,
+    bosses,
+    world: coop.world === id ? 'farm' : coop.world,
+    wsteps: (coop.wsteps ?? []).filter((key) => !key.startsWith(`${id}:`)),
+  }
+}
+
+/**
+ * One-time resets of old saves, in order; `coop.resets` counts the ones done.
+ * 1. 15 Dec 2026: the Pays des Songes became much harder; every player starts it again.
+ */
+const RESETS = [(coop) => closeWorld(coop, 'dream')]
 
 const has = (coop, perk) => coop.perks.includes(perk)
 export const henSlots = (coop) => HEN_SLOTS + (has(coop, 'fourth-slot') ? 1 : 0) + (has(coop, 'fifth-slot') ? 1 : 0)

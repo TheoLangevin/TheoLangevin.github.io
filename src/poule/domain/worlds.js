@@ -67,8 +67,9 @@ export function openPortal(coop, id) {
 export const worldOwned = (coop, id, bid) => coop.worlds[id]?.buildings[bid] ?? 0
 
 export const worldCost = (world, building, count, n = 1) => {
-  const base = building.cost * WORLD_COST_GROWTH ** count
-  return Math.ceil((base * (WORLD_COST_GROWTH ** n - 1)) / (WORLD_COST_GROWTH - 1))
+  const growth = world.growth ?? WORLD_COST_GROWTH
+  const base = building.cost * growth ** count
+  return Math.ceil((base * (growth ** n - 1)) / (growth - 1))
 }
 
 /** Share the world's factories add to its production. */

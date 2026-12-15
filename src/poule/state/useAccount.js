@@ -195,6 +195,11 @@ export const useAccount = create((set, get) => {
      * (today's challenge), or all time: 'lp' (leagues), 'tokens', 'xp', 'bestMultiplier'.
      */
     /** Le Poule Park: this week's arena board, with teams (empty without an account). */
+    /** Le Sommet: this week's tower board (empty without an account). */
+    async towerBoard() {
+      return runtime.sync ? runtime.sync.towerBoard(20) : []
+    },
+
     async parkBoard() {
       return runtime.sync ? runtime.sync.parkBoard(50) : []
     },

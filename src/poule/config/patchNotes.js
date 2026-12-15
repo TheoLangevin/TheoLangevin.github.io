@@ -6,6 +6,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-15-sommet',
+    date: '15 déc. 2026',
+    title: 'Le Sommet ⛰️ pour les plus grandes fermes',
+    items: [
+      '⛰️ À 1 Qd d’œufs pondus, un nouvel onglet s’ouvre au Poulailler : le Sommet.',
+      '🌟 Transcendance : un déménagement en plus grand. Ta ferme et tous tes mondes repartent de zéro, et tu gagnes de l’Essence : chacune donne +50 % de production pour toujours.',
+      '✨ Dépense ton Essence en 11 Vertus : production, toucher, œufs dorés, plumes, labo, frénésie, portails moins chers…',
+      '🗼 La Tour infinie : tape le gardien pendant 30 s, et grimpe d’un coup tous les étages que tu bats. 3 essais par jour, un classement chaque semaine, et ton record donne +1 % de production par étage.',
+      '🛡️ Équipement : casques, plastrons, éperons et amulettes à trouver dans la Tour, du commun au mythique. Améliore-les avec tes éclats 💎 et fusionne-en 3 pour un objet plus rare.',
+    ],
+  },
+  {
     id: '2026-12-15-songes-dur',
     date: '15 déc. 2026',
     title: 'Pays des Songes : mode cauchemar 😱',

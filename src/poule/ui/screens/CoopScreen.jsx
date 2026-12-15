@@ -49,6 +49,8 @@ import { BoostBar, Secrets } from '../coop/Boosts.jsx'
 import Lab, { ChallengePicker } from '../coop/Lab.jsx'
 import Garden, { Bourse } from '../coop/Garden.jsx'
 import Council, { CouncilBanner } from '../coop/Council.jsx'
+import { Gear, Tower, Transcend } from '../coop/Summit.jsx'
+import { summitOpen } from '../../domain/summit.js'
 import { moveSpeedup, nextGoal } from '../../domain/goal.js'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -68,6 +70,7 @@ const SECTIONS = [
   { id: 'goals', label: 'Objectifs', parts: ['goals', 'prestige', 'trophies'] },
   { id: 'atelier', label: 'Atelier', parts: ['council', 'lab', 'bourse', 'secrets'] },
   { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins'] },
+  { id: 'summit', label: '⛰️', parts: ['ascend', 'tower', 'gear'] },
 ]
 
 /** When the newer parts open (one at a time, so a new player is not flooded). */
@@ -76,6 +79,9 @@ const OPENS = {
   bourse: (coop) => coop.lifetime >= 1e9 || Object.keys(coop.stocks ?? {}).length > 0,
   lab: (coop) => coop.moves >= 1 || Boolean(coop.research?.current) || Object.keys(coop.research?.levels ?? {}).length > 0,
   secrets: (coop) => (coop.secrets?.length ?? 0) > 0 || coop.lifetime >= 1e7,
+  ascend: summitOpen,
+  tower: summitOpen,
+  gear: summitOpen,
 }
 
 /** Parts already seen by this player (for the « Nouveau ! » badge). */
@@ -139,6 +145,11 @@ export default function CoopScreen() {
       { id: 'secrets', label: '🤫 Secrets' },
     ].filter((p) => OPENS[p.id](coop)),
     ...(coop.legendAt ? [{ id: 'council', label: '👑 Conseil' }] : []),
+    ...[
+      { id: 'ascend', label: '🌟 Transcendance' },
+      { id: 'tower', label: '🗼 Tour' },
+      { id: 'gear', label: '🛡️ Équipement' },
+    ].filter((p) => OPENS[p.id](coop)),
   ].map((p) => (OPENS[p.id] && !seen.has(p.id) ? { ...p, fresh: true } : p))
   // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
   const sections = SECTIONS.map((section) => ({ ...section, parts: parts.filter((p) => section.parts.includes(p.id)) })).filter((section) => section.parts.length)
@@ -180,7 +191,11 @@ export default function CoopScreen() {
       {(rules.unlocked(coop, 'upgrades') || coop.grain > 0) && <RoadLink coop={coop} />}
       <div className="coop-nav">
         {sections.length > 1 && (
-          <div className="segmented coop-sections" role="tablist" aria-label="Poulailler">
+          <div
+            className={`segmented coop-sections${sections.some((x) => x.id === 'summit') ? ' has-summit' : ''}`}
+            role="tablist"
+            aria-label="Poulailler"
+          >
             {sections.map((section) => (
               <button
                 key={section.id}
@@ -189,7 +204,7 @@ export default function CoopScreen() {
                 aria-selected={section === current}
                 onClick={() => pick(section.parts.some((p) => p.id === tab) ? tab : section.parts[0].id)}
               >
-                {section.label}
+                {section.id === 'summit' ? <span aria-label="Sommet">⛰️</span> : section.label}
                 {section.id === 'goals' && claimable && <i className="coop-sections__dot" aria-label="à récupérer" />}
                 {section.parts.some((p) => p.fresh) && <i className="coop-sections__dot coop-sections__dot--new" aria-label="nouveau" />}
               </button>
@@ -230,6 +245,9 @@ export default function CoopScreen() {
       {shown === 'garden' && <Garden coop={coop} now={now} />}
       {shown === 'bourse' && <Bourse coop={coop} now={now} />}
       {shown === 'council' && <Council coop={coop} now={now} />}
+      {shown === 'ascend' && <Transcend coop={coop} />}
+      {shown === 'tower' && <Tower coop={coop} />}
+      {shown === 'gear' && <Gear coop={coop} />}
       <LegendFinale />
       <PortalOverlay />
       <Away />

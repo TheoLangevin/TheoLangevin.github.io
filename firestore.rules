@@ -351,6 +351,20 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
+    // Le Sommet: the week's tower line. The floor never above the save's
+    // best of the week (summit.tower.top).
+    match /tower/{week}/entries/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['pseudo', 'floor', 'updatedAt'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.floor is int && request.resource.data.floor >= 1 && request.resource.data.floor <= 100000
+        && request.resource.data.floor <= get(/databases/$(database)/documents/users/$(uid)).data.save.coop.get('summit', {}).get('tower', {}).get('top', 0)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
+    }
+
     // Le Poule Park: the week's arena line (points and team). Points never
     // above the save's (or the week's start); the team is capped by the game.
     match /park/{week}/teams/{uid} {

@@ -325,7 +325,7 @@ function Stage({ coop }) {
         {rules.settling(coop) < 1 && (
           <span className="coop-settle">🚚 Les poules s’installent : {Math.floor(rules.settling(coop) * 100)} %</span>
         )}
-        {frenzy && <span className="coop-frenzy">Frénésie ×3 · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
+        {frenzy && <span className="coop-frenzy">Frénésie ×{String(Math.round(rules.frenzyMultiplier(coop) * 10) / 10).replace('.', ',')} · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
         {boosts.map((b) => (
           <span key={b.id} className="coop-frenzy coop-boostchip">
             {b.icon} {b.label} · {b.left >= 60_000 ? `${Math.ceil(b.left / 60_000)} min` : `${Math.ceil(b.left / 1000)} s`}

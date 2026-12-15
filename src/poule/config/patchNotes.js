@@ -6,6 +6,18 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-15-lab-tree',
+    date: '15 déc. 2026',
+    title: 'Le Labo du poulailler s’agrandit 🔬',
+    items: [
+      '🏗️ Le labo a maintenant 4 étages : Ferme, Biotechnologie, Science des œufs et Cosmologie. Chaque étage s’ouvre quand tu as assez de niveaux de recherche (40, 90 puis 140).',
+      '🧪 22 nouvelles recherches : moins cher à construire, plus de plumes, pluie d’œufs plus riche, expéditions plus rapides et mieux remplies, frénésie plus forte, labo plus rapide…',
+      '🔗 Certaines recherches en demandent d’autres avant : monte bien la première pour débloquer la suivante.',
+      '⚖️ Doctrines : à l’étage 2 et à l’étage 3, choisis une voie pour toujours (production ou toucher, or ou temps). L’autre se ferme.',
+      '🥚 Tout en haut, l’Œuf oméga : +500 % de production pour les fermes qui iront jusque-là.',
+    ],
+  },
+  {
     id: '2026-12-15-park-depth',
     date: '15 déc. 2026',
     title: 'Poule Park : bonheur, labo, élevage et ligues 🦕',

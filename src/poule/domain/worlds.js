@@ -187,9 +187,11 @@ export function automataBuy(coop, limit = 25) {
   let bought = 0
   for (const id of Object.keys(coop.worlds)) {
     const world = worldById(id)
+    if (world.manual) continue
     for (let i = 0; i < limit; i++) {
       const { shown } = visibleWorldBuildings(next, id)
       const cheapest = shown
+        .filter((b) => !worldBuildingLock(next, id, b.id))
         .map((b) => ({ b, cost: worldCost(world, b, worldOwned(next, id, b.id)) }))
         .sort((a, b) => a.cost - b.cost)[0]
       if (!cheapest || cheapest.cost > next.worlds[id].amount * AUTOMATA.share) break
@@ -277,10 +279,23 @@ export function claimStep(coop, id, index) {
 }
 
 /** Buys `n` buildings of a world ('max': as many as affordable). */
+/**
+ * What a world's building still waits for, in a world with a `chain`: that many
+ * of the building before it. Null when it can be bought.
+ */
+export function worldBuildingLock(coop, id, bid) {
+  const world = worldById(id)
+  const index = world?.buildings.findIndex((b) => b.id === bid) ?? -1
+  if (!world?.chain || index < 1) return null
+  const before = world.buildings[index - 1]
+  const owned = worldOwned(coop, id, before.id)
+  return owned >= world.chain ? null : { building: before, need: world.chain, owned }
+}
+
 export function buyWorldBuildings(coop, id, bid, n) {
   const world = worldById(id)
   const building = world?.buildings.find((b) => b.id === bid)
-  if (!building || !isOpen(coop, id)) return coop
+  if (!building || !isOpen(coop, id) || worldBuildingLock(coop, id, bid)) return coop
   const owned = worldOwned(coop, id, bid)
   const amount = coop.worlds[id].amount
   let count = n

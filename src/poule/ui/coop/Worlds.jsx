@@ -210,6 +210,7 @@ export function WorldView({ coop }) {
           const cost = rules.worldCost(world, b, n, qty)
           const out = rules.worldBuildingPps(coop, world.id, b)
           const milestone = MILESTONES.find((m) => n < m)
+          const lock = rules.worldBuildingLock(coop, world.id, b.id)
           return (
             <li key={b.id} className={`coop-row${b.factory ? ' is-factory' : ''}`}>
               <span className="coop-row__icon" aria-hidden="true">
@@ -226,15 +227,26 @@ export function WorldView({ coop }) {
                       ? `${eggs(out)} ${cur.icon}/s`
                       : `+${eggs(b.pps)} ${cur.icon}/s chacun`}
                 </small>
+                {lock && (
+                  <small className="world-lock">
+                    🔒 Il faut {lock.need} {lock.building.icon} {lock.building.label} ({lock.owned}/{lock.need})
+                  </small>
+                )}
                 {n > 0 && milestone && !b.factory && (
                   <small className="muted">
                     Niveau {buildingLevel(n) + 1} à {milestone} ({n}/{milestone})
                   </small>
                 )}
               </div>
-              <button type="button" className="coop-buy" disabled={w.amount < cost} onClick={() => s.buy(b.id)}>
-                {qty > 1 && <small>×{qty}</small>}
-                {cur.icon} {eggs(cost)}
+              <button type="button" className="coop-buy" disabled={Boolean(lock) || w.amount < cost} onClick={() => s.buy(b.id)}>
+                {lock ? (
+                  '🔒'
+                ) : (
+                  <>
+                    {qty > 1 && <small>×{qty}</small>}
+                    {cur.icon} {eggs(cost)}
+                  </>
+                )}
               </button>
             </li>
           )

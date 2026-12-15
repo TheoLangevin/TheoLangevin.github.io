@@ -8,7 +8,7 @@ const NOW = Date.UTC(2026, 11, 7, 12)
 
 /** Every world open, each with `lifetime` produced and a few buildings. */
 function allOpen(lifetime = 1e12) {
-  let s = { ...c.freshCoop(NOW), eggs: 1e20, grain: 1e6 }
+  let s = { ...c.freshCoop(NOW), eggs: 1e26, grain: 1e6 }
   for (const world of WORLDS) s = w.openPortal(s, world.id)
   const worlds = {}
   for (const world of WORLDS) worlds[world.id] = { ...s.worlds[world.id], amount: lifetime, lifetime, buildings: { [world.buildings[0].id]: 10 } }
@@ -155,4 +155,18 @@ test('toucher : le gain se lit même avec un énorme stock d’œufs', () => {
   const s = { ...c.freshCoop(NOW), eggs: 6e20 }
   expect(c.tap(s, 1, NOW).eggs - s.eggs).toBe(0)
   expect(c.tapEarned(s, 1, NOW) > 0).toBe(true)
+})
+
+test('le Pays des Songes est le monde le plus dur : portail à 10 Qn, bâtiments plus chers et qui montent plus vite', () => {
+  const byId = (id) => WORLDS.find((world) => world.id === id)
+  const dream = byId('dream')
+  const nebula = byId('nebula')
+  expect(dream.portal).toBe(1e25)
+  expect(dream.growth).toBe(1.25)
+  expect(w.worldCost(dream, dream.buildings[0], 50) / w.worldCost(nebula, nebula.buildings[0], 50)).toBeGreaterThan(1e3)
+  let s = { ...c.freshCoop(NOW), eggs: 1e20 }
+  for (const world of WORLDS.slice(0, -1)) s = w.openPortal(s, world.id)
+  expect(w.isOpen(s, 'nebula')).toBe(true)
+  expect(w.openPortal(s, 'dream')).toBe(null)
+  expect(w.isOpen(w.openPortal({ ...s, eggs: 1e25 }, 'dream'), 'dream')).toBe(true)
 })

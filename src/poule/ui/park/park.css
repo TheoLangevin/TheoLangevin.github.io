@@ -7,11 +7,13 @@
   /* Room under the last button: the Jouer button rises above the tab bar, and iPhones keep a strip for the home bar. */
   padding-bottom: calc(44px + var(--safe-bottom));
 }
-.park h2 {
+.park h2,
+.park-layer h2 {
   margin: 0 0 6px;
   font: 400 20px/1.15 var(--display);
 }
-.park h3 {
+.park h3,
+.park-layer h3 {
   margin: 10px 0 4px;
   font-size: 14px;
 }
@@ -882,4 +884,22 @@
 .park-promo {
   color: var(--gold-deep);
   font-size: 18px;
+}
+/* Panels and fights are drawn in <body>, over everything (the tab bar too). */
+.park-layer {
+  position: relative;
+  z-index: 1000;
+  font-family: var(--body);
+  color: var(--ink);
+}
+.park-layer.park-fight {
+  position: fixed;
+}
+.park-sheet header {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  margin: -16px -16px 0;
+  padding: 16px 16px 6px;
+  background: var(--card);
 }

@@ -390,3 +390,9 @@
 .coop-row.is-done {
   opacity: 0.6;
 }
+
+/* A building of the Pays des Songes waiting for the one before it. */
+.world-lock {
+  color: var(--warn, #b45309);
+  font-weight: 700;
+}

@@ -6,6 +6,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-15-songes-dur',
+    date: '15 déc. 2026',
+    title: 'Pays des Songes : mode cauchemar 😱',
+    items: [
+      '🏗️ Les bâtiments du Pays des Songes coûtent maintenant 1 000 fois plus cher qu’avant, et leur prix grimpe de 35 % à chaque achat.',
+      '🔗 Chaque bâtiment demande d’abord 25 exemplaires du précédent.',
+      '🤖 Les automates de la Cité n’y achètent plus rien : tout se fait à la main.',
+    ],
+  },
+  {
     id: '2026-12-15-songes',
     date: '15 déc. 2026',
     title: 'Le Pays des Songes devient un vrai défi 🌙',

@@ -154,8 +154,14 @@ export const WORLDS = Object.freeze(
       label: 'Le Pays des Songes',
       currency: { icon: '🫧', label: 'bulles de rêve' },
       portal: 1e25,
-      /** The last world is the hardest: dear portal, dear buildings, steeper prices. */
-      growth: 1.25,
+      /**
+       * The last world is the hardest: dear portal, very dear buildings, very
+       * steep prices, each building needs `chain` of the one before it, and
+       * the city's automata do not buy here.
+       */
+      growth: 1.35,
+      chain: 25,
+      manual: true,
       hat: '🎩',
       perk: { key: 'golden', per: 0.03, max: 0.6, label: 'Œufs dorés' },
       mechanic: { icon: '💤', label: 'Rêves', detail: 'Plus tu es parti longtemps, plus le rêve rapporte : jusqu’à ×3 au retour.' },
@@ -169,7 +175,7 @@ export const WORLDS = Object.freeze(
           ['rainbow', '🌈', 'Arc-en-ciel'],
           ['moon', '🌙', 'Lune couveuse'],
         ],
-        640000,
+        3.2e7,
         243,
         { id: 'dream-factory' },
       ),

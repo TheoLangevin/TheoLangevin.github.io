@@ -114,7 +114,7 @@ test('comptoirs : la monnaie du monde achète pour la ferme, prix qui double, li
 })
 
 test('paliers : récompenses une fois, monument pour la ferme au dernier', () => {
-  let s = allOpen(1e20)
+  let s = allOpen(1e24)
   expect(w.stepsReady(s)).toBe(WORLDS.length * WORLD_STEPS.length)
   for (let i = 0; i < WORLD_STEPS.length; i++) s = w.claimStep(s, 'island', i)
   expect(w.claimStep(s, 'island', 0)).toBe(null)
@@ -162,7 +162,7 @@ test('le Pays des Songes est le monde le plus dur : portail à 10 Qn, bâtiments
   const dream = byId('dream')
   const nebula = byId('nebula')
   expect(dream.portal).toBe(1e25)
-  expect(dream.growth).toBe(1.25)
+  expect(dream.growth).toBe(1.35)
   expect(w.worldCost(dream, dream.buildings[0], 50) / w.worldCost(nebula, nebula.buildings[0], 50)).toBeGreaterThan(1e3)
   let s = { ...c.freshCoop(NOW), eggs: 1e20 }
   for (const world of WORLDS.slice(0, -1)) s = w.openPortal(s, world.id)
@@ -188,4 +188,22 @@ test('remise à zéro : le Pays des Songes se referme une fois sur les anciennes
   expect(Boolean(c.upgradeCoop(again).worlds.dream)).toBe(true)
   // a new farm needs no reset
   expect(c.freshCoop(NOW).resets).toBe(1)
+})
+
+test('Pays des Songes : chaque bâtiment demande 25 du précédent, et les automates n’y achètent rien', () => {
+  let s = allOpen(1e12)
+  const dream = WORLDS.find((world) => world.id === 'dream')
+  const [first, second] = dream.buildings
+  s = { ...s, worlds: { ...s.worlds, dream: { ...s.worlds.dream, amount: 1e300, lifetime: 1e300, buildings: {} } } }
+  expect(w.worldBuildingLock(s, 'dream', first.id)).toBe(null)
+  expect(w.worldBuildingLock(s, 'dream', second.id).need).toBe(25)
+  expect(w.buyWorldBuildings(s, 'dream', second.id, 1)).toBe(s)
+  s = w.buyWorldBuildings(s, 'dream', first.id, 25)
+  expect(w.worldBuildingLock(s, 'dream', second.id)).toBe(null)
+  expect(w.worldOwned(w.buyWorldBuildings(s, 'dream', second.id, 1), 'dream', second.id)).toBe(1)
+  // other worlds have no chain
+  expect(w.worldBuildingLock(s, 'island', WORLDS[0].buildings[2].id)).toBe(null)
+  // the automata leave the dream alone
+  const auto = { ...s, worlds: { ...s.worlds, city: { ...s.worlds.city, buildings: { ...s.worlds.city.buildings, robot: 1 }, auto: true } } }
+  if (w.automataOn(auto)) expect(w.automataBuy(auto).coop.worlds.dream).toEqual(auto.worlds.dream)
 })

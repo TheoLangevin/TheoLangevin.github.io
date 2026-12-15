@@ -34,7 +34,7 @@ export function WorldBar({ coop }) {
         {next && (
           <button type="button" className="worldbar__portal" onClick={() => setPortal(next.id)}>
             <span aria-hidden="true">🌀</span> {next.icon} ?
-            <i style={{ '--ratio': Math.min(1, coop.eggs / next.portal) }} />
+            <i style={{ '--ratio': Math.min(1, coop.eggs / rules.portalCost(coop, next.id)) }} />
           </button>
         )}
       </nav>
@@ -46,7 +46,8 @@ export function WorldBar({ coop }) {
 function PortalDialog({ coop, id, onClose }) {
   const open = useCoop((s) => s.openPortal)
   const world = worldById(id)
-  const enough = coop.eggs >= world.portal
+  const price = rules.portalCost(coop, id)
+  const enough = coop.eggs >= price
   return (
     <Dialog
       title="Un portail s’ouvre…"
@@ -61,7 +62,7 @@ function PortalDialog({ coop, id, onClose }) {
             open(id)
           }}
         >
-          {enough ? `Ouvrir · 🥚 ${eggs(world.portal)}` : `Il faut 🥚 ${eggs(world.portal)}`}
+          {enough ? `Ouvrir · 🥚 ${eggs(price)}` : `Il faut 🥚 ${eggs(price)}`}
         </button>
       }
     >
@@ -87,7 +88,7 @@ function PortalDialog({ coop, id, onClose }) {
         </li>
         <li>Les mondes restent après un déménagement</li>
       </ul>
-      {!enough && <i className="coop-progress" style={{ '--ratio': Math.min(1, coop.eggs / world.portal) }} />}
+      {!enough && <i className="coop-progress" style={{ '--ratio': Math.min(1, coop.eggs / price) }} />}
     </Dialog>
   )
 }

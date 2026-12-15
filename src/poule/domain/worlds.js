@@ -22,6 +22,7 @@ import {
 } from '../config/worlds.js'
 import { addBoost, addRelic, dayOf, production, rollRelic, worldHenBonus } from './coop.js'
 import { giveDeco } from './farm.js'
+import { summitEffect } from './summit.js'
 
 /** Pure rules of the worlds beyond the farm. `coop.worlds` maps an opened world to { amount, lifetime, buildings }. */
 
@@ -55,11 +56,14 @@ export function validWorlds(worlds) {
   })
 }
 
+/** A portal's price in eggs (the summit's Passe-mondes takes off up to half). */
+export const portalCost = (coop, id) => (worldById(id)?.portal ?? Infinity) * (1 - Math.min(0.5, summitEffect(coop, 'portal')))
+
 /** Opens a world's portal: needs the one before it opened, costs eggs only. */
 export function openPortal(coop, id) {
   const index = WORLDS.findIndex((world) => world.id === id)
   if (index < 0 || isOpen(coop, id) || (index > 0 && !isOpen(coop, WORLDS[index - 1].id))) return null
-  const cost = WORLDS[index].portal
+  const cost = portalCost(coop, id)
   if (coop.eggs < cost) return null
   return { ...coop, eggs: coop.eggs - cost, worlds: { ...coop.worlds, [id]: freshWorld(WORLDS[index]) } }
 }

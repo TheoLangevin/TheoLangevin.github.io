@@ -11,6 +11,8 @@ import { COUNCIL_EVENTS, COUNCIL_POLL } from '../config/council.js'
 import * as farm from '../domain/farm.js'
 import * as garden from '../domain/garden.js'
 import * as worlds from '../domain/worlds.js'
+import * as summit from '../domain/summit.js'
+import { RARITIES, TOWER_SECONDS } from '../config/summit.js'
 import { createTapGuard } from '../domain/tapGuard.js'
 import { GameError } from '../services/gameService.js'
 import { tokens } from '../ui/format.js'
@@ -247,9 +249,11 @@ export const useCoop = create((set, get) => {
       if (share <= 0) return { laid: 0, lucky: false }
       const fight = get().fight
       if (fight && !fight.over) {
-        const hit = rules.bossTapDamage(coop) * share
+        const tower = fight.place === 'tower'
+        const hit = (tower ? rules.towerDamage(coop) : rules.bossTapDamage(coop)) * share
         set({ fight: { ...fight, damage: fight.damage + hit } })
-        if (fight.damage + hit >= fight.hp) get().endFight()
+        // In the tower, the taps go on to the next floors until the time is up.
+        if (!tower && fight.damage + hit >= fight.hp) get().endFight()
         return { laid: hit, lucky: false, boss: true }
       }
       const count = 1
@@ -832,9 +836,27 @@ export const useCoop = create((set, get) => {
       set({ fight: { place, hp: today.hp, level: today.level, damage: 0, endsAt: Date.now() + BOSS_SECONDS * 1000, over: false } })
     },
 
+    /** Le Sommet: a fight in the infinite tower, from this week's floor. */
+    startTower() {
+      const { coop } = get()
+      const today = summit.towerToday(coop, Date.now())
+      if (today.left <= 0 || get().fight) return
+      set({ fight: { place: 'tower', floor: today.floor, hp: today.hp, level: today.floor, damage: 0, endsAt: Date.now() + TOWER_SECONDS * 1000, over: false } })
+    },
+
     endFight() {
       const fight = get().fight
       if (!fight || fight.over) return
+      if (fight.place === 'tower') {
+        const result = rules.finishTowerFight(get().coop, fight.damage, Date.now())
+        set({ fight: { ...fight, over: true, result } })
+        if (!result) return
+        apply(result.coop, { sync: true })
+        usePoule.setState({ fx: { id: Date.now(), type: result.won ? 'win' : 'crash', multiplier: 5 } })
+        for (const item of result.items)
+          pushNotice({ kind: 'achievement', title: `${item.r >= 3 ? '🌟' : '🎁'} ${summit.itemName(item)}`, detail: 'Trouvé dans la Tour · à équiper au Sommet' })
+        return
+      }
       const result = rules.finishBoss(get().coop, fight.place, fight.damage, Date.now())
       set({ fight: { ...fight, over: true, result } })
       if (!result) return
@@ -1126,6 +1148,40 @@ export const useCoop = create((set, get) => {
       usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 10 } })
       apply(result.coop, { sync: true })
       pushNotice({ kind: 'level', title: `🚚 Déménagement réussi`, detail: `+${result.gained} plume${result.gained > 1 ? 's' : ''} d’or` })
+    },
+
+    /** Le Sommet: Transcendance. */
+    transcend() {
+      const result = rules.transcend(get().coop)
+      if (!result) return
+      usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 50 } })
+      apply(result.coop, { sync: true })
+      pushNotice({ kind: 'level', title: '🌟 Transcendance', detail: `+${result.gained} Essence · ta ferme et tes mondes repartent de zéro` })
+    },
+
+    buyVertu(id) {
+      const next = summit.buyVertu(get().coop, id)
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+    },
+
+    /** Equipment: `action` is wear, off (a slot), upgrade or salvage. */
+    gear(action, id) {
+      const coop = get().coop
+      const next =
+        action === 'wear' ? summit.wearItem(coop, id) : action === 'off' ? summit.takeOff(coop, id) : action === 'upgrade' ? summit.upgradeItem(coop, id) : action === 'salvage' ? summit.salvageItem(coop, id) : null
+      if (!next) return
+      fxBuy()
+      apply(next, { sync: true })
+    },
+
+    fuseGear(ids) {
+      const result = summit.fuseItems(get().coop, ids)
+      if (!result) return
+      usePoule.setState({ fx: { id: Date.now(), type: 'win', multiplier: 3 } })
+      apply(result.coop, { sync: true })
+      pushNotice({ kind: 'achievement', title: `✨ ${summit.itemName(result.item)}`, detail: `Fusion réussie : objet ${RARITIES[result.item.r].label.toLowerCase()}` })
     },
 
     buyPerk(id) {

@@ -88,6 +88,7 @@ import { foxTake, freshFarm, giveDeco, growLand, jobBoosts, landFeathers, validF
 import { BOSS_RELIC_EVERY, BOSS_TROPHY_LEVEL, CONSTELLATIONS, STARS_PER, WORLDS } from '../config/worlds.js'
 import { PITY, drawCoopPrize } from './wheel.js'
 import { gardenEffect, validGarden, validStocks } from './garden.js'
+import { essenceGain, essenceMultiplier, finishTower, summitEffect, summitOf, summitOpen, validSummit } from './summit.js'
 import { addWorld, advanceWorlds, isOpen, perkOf, starBonus, validWorlds, worldFarmBonus, worldLevel, worldPerk, worldPps, worldsFarmBonus } from './worlds.js'
 
 /** Pure rules of the coop. State is plain data; every function returns a new state. */
@@ -199,6 +200,7 @@ const LATER_FIELDS = () => ({
   cosmic: 0,
   wshop: { day: '', n: {} },
   wsteps: [],
+  summit: null,
   /** Resets done by the game on old saves (see RESETS): a new coop needs none of them. */
   resets: RESETS.length,
   defense: freshDefense(),
@@ -225,6 +227,8 @@ function closeWorld(coop, id) {
     bosses,
     world: coop.world === id ? 'farm' : coop.world,
     wsteps: (coop.wsteps ?? []).filter((key) => !key.startsWith(`${id}:`)),
+    // Hens away in that world come back to the farm with their haul.
+    expeditions: (coop.expeditions ?? []).map((e) => (e.place === id ? { ...e, place: 'farm' } : e)),
   }
 }
 
@@ -331,6 +335,7 @@ export function validCoop(value) {
     if (![e.start, e.end, e.amount].every(num) || e.end < e.start || !int(e.tickets, 10) || !int(e.fragments, 10)) return false
   }
   if (value.world !== 'farm' && !value.worlds[value.world]) return false
+  if (!validSummit(value.summit)) return false
   const o = value.orders
   if (o === null) return true
   return (
@@ -464,7 +469,8 @@ function globalMultiplierOf(coop) {
     (1 + COSMIC.bonus * (coop.cosmic ?? 0)) *
     (1 + fameBonus(coop)) *
     (1 + lasting(coop, 'prod')) *
-    (1 + starBonus(coop, 'prod'))
+    (1 + starBonus(coop, 'prod')) *
+    essenceMultiplier(coop)
   )
 }
 
@@ -489,6 +495,7 @@ export function bonusSummary(coop, now = Date.now()) {
     ['🎓 Talent production', 0.05 * talent(coop, 'prod')],
     ['🌌 Cosmos', COSMIC.bonus * (coop.cosmic ?? 0)],
     ['🦖 Poule Park', fameBonus(coop)],
+    ['🌟 Essence', essenceMultiplier(coop) - 1, coop.summit?.essence ? `${coop.summit.essence} Essence` : undefined],
   ]
     .filter(([, value]) => value > 0)
     .map(([label, value, detail]) => ({ label, value: pct(value), detail }))
@@ -622,6 +629,8 @@ export function lasting(coop, key) {
   if (key === 'prod') for (const id of coop.challengesDone ?? []) total += CHALLENGE.get(id)?.prod ?? 0
   // Ripe plants of the garden count while they last (domain/garden.js), read once a minute.
   if (coop.garden) total += gardenEffect(coop, key, Math.floor(Date.now() / 60_000) * 60_000)
+  // Le Sommet: Vertus, worn equipment, the tower's best floor.
+  if (coop.summit) total += summitEffect(coop, key)
   return total
 }
 
@@ -1388,6 +1397,22 @@ export function moveHouse(coop, challengeId = null) {
   return { coop: refresh(moved).coop, gained }
 }
 
+/**
+ * Transcendance (config/summit.js): a move that also closes every world, for
+ * the Essence the lifetime brings. Feathers, hens, trophies, the lab and
+ * everything else stay.
+ */
+export function transcend(coop) {
+  const gained = essenceGain(coop)
+  if (!summitOpen(coop) || gained < 1) return null
+  const feathers = coop.feathers + featherGain(coop)
+  let moved = { ...coop, ...freshRun(coop.perks, coop.buildings), feathers, moves: coop.moves + 1, lastRun: coop.total, challenge: null }
+  for (const id of Object.keys(moved.worlds)) moved = closeWorld(moved, id)
+  const s = summitOf(coop)
+  moved = { ...moved, summit: { ...s, essence: s.essence + gained, ascends: s.ascends + 1 } }
+  return { coop: refresh(moved).coop, gained }
+}
+
 export function buyPerk(coop, id) {
   const perk = PERK.get(id)
   if (!perk || has(coop, id) || freeFeathers(coop) < perk.cost) return coop
@@ -1681,6 +1706,9 @@ export function bossToday(coop, place, now) {
 /** Damage of one tap on a boss (before the tap guard's share): the hens' tap bonus helps. */
 export const bossTapDamage = (coop) => 1 + Math.min(3, henSum(coop, 'tap'))
 
+/** Damage of one tap in the summit's tower: the boss tap, times the equipment's and the Vertus' strength. */
+export const towerDamage = (coop) => bossTapDamage(coop) * (1 + lasting(coop, 'atk'))
+
 /** Ends a fight with `damage` dealt. Beaten, the boss pays and comes back a level up. */
 export function finishBoss(coop, place, damage, now, rolls = [Math.random(), Math.random()]) {
   if (!BOSSES[place] || !placeOk(coop, place)) return null
@@ -1736,3 +1764,6 @@ export function receiveGift(coop, giftId) {
   if (coop.claims.includes(key)) return null
   return { ...receiveHen(coop, HEN.get(XMAS_FINALE.giftHen)).coop, claims: [...coop.claims.slice(-99), key] }
 }
+
+/** Ends a tower fight (domain/summit.js), with this coop's tap damage as the cap. */
+export const finishTowerFight = (coop, damage, now, rolls = []) => finishTower(coop, damage, now, towerDamage(coop), rolls)

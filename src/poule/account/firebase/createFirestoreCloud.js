@@ -200,6 +200,12 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
     async parkBoard(week, size = 50) {
       return rows(await getDocs(query(collection(db, 'park', week, 'teams'), orderBy('rating', 'desc'), limit(size))))
     },
+    async publishTower(uid, line) {
+      await setDoc(doc(db, 'tower', line.week, 'entries', uid), { pseudo: line.pseudo, floor: line.floor, updatedAt: serverTimestamp() })
+    },
+    async towerBoard(week, size = 20) {
+      return rows(await getDocs(query(collection(db, 'tower', week, 'entries'), orderBy('floor', 'desc'), limit(size))))
+    },
     async defenseBoard(week, size = 20) {
       return rows(await getDocs(query(collection(db, 'defense', week, 'entries'), orderBy('wave', 'desc'), limit(size))))
     },

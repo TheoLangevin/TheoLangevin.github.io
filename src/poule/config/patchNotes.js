@@ -6,6 +6,12 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-17-touchers',
+    date: '17 déc. 2026',
+    title: 'Toucher ×5 compte pour les trophées 👆',
+    items: ['👆 Pendant un boost Toucher ×5, chaque toucher compte 5 fois pour les trophées, les objectifs et tes statistiques.'],
+  },
+  {
     id: '2026-12-15-sommet',
     date: '15 déc. 2026',
     title: 'Le Sommet ⛰️ pour les plus grandes fermes',

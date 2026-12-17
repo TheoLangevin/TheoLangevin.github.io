@@ -366,6 +366,10 @@ export const UPGRADES = Object.freeze(
     },
     { id: 'title-apex', slot: 'title', label: 'Être de Platine', exclusive: true, secret: true, legend: true, apex: true, level: 1 },
 
+    // La pilule (config/matrix.js): one title for each road taken. Secret, never sold.
+    { id: 'title-blue-pill', slot: 'title', label: 'A choisi la pilule bleue', exclusive: true, secret: true, legend: true, matrix: true, level: 1 },
+    { id: 'title-creator', slot: 'title', label: 'Créateur', exclusive: true, secret: true, legend: true, matrix: true, level: 1 },
+
     // Game skins: they change the hen and the traffic together.
     {
       id: 'skin-roadworks',

@@ -1019,6 +1019,19 @@
   background: linear-gradient(#9fd8ff 0 58%, #ff9a6b 58% 100%);
 }
 
+.coop-decor--salon {
+  background: linear-gradient(#2a0a0a 0 58%, #8a1c1c 58% 100%);
+  color: #f3efe4;
+}
+.coop-decor--matrix {
+  background: linear-gradient(#000 0 58%, #0a3d14 58% 100%);
+  color: #7dff9c;
+}
+.coop-decor--salon.is-iso .coop-count,
+.coop-decor--matrix.is-iso .coop-count {
+  color: #fff;
+  text-shadow: 0 1px 2px #0008;
+}
 .coop-decor--ocean {
   background: linear-gradient(#0a3d6b 0 58%, #f3dfa8 58% 100%);
   color: #f3efe4;

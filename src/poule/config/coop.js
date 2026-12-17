@@ -275,6 +275,9 @@ export const COOP_SKINS = Object.freeze(
     { id: 'golden-farm', kind: 'decor', label: 'Ferme dorée', cost: null, season: true },
     { id: 'village', kind: 'decor', label: 'Village de Noël', cost: null, season: true },
     { id: 'cosmos', kind: 'decor', label: 'Ferme céleste', cost: null, season: true },
+    // La pilule (config/matrix.js): the blue pill's salon, the wand's Matrix.
+    { id: 'salon', kind: 'decor', label: 'Salon de la Première Poule', cost: null, season: true },
+    { id: 'matrix', kind: 'decor', label: 'La Matrice', cost: null, season: true },
     // Bought with golden feathers only (config/feathers.js).
     { id: 'peacock', kind: 'hen', label: 'Poule paon', cost: null, feathers: 60, accessory: '🦚' },
     { id: 'viking', kind: 'hen', label: 'Poule viking', cost: null, feathers: 120, accessory: '🪓' },

@@ -273,6 +273,25 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
       if ((await getDoc(ref)).exists()) return
       await setDoc(ref, { ...entry, at: serverTimestamp() })
     },
+    /** La pilule rouge: the whole save, kept before the coop starts again (read by the admin only). */
+    async backupSave(uid, save, reason) {
+      await setDoc(doc(db, 'backups', uid), { save, reason, at: serverTimestamp() })
+    },
+    /** La pilule: a wand holder's creation, sent once; Théo accepts or refuses it. */
+    async submitCreation(uid, entry) {
+      await setDoc(doc(db, 'creations', uid), { ...entry, status: 'pending', at: serverTimestamp() })
+    },
+    async myCreation(uid) {
+      const snap = await getDoc(doc(db, 'creations', uid))
+      return snap.exists() ? { ...snap.data(), uid, at: snap.data().at?.toMillis?.() ?? 0 } : null
+    },
+    async creations(size = 100) {
+      const snap = await getDocs(query(collection(db, 'creations'), orderBy('at', 'desc'), limit(size)))
+      return snap.docs.map((entry) => ({ ...entry.data(), uid: entry.id, at: entry.data().at?.toMillis?.() ?? 0 }))
+    },
+    async setCreationStatus(uid, status) {
+      await updateDoc(doc(db, 'creations', uid), { status })
+    },
     /** L'Apothéose: the Firmament (apex/{uid}), written once by the player. */
     async joinApex(uid, entry) {
       const ref = doc(db, 'apex', uid)

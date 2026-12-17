@@ -466,6 +466,36 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/leaderboard/$(uid)).data.get('coopTrophies', 0) >= 102;
     }
 
+    // La pilule rouge: the whole save, kept before the coop starts again.
+    // Written by the player, read by the admin only.
+    match /backups/{uid} {
+      allow read: if isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['save', 'reason', 'at'])
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 40
+        && request.resource.data.at == request.time;
+    }
+
+    // La pilule: a wand holder's creation, sent once, accepted or refused by
+    // the admin before it reaches the game.
+    match /creations/{uid} {
+      allow read: if isAdmin() || isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['pseudo', 'name', 'emoji', 'color', 'bonus', 'motto', 'status', 'at'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 20
+        && request.resource.data.motto is string && request.resource.data.motto.size() <= 80
+        && request.resource.data.emoji is string && request.resource.data.emoji.size() <= 8
+        && request.resource.data.color is string && request.resource.data.color.matches('^#[0-9a-f]{6}$')
+        && request.resource.data.bonus in ['production', 'golden', 'tap', 'offline']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.at == request.time
+        && get(/databases/$(database)/documents/users/$(uid)).data.save.coop.get('matrix', {}).get('wand', 0) > 0;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'refused'];
+    }
+
     // L'Apothéose: the Firmament. Once, by the player, after their save
     // shows every platinum trophy (10).
     match /apex/{uid} {

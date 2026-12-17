@@ -9,7 +9,7 @@ const HEN = new Map(SPECIAL_HENS.map((h) => [h.id, h]))
 const BUILDING = new Map(BUILDINGS.map((b) => [b.id, b]))
 const ICONS = Object.fromEntries(DECOS.map((d) => [d.id, d.icon]))
 const HEN_ICONS = Object.fromEntries(SPECIAL_HENS.map((h) => [h.id, h.icon]))
-const PALETTE = { 'barn-night': 'night', station: 'space', snow: 'snow', 'golden-farm': 'gold', village: 'village', cosmos: 'cosmos', zen: 'zen', mill: 'mill', ocean: 'ocean' }
+const PALETTE = { 'barn-night': 'night', station: 'space', snow: 'snow', 'golden-farm': 'gold', village: 'village', cosmos: 'cosmos', salon: 'salon', matrix: 'matrix', zen: 'zen', mill: 'mill', ocean: 'ocean' }
 
 /** What the scene shows of a coop: where things stand (with the buildings' level), hens, palette. */
 function sceneOf(coop) {

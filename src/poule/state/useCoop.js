@@ -6,6 +6,8 @@ import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
 import { COSMIC, FEAST, PLATINUM } from '../config/legend.js'
 import { APEX_RAIN } from '../config/apotheosis.js'
+import { EGG_DELAY, STAGES } from '../config/matrix.js'
+import * as matrix from '../domain/matrix.js'
 import { ARENA_REWARD as PARK_ARENA_REWARD, LADDER_REWARD as PARK_LADDER_REWARD } from '../config/park.js'
 import { FOX } from '../config/farm.js'
 import { COUNCIL_EVENTS, COUNCIL_POLL } from '../config/council.js'
@@ -37,8 +39,29 @@ export const TEST_PAGE = typeof location !== 'undefined' && location.pathname.st
 const feastOn = () => useCoop.getState().feast?.until > Date.now()
 /** L'Apothéose's Platinum Rain (config/apotheosis.js): production and golden eggs for everyone. */
 const rainOn = () => useCoop.getState().rain?.until > Date.now()
+/** La pilule's Creator mode (sandbox, nothing saved): its console's factors. */
+const creatorFactor = (key) => useCoop.getState().creator?.[key] ?? 1
 const nextGoldenAt = (coop, now) =>
-  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * rules.boostFactor(coop, now, 'golden') * rules.councilFactor(useCoop.getState().council?.events, now, 'golden') * (feastOn() ? FEAST.golden : 1) * (rainOn() ? APEX_RAIN.golden : 1))
+  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * rules.boostFactor(coop, now, 'golden') * rules.councilFactor(useCoop.getState().council?.events, now, 'golden') * (feastOn() ? FEAST.golden : 1) * (rainOn() ? APEX_RAIN.golden : 1) * creatorFactor('golden'))
+
+/** The Creator's sandbox farm, kept on this device only (never synced, never on a board). */
+const SANDBOX_KEY = 'poule:creator-sandbox'
+function saveSandbox(coop) {
+  try {
+    localStorage.setItem(SANDBOX_KEY, JSON.stringify(coop))
+  } catch {
+    // A full or blocked storage only loses the sandbox.
+  }
+}
+function loadSandbox() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SANDBOX_KEY) ?? 'null')
+    const coop = raw && rules.upgradeCoop(raw)
+    return coop && rules.validCoop(coop) ? coop : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * UI state of the coop. The coop lives here while the tab is open (taps
@@ -64,6 +87,8 @@ export const useCoop = create((set, get) => {
     }
     if (coop.legendAt && !coop.legendSeen && !get().legendShow) set({ legendShow: true })
     if (coop.apexAt && !coop.apexSeen && !get().apexShow && !get().legendShow) set({ apexShow: true })
+    // La pilule rouge's end: the last stage decompiles the farm.
+    if (matrix.stageOf(coop) >= STAGES.length && !get().decompileShow) set({ decompileShow: true })
     for (const trophy of trophies) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée du poulailler · +2 % de production' })
     }
@@ -96,7 +121,8 @@ export const useCoop = create((set, get) => {
   function reopen() {
     if (runtime.preview) {
       runtime.preview = false
-      set({ simulating: false, feast: null, legends: { list: [], loading: false }, legendShow: false, apexShow: false, rain: null, apexList: [] })
+      if (get().creator) saveSandbox(get().coop)
+      set({ simulating: false, feast: null, legends: { list: [], loading: false }, legendShow: false, apexShow: false, rain: null, apexList: [], creator: null, pillShow: false, decompileShow: false, wakeShow: false })
     }
     const opened = runtime.service.coopOpen()
     set({ coop: opened.coop, stamp: opened.stamp, away: opened.away })
@@ -119,7 +145,7 @@ export const useCoop = create((set, get) => {
     const seconds = Math.min(5, (now - runtime.lastTick) / 1000)
     runtime.lastTick = now
     const council = get().council?.events
-    let next = rules.tick(coop, seconds, now, rules.councilFactor(council, now, 'prod') * (rainOn() ? APEX_RAIN.prod : 1))
+    let next = rules.tick(coop, seconds, now, rules.councilFactor(council, now, 'prod') * (rainOn() ? APEX_RAIN.prod : 1) * creatorFactor('prod'))
     const patch = {}
     // The garden: hybrids may sprout (checked every 10 s, minute by minute).
     if (next.garden && now - (next.garden.step || 0) >= 60_000) {
@@ -1051,6 +1077,148 @@ export const useCoop = create((set, get) => {
     },
 
     replayApex: () => set({ apexShow: true }),
+
+    /* ---------- La pilule (config/matrix.js) ---------- */
+    pillShow: false,
+    decompileShow: false,
+    wakeShow: false,
+    creator: null,
+
+    openPill: () => set({ pillShow: true }),
+    closePill: () => set({ pillShow: false }),
+
+    /** The blue pill: everything stays; the salon and a title come with it. */
+    takeBlue() {
+      const next = matrix.takeBluePill(get().coop, Date.now())
+      if (!next) return
+      set({ pillShow: false })
+      apply({ ...next, skin: { ...next.skin, decor: 'salon' } }, { sync: true })
+      if (runtime.preview) return
+      try {
+        runtime.service?.grantMatrix()
+        usePoule.getState().reload()
+      } catch (error) {
+        console.error(error)
+      }
+    },
+
+    /** The red pill: the save is backed up on the account, then the coop starts again from nothing. */
+    async takeRed() {
+      const now = Date.now()
+      const next = rules.takeRedPill(get().coop, now)
+      if (!next) return
+      if (!runtime.preview) {
+        const sync = accountSync()
+        try {
+          await sync?.syncNow?.()
+          await sync?.backupSave?.(runtime.service.exportSave(), 'pilule-rouge')
+        } catch (error) {
+          // No account or no network: the memory in the coop still keeps the old farm's story.
+          console.error(error)
+        }
+      }
+      set({ pillShow: false, wakeShow: true, fight: null })
+      apply(next, { sync: true })
+    },
+
+    closeWake: () => set({ wakeShow: false }),
+
+    /** The decompiled farm gives the wand: the farm recompiles in the Matrix's colours. */
+    closeDecompile() {
+      const next = matrix.grantWand(get().coop, Date.now())
+      set({ decompileShow: false })
+      if (!next) return
+      apply(next, { sync: true })
+      if (runtime.preview) return
+      try {
+        runtime.service?.grantMatrix()
+        usePoule.getState().reload()
+      } catch (error) {
+        console.error(error)
+      }
+    },
+
+    /** The Creator mode: a sandbox copy of the farm, its console, nothing saved on the account. */
+    enterCreator() {
+      const coop = get().coop
+      if (!coop?.matrix?.wand || runtime.preview) return
+      keep(true)
+      runtime.preview = true
+      set({ coop: loadSandbox() ?? { ...coop }, creator: { prod: 1, golden: 1 } })
+    },
+
+    exitCreator() {
+      if (get().creator && runtime.service) reopen()
+    },
+
+    /** The console: factors, eggs, every hen, any decor. Sandbox only. */
+    creatorSet(patch) {
+      const { coop, creator } = get()
+      if (!creator || !coop) return
+      const { prod, golden, eggs, hens, decor } = patch
+      set({ creator: { prod: prod ?? creator.prod, golden: golden ?? creator.golden } })
+      let next = coop
+      if (eggs !== undefined) next = { ...next, eggs, total: Math.max(next.total, eggs), lifetime: Math.max(next.lifetime, eggs) }
+      if (hens) next = { ...next, hens: Object.fromEntries(SPECIAL_HENS.map((h) => [h.id, 5])) }
+      if (decor) next = { ...next, skins: next.skins.includes(decor) ? next.skins : [...next.skins, decor], skin: { ...next.skin, decor } }
+      if (next !== coop) {
+        set({ coop: next })
+        saveSandbox(next)
+      }
+    },
+
+    /** The wand holder's creation: undefined while unknown, null when none was sent. */
+    myCreation: undefined,
+
+    async loadCreation() {
+      const sync = accountSync()
+      if (!sync?.myCreation || runtime.preview) return set({ myCreation: get().myCreation ?? null })
+      try {
+        set({ myCreation: await sync.myCreation() })
+      } catch (error) {
+        console.error(error)
+        set({ myCreation: null })
+      }
+    },
+
+    /** Sends the creation to Théo (once). Resolves to whether it went. */
+    async submitCreation(entry) {
+      const sync = accountSync()
+      const coop = get().coop
+      if (!coop?.matrix?.wand || coop.matrix.created || runtime.preview || !sync?.submitCreation) return false
+      try {
+        await sync.syncNow?.()
+        await sync.submitCreation(entry)
+        set({ myCreation: { ...entry, status: 'pending' } })
+        apply({ ...get().coop, matrix: { ...get().coop.matrix, created: true } }, { sync: true })
+        return true
+      } catch (error) {
+        console.error(error)
+        return false
+      }
+    },
+
+    /** Test page only: the egg and the choice, in memory. Nothing is saved. */
+    simulatePill() {
+      const coop = get().coop
+      if (!TEST_PAGE || !coop) return
+      keep(true)
+      runtime.preview = true
+      const now = Date.now()
+      set({ coop: { ...coop, lifetime: Math.max(coop.lifetime, 1e30), legendAt: now - 9e8, legendSeen: true, apexAt: now - EGG_DELAY - 1000, apexSeen: true, matrix: null }, simulating: true, pillShow: true })
+    },
+
+    /** Test page only: the red run at a glitch stage (1 to 6), in memory. Nothing is saved. */
+    simulateStage(stage) {
+      const coop = get().coop
+      if (!TEST_PAGE || !coop) return
+      keep(true)
+      runtime.preview = true
+      const at = STAGES.at(Math.max(0, Math.min(STAGES.length, stage) - 1)).at
+      const red = { choice: 'red', at: Date.now(), regret: false, start: Date.now(), memory: matrix.snapshot(coop, Date.now()), wand: 0, created: false }
+      set({ coop: { ...coop, lifetime: at * 1.5, total: Math.max(coop.total, at), matrix: red }, simulating: true })
+    },
+
 
     /** The Apothéose was watched: its road rewards, the Firmament, and it is not shown again by itself. */
     async closeApex() {

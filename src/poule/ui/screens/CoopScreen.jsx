@@ -40,6 +40,7 @@ import Trades from '../coop/Trades.jsx'
 import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
 import { ApexFinale, ApexPanel, ApexTestButton, RainBanner } from '../coop/Apotheosis.jsx'
 import { APEX_RAIN } from '../../config/apotheosis.js'
+import { CreatorConsole, Decompile, Glitches, MatrixEgg, MatrixTestBar, MemoryCard, PillScene, Wake, WandPanel } from '../coop/Matrix.jsx'
 import './coop.css'
 import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
 import HenSets, { HenDuos } from '../coop/HenSets.jsx'
@@ -185,6 +186,8 @@ export default function CoopScreen() {
     <main className={`screen screen--coop${coop.apexAt ? ' coop--apex' : ''}`}>
       <LegendTestBar />
       <ApexTestButton />
+      <MatrixTestBar />
+      <Glitches coop={coop} />
       <WorldBar coop={coop} />
       <FeastBanner />
       <RainBanner />
@@ -254,6 +257,10 @@ export default function CoopScreen() {
       {shown === 'gear' && <Gear coop={coop} />}
       <LegendFinale />
       <ApexFinale />
+      <PillScene />
+      <Wake />
+      <Decompile />
+      <CreatorConsole />
       <PortalOverlay />
       <Away />
     </main>
@@ -338,6 +345,7 @@ function Stage({ coop }) {
       <IsoFarm coop={coop} />
       {event && <div className="coop-snow" aria-hidden="true" />}
       {coop.apexAt > 0 && <div className="coop-apex-halo" aria-hidden="true" />}
+      <MatrixEgg coop={coop} />
       {editing && <FarmEditor onClose={() => setEditing(false)} />}
       {wheelOpen && <CoopWheel onClose={() => setWheel(false)} />}
       {contestOpen && <ContestSheet onClose={() => setContest(false)} />}
@@ -703,6 +711,8 @@ function Trophies({ coop }) {
   ]
   return (
     <>
+      <WandPanel coop={coop} />
+      <MemoryCard coop={coop} />
       <ApexPanel coop={coop} />
       <LegendPanel coop={coop} />
       <section className="card coop-prestige">

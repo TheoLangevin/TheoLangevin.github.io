@@ -339,6 +339,33 @@ export const UPGRADES = Object.freeze(
     { id: 'gold-trail', slot: 'trail', label: 'Traînée d’or', exclusive: true, secret: true, legend: true, level: 1, trail: { shape: 'glyph', glyph: '✦', colors: ['#ffd84a', '#fff3b0', '#ffc21a'] } },
     { id: 'title-ancient', slot: 'title', label: 'Grande Ancienne', exclusive: true, secret: true, legend: true, level: 1 },
 
+    // L'Apothéose (config/apotheosis.js): every platinum trophy. Secret, never sold.
+    {
+      id: 'skin-platine',
+      slot: 'skin',
+      label: 'Poule de Platine',
+      description: 'Plumes de platine, couronne et aura prismatique ; les voitures deviennent des comètes.',
+      exclusive: true,
+      secret: true,
+      legend: true,
+      apex: true,
+      skin: 'platine',
+      level: 1,
+    },
+    { id: 'platinum-road', slot: 'road', label: 'Route de platine', exclusive: true, secret: true, legend: true, apex: true, level: 1 },
+    {
+      id: 'prism-trail',
+      slot: 'trail',
+      label: 'Traînée prismatique',
+      exclusive: true,
+      secret: true,
+      legend: true,
+      apex: true,
+      level: 1,
+      trail: { shape: 'glyph', glyph: '◆', colors: ['#e8f4ff', '#9be7ff', '#c8a2ff', '#ff9ad5', '#fff3b0'] },
+    },
+    { id: 'title-apex', slot: 'title', label: 'Être de Platine', exclusive: true, secret: true, legend: true, apex: true, level: 1 },
+
     // Game skins: they change the hen and the traffic together.
     {
       id: 'skin-roadworks',

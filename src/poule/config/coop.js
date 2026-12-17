@@ -122,6 +122,8 @@ export const SPECIAL_HENS = Object.freeze(
     { id: 'lutine', icon: '🧝', label: 'Poule Lutine', rarity: 'rare', event: 'noel-gift', bonus: { tap: 0.15, golden: 0.1 }, detail: '+15 % par toucher, œuf doré 10 % plus fréquent' },
     // The Legend's hen (config/legend.js): never hatched, only earned by finishing every trophy.
     { id: 'primordiale', icon: '🥚', label: 'Poule Primordiale', rarity: 'legendary', event: 'legend', bonus: { production: 0.5, golden: 0.3 }, detail: '+50 % de production, œuf doré 30 % plus fréquent' },
+    // L'Apothéose (config/apotheosis.js): every platinum trophy. Given at its top level.
+    { id: 'platine', icon: '💠', label: 'Poule de Platine', rarity: 'legendary', event: 'apex', bonus: { production: 1, golden: 0.5, tap: 0.5 }, detail: '+100 % de production, œuf doré 50 % plus fréquent, +50 % par toucher' },
   ].map((hen) => Object.freeze(hen)),
 )
 
@@ -382,8 +384,6 @@ export const FEED_COST = 50
 export const FED_MULTIPLIER = 2
 export const FED_MINUTES = 15
 export const FED_CAP_HOURS = 4
-/** Grain a portal asks for, besides eggs, world by world. */
-export const PORTAL_GRAIN = Object.freeze({ island: 300, pole: 800, desert: 1500, city: 3000, nebula: 6000, dream: 12000 })
 
 /** Omelettes: cooked from eggs in the coop, each gives the next road round this XP bonus. */
 export const OMELETTE_XP = 0.5

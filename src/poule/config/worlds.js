@@ -5,6 +5,7 @@
  * WORLD_FARM_BONUS per power of ten. Worlds stay through moves.
  */
 
+/** How fast a world's buildings get dearer (a world may set its own `growth`). */
 export const WORLD_COST_GROWTH = 1.17
 /** Each factory adds this share to its world's production. */
 export const FACTORY_BOOST = 0.05
@@ -152,7 +153,15 @@ export const WORLDS = Object.freeze(
       icon: '🌙',
       label: 'Le Pays des Songes',
       currency: { icon: '🫧', label: 'bulles de rêve' },
-      portal: 5e18,
+      portal: 1e25,
+      /**
+       * The last world is the hardest: dear portal, very dear buildings, very
+       * steep prices, each building needs `chain` of the one before it, and
+       * the city's automata do not buy here.
+       */
+      growth: 1.35,
+      chain: 25,
+      manual: true,
       hat: '🎩',
       perk: { key: 'golden', per: 0.03, max: 0.6, label: 'Œufs dorés' },
       mechanic: { icon: '💤', label: 'Rêves', detail: 'Plus tu es parti longtemps, plus le rêve rapporte : jusqu’à ×3 au retour.' },
@@ -166,7 +175,7 @@ export const WORLDS = Object.freeze(
           ['rainbow', '🌈', 'Arc-en-ciel'],
           ['moon', '🌙', 'Lune couveuse'],
         ],
-        32000,
+        3.2e7,
         243,
         { id: 'dream-factory' },
       ),

@@ -1,4 +1,4 @@
-import { FEATHER_BONUS, MILESTONES, PORTAL_GRAIN } from '../config/coop.js'
+import { FEATHER_BONUS, MILESTONES } from '../config/coop.js'
 import {
   AUTOMATA,
   CONSTELLATIONS,
@@ -22,6 +22,7 @@ import {
 } from '../config/worlds.js'
 import { addBoost, addRelic, dayOf, production, rollRelic, worldHenBonus } from './coop.js'
 import { giveDeco } from './farm.js'
+import { summitEffect } from './summit.js'
 
 /** Pure rules of the worlds beyond the farm. `coop.worlds` maps an opened world to { amount, lifetime, buildings }. */
 
@@ -55,21 +56,24 @@ export function validWorlds(worlds) {
   })
 }
 
-/** Opens a world's portal: needs the one before it opened, costs eggs. */
+/** A portal's price in eggs (the summit's Passe-mondes takes off up to half). */
+export const portalCost = (coop, id) => (worldById(id)?.portal ?? Infinity) * (1 - Math.min(0.5, summitEffect(coop, 'portal')))
+
+/** Opens a world's portal: needs the one before it opened, costs eggs only. */
 export function openPortal(coop, id) {
   const index = WORLDS.findIndex((world) => world.id === id)
   if (index < 0 || isOpen(coop, id) || (index > 0 && !isOpen(coop, WORLDS[index - 1].id))) return null
-  const cost = WORLDS[index].portal
-  const grain = PORTAL_GRAIN[id] ?? 0
-  if (coop.eggs < cost || coop.grain < grain) return null
-  return { ...coop, eggs: coop.eggs - cost, grain: coop.grain - grain, worlds: { ...coop.worlds, [id]: freshWorld(WORLDS[index]) } }
+  const cost = portalCost(coop, id)
+  if (coop.eggs < cost) return null
+  return { ...coop, eggs: coop.eggs - cost, worlds: { ...coop.worlds, [id]: freshWorld(WORLDS[index]) } }
 }
 
 export const worldOwned = (coop, id, bid) => coop.worlds[id]?.buildings[bid] ?? 0
 
 export const worldCost = (world, building, count, n = 1) => {
-  const base = building.cost * WORLD_COST_GROWTH ** count
-  return Math.ceil((base * (WORLD_COST_GROWTH ** n - 1)) / (WORLD_COST_GROWTH - 1))
+  const growth = world.growth ?? WORLD_COST_GROWTH
+  const base = building.cost * growth ** count
+  return Math.ceil((base * (growth ** n - 1)) / (growth - 1))
 }
 
 /** Share the world's factories add to its production. */
@@ -187,9 +191,11 @@ export function automataBuy(coop, limit = 25) {
   let bought = 0
   for (const id of Object.keys(coop.worlds)) {
     const world = worldById(id)
+    if (world.manual) continue
     for (let i = 0; i < limit; i++) {
       const { shown } = visibleWorldBuildings(next, id)
       const cheapest = shown
+        .filter((b) => !worldBuildingLock(next, id, b.id))
         .map((b) => ({ b, cost: worldCost(world, b, worldOwned(next, id, b.id)) }))
         .sort((a, b) => a.cost - b.cost)[0]
       if (!cheapest || cheapest.cost > next.worlds[id].amount * AUTOMATA.share) break
@@ -277,10 +283,23 @@ export function claimStep(coop, id, index) {
 }
 
 /** Buys `n` buildings of a world ('max': as many as affordable). */
+/**
+ * What a world's building still waits for, in a world with a `chain`: that many
+ * of the building before it. Null when it can be bought.
+ */
+export function worldBuildingLock(coop, id, bid) {
+  const world = worldById(id)
+  const index = world?.buildings.findIndex((b) => b.id === bid) ?? -1
+  if (!world?.chain || index < 1) return null
+  const before = world.buildings[index - 1]
+  const owned = worldOwned(coop, id, before.id)
+  return owned >= world.chain ? null : { building: before, need: world.chain, owned }
+}
+
 export function buyWorldBuildings(coop, id, bid, n) {
   const world = worldById(id)
   const building = world?.buildings.find((b) => b.id === bid)
-  if (!building || !isOpen(coop, id)) return coop
+  if (!building || !isOpen(coop, id) || worldBuildingLock(coop, id, bid)) return coop
   const owned = worldOwned(coop, id, bid)
   const amount = coop.worlds[id].amount
   let count = n

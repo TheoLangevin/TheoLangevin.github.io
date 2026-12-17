@@ -585,7 +585,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
-.def-card {
+.def-pick {
   display: grid;
   align-content: start;
   justify-items: center;
@@ -595,25 +595,25 @@
   border-radius: 18px;
   background: linear-gradient(160deg, #fff, #ffeec4);
   box-shadow: 0 5px 0 #c99a2e;
-  color: var(--ink);
+  color: var(--navy);
   animation: def-deal 0.35s ease-out both;
 }
-.def-card--tower {
+.def-pick--tower {
   background: linear-gradient(160deg, #fff, #e3d8ff);
   box-shadow: 0 5px 0 #8c74d8;
 }
-.def-card:active {
+.def-pick:active {
   transform: translateY(3px);
   box-shadow: 0 2px 0 #c99a2e;
 }
-.def-card__icon {
+.def-pick__icon {
   font-size: 40px;
   line-height: 1.1;
 }
-.def-card b {
+.def-pick b {
   font: 400 17px/1.1 var(--display);
 }
-.def-card small {
+.def-pick small {
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
@@ -636,7 +636,7 @@
   padding: 8px;
   border-radius: 14px;
   text-align: left;
-  color: var(--ink);
+  color: var(--navy);
   background: #fff4d6;
   box-shadow: 0 3px 0 #c99a2e;
 }
@@ -665,6 +665,7 @@
 }
 
 .def-mvp {
+  color: var(--navy);
   display: grid;
   grid-template-columns: 52px 1fr;
   gap: 8px;
@@ -703,6 +704,7 @@
 .def-challenges li.is-done {
   opacity: 1;
   background: #d8f7e6;
+  color: var(--navy);
 }
 .def-map__challenges {
   display: flex;
@@ -759,6 +761,7 @@
 .def-look.is-on {
   outline: 3px solid var(--gold);
   background: #fff4d6;
+  color: var(--navy);
 }
 .def-look:disabled {
   opacity: 0.55;

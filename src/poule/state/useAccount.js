@@ -194,6 +194,15 @@ export const useAccount = create((set, get) => {
      * Loads a board: 'season' (this week, with the rival to overtake), 'daily'
      * (today's challenge), or all time: 'lp' (leagues), 'tokens', 'xp', 'bestMultiplier'.
      */
+    /** Le Poule Park: this week's arena board, with teams (empty without an account). */
+    /** Le Sommet: this week's tower board (empty without an account). */
+    async towerBoard() {
+      return runtime.sync ? runtime.sync.towerBoard(20) : []
+    },
+
+    async parkBoard() {
+      return runtime.sync ? runtime.sync.parkBoard(50) : []
+    },
     /** « Défends la ferme »: this week's endless board (empty without an account). */
     async defenseBoard() {
       return runtime.sync ? runtime.sync.defenseBoard(BOARD_SIZE) : []

@@ -590,6 +590,32 @@
   --pavement-edge: #ffd84a;
   --finish: #ffd84a;
 }
+[data-road='platinum-road'] {
+  --road-bg: #07142b;
+  --road-line: #9be7ff99;
+  --pavement: #10243f;
+  --pavement-line: #1d3a5e;
+  --pavement-edge: #c8a2ff;
+  --finish: #9be7ff;
+}
+.platine-aura {
+  transform-origin: 46px 46px;
+  animation: platine-spin 6s linear infinite;
+}
+.platine-crown {
+  animation: fairy 2s ease-in-out infinite;
+}
+@keyframes platine-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .platine-aura,
+  .platine-crown {
+    animation: none;
+  }
+}
 .celeste-halo {
   animation: fairy 1.6s ease-in-out infinite;
 }

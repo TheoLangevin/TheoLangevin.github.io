@@ -1,0 +1,212 @@
+/* Le Sommet: Transcendance, the infinite tower, the equipment. */
+
+.summit-hero {
+  display: grid;
+  gap: 10px;
+  background:
+    radial-gradient(circle at 85% 0%, rgba(168, 85, 247, 0.18), transparent 55%),
+    radial-gradient(circle at 0% 100%, rgba(255, 194, 26, 0.18), transparent 60%),
+    var(--card, #fff);
+}
+
+.summit-hero h2 {
+  margin: 0;
+}
+
+.summit-hero p {
+  margin: 0;
+}
+
+.summit-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.summit-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.summit-facts dt {
+  color: var(--muted, #6b7280);
+  font-weight: 700;
+}
+
+.summit-facts dd {
+  margin: 0;
+  font-weight: 900;
+  text-align: right;
+}
+
+.summit-go {
+  width: 100%;
+}
+
+.summit-bank {
+  margin-top: 2px;
+}
+
+.summit-empty {
+  text-align: center;
+  padding: 12px;
+}
+
+.summit-danger {
+  background: transparent;
+  border: 2px solid var(--red, #dc2626);
+  color: var(--red, #dc2626);
+  box-shadow: none;
+}
+
+/* Six sections: the summit's is a narrow icon. */
+.coop-sections.has-summit {
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 44px;
+}
+
+.coop-sections.has-summit button {
+  padding-inline: 2px;
+  font-size: clamp(12px, 3.3vw, 15px);
+}
+
+/* The tower */
+
+.tower-floor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2b1055, #7597de);
+  color: #fff;
+}
+
+.tower-floor__guard {
+  font-size: 42px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+
+.tower-floor div {
+  display: grid;
+  gap: 2px;
+}
+
+.tower-floor b {
+  font-size: 20px;
+}
+
+.tower-floor small {
+  opacity: 0.9;
+  font-weight: 700;
+}
+
+.tower-board {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tower-board li {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  font-size: 14px;
+}
+
+.tower-board li:last-child {
+  border-bottom: 0;
+}
+
+.tower-fight {
+  z-index: 1000;
+  background: radial-gradient(circle at 50% 60%, #3b1a73, #0b0620);
+}
+
+.tower-fight .bossfight__top small {
+  font-size: 13px;
+  color: #ffd76a;
+}
+
+.tower-loot {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--rarity);
+  font-weight: 800;
+}
+
+/* Equipment */
+
+.gear-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.gear-slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 92px;
+  padding: 8px 4px;
+  border: 2px dashed var(--line, rgba(0, 0, 0, 0.15));
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.gear-slot.is-on {
+  border: 2px solid var(--rarity);
+  background: color-mix(in srgb, var(--rarity) 12%, transparent);
+}
+
+.gear-slot span {
+  font-size: 26px;
+}
+
+.gear-slot b {
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.gear-slot small {
+  font-size: 11px;
+  color: var(--muted, #6b7280);
+}
+
+.gear-shards {
+  font-size: 14px;
+}
+
+.gear-row {
+  border-left: 4px solid var(--rarity);
+}
+
+.gear-rarity {
+  color: var(--rarity);
+  font-weight: 900;
+}
+
+.gear-sheet {
+  display: grid;
+  gap: 10px;
+}
+
+.gear-sheet p {
+  margin: 0;
+}
+
+.gear-actions {
+  display: grid;
+  gap: 8px;
+}

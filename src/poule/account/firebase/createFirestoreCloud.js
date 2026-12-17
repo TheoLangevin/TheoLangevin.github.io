@@ -194,6 +194,18 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
       const above = await getCountFromServer(query(collection(db, 'coopSeasons', month, 'entries'), where('eggs', '>', mine.data().eggs)))
       return above.data().count + 1
     },
+    async publishPark(uid, line) {
+      await setDoc(doc(db, 'park', line.week, 'teams', uid), { pseudo: line.pseudo, rating: line.rating, team: line.team, updatedAt: serverTimestamp() })
+    },
+    async parkBoard(week, size = 50) {
+      return rows(await getDocs(query(collection(db, 'park', week, 'teams'), orderBy('rating', 'desc'), limit(size))))
+    },
+    async publishTower(uid, line) {
+      await setDoc(doc(db, 'tower', line.week, 'entries', uid), { pseudo: line.pseudo, floor: line.floor, updatedAt: serverTimestamp() })
+    },
+    async towerBoard(week, size = 20) {
+      return rows(await getDocs(query(collection(db, 'tower', week, 'entries'), orderBy('floor', 'desc'), limit(size))))
+    },
     async defenseBoard(week, size = 20) {
       return rows(await getDocs(query(collection(db, 'defense', week, 'entries'), orderBy('wave', 'desc'), limit(size))))
     },
@@ -260,6 +272,16 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
       const ref = doc(db, 'legends', uid)
       if ((await getDoc(ref)).exists()) return
       await setDoc(ref, { ...entry, at: serverTimestamp() })
+    },
+    /** L'Apothéose: the Firmament (apex/{uid}), written once by the player. */
+    async joinApex(uid, entry) {
+      const ref = doc(db, 'apex', uid)
+      if ((await getDoc(ref)).exists()) return
+      await setDoc(ref, { ...entry, at: serverTimestamp() })
+    },
+    async apexList(size = 50) {
+      const snap = await getDocs(query(collection(db, 'apex'), orderBy('at', 'asc'), limit(size)))
+      return snap.docs.map((entry) => ({ ...entry.data(), uid: entry.id, at: entry.data().at?.toMillis?.() ?? 0 }))
     },
     async legends(size = 100) {
       const snap = await getDocs(query(collection(db, 'legends'), orderBy('at', 'asc'), limit(size)))

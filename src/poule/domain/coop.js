@@ -1,5 +1,6 @@
 import { FINALE as XMAS_FINALE } from '../config/christmas.js'
 import { COSMIC, LEGEND_DECOR, LEGEND_HEN, PLATINUM, PLATINUM_BONUS } from '../config/legend.js'
+import { APEX_CROWN, APEX_HEN } from '../config/apotheosis.js'
 import { OFFLINE_MAX_HOURS, SWAPS, TALENT_MAX_LEVEL, TALENTS, talentCost } from '../config/feathers.js'
 import {
   BOSS_BASE_HP,
@@ -81,12 +82,14 @@ import { DECOS, MAX_DECOS } from '../config/farm.js'
 import { BOOSTS, BOOST_CAP, BOOST_MAX, MANAGER_COST, MANAGER_SHARE } from '../config/boosts.js'
 import { SECRETS, SECRET_IDS } from '../config/secrets.js'
 import { BLESSING_BOOST, COUNCIL_EVENTS } from '../config/council.js'
-import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH } from '../config/lab.js'
+import { CHALLENGES, RELICS, RELIC_CHANCE, RELIC_MAX_LEVEL, RELIC_RARITY, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_GROWTH, RESEARCH_TIERS } from '../config/lab.js'
 import { freshDefense, validDefense } from './defense/progress.js'
+import { fameBonus, freshPark, validPark } from './park/park.js'
 import { foxTake, freshFarm, giveDeco, growLand, jobBoosts, landFeathers, validFarm } from './farm.js'
 import { BOSS_RELIC_EVERY, BOSS_TROPHY_LEVEL, CONSTELLATIONS, STARS_PER, WORLDS } from '../config/worlds.js'
 import { PITY, drawCoopPrize } from './wheel.js'
 import { gardenEffect, validGarden, validStocks } from './garden.js'
+import { essenceGain, essenceMultiplier, finishTower, summitEffect, summitOf, summitOpen, validSummit } from './summit.js'
 import { addWorld, advanceWorlds, isOpen, perkOf, starBonus, validWorlds, worldFarmBonus, worldLevel, worldPerk, worldPps, worldsFarmBonus } from './worlds.js'
 
 /** Pure rules of the coop. State is plain data; every function returns a new state. */
@@ -175,6 +178,9 @@ const LATER_FIELDS = () => ({
   trades: {},
   legendAt: 0,
   legendSeen: false,
+  /** L'Apothéose (config/apotheosis.js): when every platinum trophy was won, and whether its finale was seen. */
+  apexAt: 0,
+  apexSeen: false,
   talents: {},
   sets: [],
   duos: [],
@@ -198,14 +204,43 @@ const LATER_FIELDS = () => ({
   cosmic: 0,
   wshop: { day: '', n: {} },
   wsteps: [],
+  summit: null,
+  /** Resets done by the game on old saves (see RESETS): a new coop needs none of them. */
+  resets: RESETS.length,
   defense: freshDefense(),
+  park: freshPark(),
 })
 
 /** A saved coop from an older version, with the fields added since. */
 export function upgradeCoop(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
-  return { ...LATER_FIELDS(), ...raw }
+  const done = Number.isInteger(raw.resets) ? raw.resets : 0
+  let coop = { ...LATER_FIELDS(), ...raw }
+  for (let i = done; i < RESETS.length; i++) coop = RESETS[i](coop)
+  return { ...coop, resets: Math.max(done, RESETS.length) }
 }
+
+/** Takes a world back to closed: its portal, buildings, boss and steps (decorations won stay in the shed). */
+function closeWorld(coop, id) {
+  if (!coop.worlds?.[id]) return coop
+  const { [id]: _world, ...worlds } = coop.worlds
+  const { [id]: _boss, ...bosses } = coop.bosses ?? {}
+  return {
+    ...coop,
+    worlds,
+    bosses,
+    world: coop.world === id ? 'farm' : coop.world,
+    wsteps: (coop.wsteps ?? []).filter((key) => !key.startsWith(`${id}:`)),
+    // Hens away in that world come back to the farm with their haul.
+    expeditions: (coop.expeditions ?? []).map((e) => (e.place === id ? { ...e, place: 'farm' } : e)),
+  }
+}
+
+/**
+ * One-time resets of old saves, in order; `coop.resets` counts the ones done.
+ * 1. 15 Dec 2026: the Pays des Songes became much harder; every player starts it again.
+ */
+const RESETS = [(coop) => closeWorld(coop, 'dream')]
 
 const has = (coop, perk) => coop.perks.includes(perk)
 export const henSlots = (coop) => HEN_SLOTS + (has(coop, 'fourth-slot') ? 1 : 0) + (has(coop, 'fifth-slot') ? 1 : 0)
@@ -263,6 +298,7 @@ export function validCoop(value) {
     if (!isMap(m) || typeof m.id !== 'string' || m.id.length > 10 || !num(m.start) || m.start > value.lifetime) return false
   }
   if (!num(value.legendAt) || !int(value.cosmic, COSMIC.max) || typeof value.legendSeen !== 'boolean') return false
+  if (!num(value.apexAt) || typeof value.apexSeen !== 'boolean') return false
   if (!isMap(value.talents) || !Object.entries(value.talents).every(([id, n]) => TALENT.has(id) && int(n, TALENT.get(id).max ?? TALENT_MAX_LEVEL))) return false
   const sw = value.featherSwaps
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
@@ -281,6 +317,7 @@ export function validCoop(value) {
   const ws = value.wshop
   if (!isMap(ws) || !(ws.day === '' || day(ws.day)) || !isMap(ws.n) || !Object.entries(ws.n).every(([k, n]) => k.length <= 40 && int(n, 10))) return false
   if (!validDefense(value.defense)) return false
+  if (!validPark(value.park)) return false
   if (!Array.isArray(value.wsteps) || value.wsteps.length > 60 || !value.wsteps.every((k) => typeof k === 'string' && k.length <= 20)) return false
   const jobs = Object.keys(value.farm?.jobs ?? {})
   if (jobs.length > henSlots(value) || !jobs.every((id) => value.hens[id])) return false
@@ -303,6 +340,7 @@ export function validCoop(value) {
     if (![e.start, e.end, e.amount].every(num) || e.end < e.start || !int(e.tickets, 10) || !int(e.fragments, 10)) return false
   }
   if (value.world !== 'farm' && !value.worlds[value.world]) return false
+  if (!validSummit(value.summit)) return false
   const o = value.orders
   if (o === null) return true
   return (
@@ -320,7 +358,7 @@ export const unlocked = (coop, part) => coop.lifetime >= UNLOCKS[part] || (part 
 export const owned = (coop, id) => coop.buildings[id] ?? 0
 
 /** What the farm's buildings cost, the desert's perk off. */
-export const costFactor = (coop) => (coop ? 1 - worldPerk(coop, 'cost') : 1)
+export const costFactor = (coop) => (coop ? (1 - worldPerk(coop, 'cost')) * (1 - Math.min(0.6, lasting(coop, 'cost_'))) : 1)
 export const buildingCost = (id, count, coop = null) => Math.ceil(BUILDING.get(id).cost * COST_GROWTH ** count * costFactor(coop))
 
 /** Buildings to show: the ones revealed, plus the next one as a mystery. */
@@ -336,7 +374,7 @@ export function visibleBuildings(coop) {
 export function settling(coop) {
   if (!(coop.lastRun > 0)) return 1
   // The Déménageuse speeds it up (read without settling, which it changes).
-  const faster = Math.min(0.75, rawHenSum(coop, 'settle'))
+  const faster = Math.min(0.75, rawHenSum(coop, 'settle') + lasting(coop, 'settle'))
   return Math.min(1, coop.total / (coop.lastRun * SETTLE_SHARE * (1 - faster)))
 }
 
@@ -432,10 +470,13 @@ function globalMultiplierOf(coop) {
     (1 + collectionBonus(coop)) *
     (1 + worldsFarmBonus(coop)) *
     (1 + PLATINUM_BONUS * (coop.platinum?.length ?? 0)) *
+    (coop.apexAt ? APEX_CROWN : 1) *
     (1 + 0.05 * talent(coop, 'prod')) *
     (1 + COSMIC.bonus * (coop.cosmic ?? 0)) *
+    (1 + fameBonus(coop)) *
     (1 + lasting(coop, 'prod')) *
-    (1 + starBonus(coop, 'prod'))
+    (1 + starBonus(coop, 'prod')) *
+    essenceMultiplier(coop)
   )
 }
 
@@ -457,8 +498,11 @@ export function bonusSummary(coop, now = Date.now()) {
     ['📚 Collections', collectionBonus(coop)],
     ['🌍 Mondes', worldsFarmBonus(coop)],
     ['💠 Platine', PLATINUM_BONUS * (coop.platinum?.length ?? 0)],
+    ...(coop.apexAt ? [['👑 Couronne de platine', APEX_CROWN - 1]] : []),
     ['🎓 Talent production', 0.05 * talent(coop, 'prod')],
     ['🌌 Cosmos', COSMIC.bonus * (coop.cosmic ?? 0)],
+    ['🦖 Poule Park', fameBonus(coop)],
+    ['🌟 Essence', essenceMultiplier(coop) - 1, coop.summit?.essence ? `${coop.summit.essence} Essence` : undefined],
   ]
     .filter(([, value]) => value > 0)
     .map(([label, value, detail]) => ({ label, value: pct(value), detail }))
@@ -477,9 +521,9 @@ export function bonusSummary(coop, now = Date.now()) {
     return { label: `${b.icon} ${b.label} (${count})`, value: times(mult), detail: parts.join(' · ') || 'aucun bonus' }
   })
   const events = []
-  if (now < coop.frenzyUntil) events.push({ label: '⚡ Frénésie', value: times(FRENZY_MULTIPLIER) })
+  if (now < coop.frenzyUntil) events.push({ label: '⚡ Frénésie', value: times(frenzyMultiplier(coop)) })
   if (isFed(coop, now)) events.push({ label: '🌾 Poules nourries', value: times(FED_MULTIPLIER) })
-  for (const b of runningBoosts(coop, now)) events.push({ label: `${b.icon} Boost ${b.label}`, value: `${Math.ceil(b.left / 60000)} min` })
+  for (const b of runningBoosts(coop, now)) events.push({ label: `${b.icon} Boost ${b.label}`, value: `${times(b.factor ?? 1)} · ${Math.ceil(b.left / 60000)} min` })
   if (settled < 1) events.push({ label: '🚚 Installation après déménagement', value: `${Math.floor(settled * 100)} %`, detail: 'Les bonus des poules et des collections montent avec' })
   const tapBase = tapValue(coop, 0) / eventMultiplier(coop, 0)
   const worlds = WORLDS.filter((w) => isOpen(coop, w.id)).map((w) => ({
@@ -525,7 +569,11 @@ function productionOf(coop) {
 }
 
 export const isFed = (coop, now) => now < coop.fedUntil
-export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? FRENZY_MULTIPLIER : 1) * (isFed(coop, now) ? FED_MULTIPLIER : 1)
+/** Eggs a second right now: production with the frenzy, the fed hens and the running Ponte boosts (as tick lays them). */
+export const liveProduction = (coop, now) => production(coop) * eventMultiplier(coop, now) * Math.min(BOOST_CAP, boostFactor(coop, now, 'prod'))
+/** The frenzy's multiplier (×3, more with the lab's party chemistry). */
+export const frenzyMultiplier = (coop) => FRENZY_MULTIPLIER + lasting(coop, 'frenzyPower')
+export const eventMultiplier = (coop, now) => (now < coop.frenzyUntil ? frenzyMultiplier(coop) : 1) * (isFed(coop, now) ? FED_MULTIPLIER : 1)
 
 /* ---------- Boosts (config/boosts.js) ---------- */
 
@@ -588,19 +636,38 @@ export function lasting(coop, key) {
   if (key === 'prod') for (const id of coop.challengesDone ?? []) total += CHALLENGE.get(id)?.prod ?? 0
   // Ripe plants of the garden count while they last (domain/garden.js), read once a minute.
   if (coop.garden) total += gardenEffect(coop, key, Math.floor(Date.now() / 60_000) * 60_000)
+  // Le Sommet: Vertus, worn equipment, the tower's best floor.
+  if (coop.summit) total += summitEffect(coop, key)
   return total
 }
 
 export const researchCost = (coop, id) => Math.ceil(RESEARCH_BY.get(id).cost * RESEARCH_GROWTH ** labLevel(coop, id))
 export const researchHours = (coop, id) => {
   const r = RESEARCH_BY.get(id)
-  return r.hours[Math.min(r.hours.length - 1, labLevel(coop, id))]
+  return r.hours[Math.min(r.hours.length - 1, labLevel(coop, id))] * (1 - Math.min(0.6, lasting(coop, 'labSpeed')))
+}
+
+/** Research levels done in all. */
+export const researchDone = (coop) => Object.values(coop.research?.levels ?? {}).reduce((a, n) => a + n, 0)
+/** Whether a floor of the tree is open. */
+export const tierOpen = (coop, tier) => researchDone(coop) >= (RESEARCH_TIERS[tier] ?? Infinity)
+/**
+ * Why a research can't be started (null when it can, eggs aside): its floor
+ * is closed, it needs another research first, or the other doctrine was chosen.
+ */
+export function researchLock(coop, id) {
+  const r = RESEARCH_BY.get(id)
+  if (!r) return 'unknown'
+  if (!tierOpen(coop, r.tier ?? 1)) return 'tier'
+  if (r.requires && labLevel(coop, r.requires[0]) < r.requires[1]) return 'requires'
+  if (r.excludes && labLevel(coop, r.excludes) > 0) return 'excluded'
+  return null
 }
 
 /** Starts a research (one at a time) with eggs. */
 export function startResearch(coop, id, now) {
   const r = RESEARCH_BY.get(id)
-  if (!r || coop.research?.current || labLevel(coop, id) >= r.max || coop.eggs < researchCost(coop, id)) return null
+  if (!r || coop.research?.current || researchLock(coop, id) || labLevel(coop, id) >= r.max || coop.eggs < researchCost(coop, id)) return null
   return { ...coop, eggs: coop.eggs - researchCost(coop, id), research: { ...coop.research, current: { id, until: now + researchHours(coop, id) * 3_600_000 } } }
 }
 
@@ -868,7 +935,7 @@ export function tick(coop, seconds, now, extra = 1) {
   const boosted = overlap(coop.frenzyUntil, seconds, now)
   const rate = production(coop) * Math.min(BOOST_CAP, boostFactor(coop, now, 'prod') * extra)
   const fed = fedFactor(coop, seconds, now)
-  const grown = gain(advanceWorlds(coop, seconds * fed, 1, now), rate * (seconds + boosted * (FRENZY_MULTIPLIER - 1)) * fed)
+  const grown = gain(advanceWorlds(coop, seconds * fed, 1, now), rate * (seconds + boosted * (frenzyMultiplier(coop) - 1)) * fed)
   return { ...grown, played: coop.played + seconds, bestPps: Math.max(coop.bestPps, rate * eventMultiplier(coop, now)) }
 }
 
@@ -1199,7 +1266,7 @@ export function caughtGolden(coop, now, roll, rollRarity, rollHen, { night = fal
     return { coop: { ...counted, frenzyUntil: Math.max(coop.frenzyUntil, now) + frenzySeconds(coop) * 1000 }, reward: 'frenzy' }
   }
   if (reward.id === 'rain') {
-    const eggs = (production(coop) * RAIN_SECONDS + tapValue(coop) * 30) * (1 + henSum(coop, 'rain'))
+    const eggs = (production(coop) * RAIN_SECONDS + tapValue(coop) * 30) * (1 + henSum(coop, 'rain') + lasting(coop, 'rain'))
     return { coop: gain(counted, eggs), reward: 'rain', eggs }
   }
   const event = activeEvent(now)
@@ -1264,7 +1331,13 @@ export function refresh(coop, now = Date.now()) {
   if (duos.length) next = { ...next, duos: [...(next.duos ?? []), ...duos.map((d) => d.id)] }
   const platinum = next.legendAt ? PLATINUM.filter((t) => !next.platinum.includes(t.id) && statOf(next, t.stat) >= t.at) : []
   if (platinum.length) next = { ...next, platinum: [...next.platinum, ...platinum.map((t) => t.id)] }
-  return { coop: next, trophies: earned, platinum, legend, duos, secrets, research: lab.done, challengeWon: challenge.won, challengeLost: challenge.lost }
+  // L'Apothéose: the last platinum trophy. Its hen comes at the top level, and the crown for good.
+  let apex = false
+  if (next.legendAt && !next.apexAt && next.platinum.length >= PLATINUM.length) {
+    apex = true
+    next = { ...next, apexAt: now, apexSeen: false, hens: { ...next.hens, [APEX_HEN]: HEN_MAX_LEVEL } }
+  }
+  return { coop: next, trophies: earned, platinum, legend, apex, duos, secrets, research: lab.done, challengeWon: challenge.won, challengeLost: challenge.lost }
 }
 
 export const platinumProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)
@@ -1282,7 +1355,7 @@ export function buyCosmic(coop) {
 
 export const feathersFor = (lifetime, bonus = 0) => Math.floor(Math.cbrt(lifetime / FEATHER_BASE) * (1 + bonus))
 /** Feathers the eggs laid in all are worth, the nebula's perk on. */
-const featherTarget = (coop) => feathersFor(coop.lifetime, worldPerk(coop, 'feathers'))
+const featherTarget = (coop) => feathersFor(coop.lifetime, worldPerk(coop, 'feathers') + lasting(coop, 'feathers'))
 export const featherGain = (coop) => Math.max(0, featherTarget(coop) - coop.feathers)
 /** Feathers spent on talents: every level bought so far. */
 export const talentsSpent = (coop) =>
@@ -1334,6 +1407,22 @@ export function moveHouse(coop, challengeId = null) {
   const feathers = coop.feathers + gained
   const challenge = CHALLENGE.has(challengeId) && !coop.challengesDone?.includes(challengeId) ? { id: challengeId, played: coop.played } : null
   const moved = { ...coop, ...freshRun(coop.perks, coop.buildings), feathers, moves: coop.moves + 1, lastRun: coop.total, challenge }
+  return { coop: refresh(moved).coop, gained }
+}
+
+/**
+ * Transcendance (config/summit.js): a move that also closes every world, for
+ * the Essence the lifetime brings. Feathers, hens, trophies, the lab and
+ * everything else stay.
+ */
+export function transcend(coop) {
+  const gained = essenceGain(coop)
+  if (!summitOpen(coop) || gained < 1) return null
+  const feathers = coop.feathers + featherGain(coop)
+  let moved = { ...coop, ...freshRun(coop.perks, coop.buildings), feathers, moves: coop.moves + 1, lastRun: coop.total, challenge: null }
+  for (const id of Object.keys(moved.worlds)) moved = closeWorld(moved, id)
+  const s = summitOf(coop)
+  moved = { ...moved, summit: { ...s, essence: s.essence + gained, ascends: s.ascends + 1 } }
   return { coop: refresh(moved).coop, gained }
 }
 
@@ -1589,8 +1678,10 @@ export function sendExpedition(coop, hen, place, kind, now) {
   const trip = EXPEDITIONS.find((e) => e.id === kind)
   if (!trip || !coop.hens[hen] || !placeOk(coop, place) || coop.expeditions.length >= maxExpeditions(coop)) return null
   if (coop.expeditions.some((e) => e.hen === hen)) return null
-  const seconds = trip.hours * 3600 * (has(coop, 'traveler') ? 0.75 : 1)
-  const amount = Math.max(100, placePps(coop, place) * seconds * EXPEDITION_SHARE * levelScale(coop.hens[hen]))
+  const seconds = trip.hours * 3600 * (has(coop, 'traveler') ? 0.75 : 1) * (1 - Math.min(0.5, lasting(coop, 'trip')))
+  // The haul is what the full trip would bring (shorter boots don't make it smaller), bigger with the bags.
+  const full = trip.hours * 3600 * (has(coop, 'traveler') ? 0.75 : 1)
+  const amount = Math.max(100, placePps(coop, place) * full * EXPEDITION_SHARE * levelScale(coop.hens[hen]) * (1 + lasting(coop, 'haul')))
   const expedition = { hen, place, kind, start: now, end: now + seconds * 1000, amount, tickets: trip.tickets, fragments: trip.fragments }
   return { ...unequipHen(coop, hen), expeditions: [...coop.expeditions, expedition] }
 }
@@ -1627,6 +1718,9 @@ export function bossToday(coop, place, now) {
 
 /** Damage of one tap on a boss (before the tap guard's share): the hens' tap bonus helps. */
 export const bossTapDamage = (coop) => 1 + Math.min(3, henSum(coop, 'tap'))
+
+/** Damage of one tap in the summit's tower: the boss tap, times the equipment's and the Vertus' strength. */
+export const towerDamage = (coop) => bossTapDamage(coop) * (1 + lasting(coop, 'atk'))
 
 /** Ends a fight with `damage` dealt. Beaten, the boss pays and comes back a level up. */
 export function finishBoss(coop, place, damage, now, rolls = [Math.random(), Math.random()]) {
@@ -1683,3 +1777,6 @@ export function receiveGift(coop, giftId) {
   if (coop.claims.includes(key)) return null
   return { ...receiveHen(coop, HEN.get(XMAS_FINALE.giftHen)).coop, claims: [...coop.claims.slice(-99), key] }
 }
+
+/** Ends a tower fight (domain/summit.js), with this coop's tap damage as the cap. */
+export const finishTowerFight = (coop, damage, now, rolls = []) => finishTower(coop, damage, now, towerDamage(coop), rolls)

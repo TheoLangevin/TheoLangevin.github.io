@@ -27,6 +27,7 @@ import { freshPass, passStatus, validPass } from '../domain/pass.js'
 import { advanceWorlds } from '../domain/worlds.js'
 import { ADVENT_DAYS } from '../config/christmas.js'
 import { LEGEND_ITEMS } from '../config/legend.js'
+import { APEX_ITEMS } from '../config/apotheosis.js'
 import { adventOn, adventToday, boxState, claimFinale, freshAdvent, giftsLeft, openBox, openSack, playSleigh, sendGift, validAdvent } from '../domain/advent.js'
 import { coopXpBonus, production, freshCoop, welcomeCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
 import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, isNightHour, NIGHT_OFFLINE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP, PICKUP_CHANCE, PICKUPS } from '../config/coop.js'
@@ -255,12 +256,13 @@ export function createGameService({
       Math.round(
         xpFor(round) * (doubled ? 2 : 1) * xpMultiplier(round.mode.id, new Date(round.startedAt)) * effects.xp * coopXp,
       ) + pickupXp
-    const talentCents =
-      round.status === ROUND_STATUS.won
-        ? Math.round(round.payoutCents * effects.payout)
-        : round.status === ROUND_STATUS.lost
-          ? Math.round(round.betCents * effects.refund)
-          : 0
+    // Assurance gives back part of a lost bet, up to a daily cap.
+    const insured = readJson('insurance_day')
+    const insuredToday = insured?.day === dayId(new Date(round.startedAt)) ? (Number(insured.cents) || 0) : 0
+    const refundCents =
+      round.status === ROUND_STATUS.lost ? Math.max(0, Math.min(Math.round(round.betCents * effects.refund), effects.refundCap - insuredToday)) : 0
+    if (refundCents > 0) writeJson('insurance_day', { day: dayId(new Date(round.startedAt)), cents: insuredToday + refundCents })
+    const talentCents = round.status === ROUND_STATUS.won ? Math.round(round.payoutCents * effects.payout) : refundCents
     const bonusCents = doubled ? lanesCrossed(round) * DOUBLE_LANE_BONUS : 0
     if (doubled) store.settings.set('double_next', '0')
     store.rounds.update(toUpdate(round, xp))
@@ -406,7 +408,7 @@ export function createGameService({
         })),
         collection: collectionStatus(store.upgrades.owned(), setsClaimed()),
         talents: talents(),
-        coopLink: { omelettes: omelettes(), xpBonus: storedCoop() ? coopXpBonus(storedCoop()) : 0, grain: Number(store.settings.get('coop_grain', 0)) || 0, visited: Boolean(readJson('coop')) },
+        coopLink: { omelettes: omelettes(), xpBonus: storedCoop() ? coopXpBonus(storedCoop()) : 0, grain: Number(store.settings.get('coop_grain', 0)) || 0, visited: Boolean(readJson('coop')), lifetime: storedCoop()?.lifetime ?? 0 },
         pass: passStatus(pass(), profile.xp),
         team: team(),
         progression: {
@@ -758,6 +760,15 @@ export function createGameService({
       const coop = storedCoop()
       if (!coop?.legendAt) throw new GameError('legend-no', 'Pas encore une Légende')
       const fresh = LEGEND_ITEMS.filter((id) => !store.upgrades.owned().includes(id))
+      if (fresh.length) write(() => fresh.forEach(grantItem))
+      return fresh
+    },
+
+    /** L'Apothéose: its secret road items, once the coop won every platinum trophy. */
+    grantApex() {
+      const coop = storedCoop()
+      if (!coop?.apexAt) throw new GameError('apex-no', 'Pas encore l’Apothéose')
+      const fresh = APEX_ITEMS.filter((id) => !store.upgrades.owned().includes(id))
       if (fresh.length) write(() => fresh.forEach(grantItem))
       return fresh
     },

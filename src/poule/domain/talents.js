@@ -1,4 +1,4 @@
-import { TALENTS, talentById } from '../config/talents.js'
+import { INSURANCE_DAILY_CAP, TALENTS, talentById } from '../config/talents.js'
 
 /** Pure rules of the talents (config/talents.js). A player's talents: { id: level }. */
 
@@ -24,8 +24,10 @@ export function talentEffects(talents) {
   const level = (id) => talents[id] ?? 0
   return {
     xp: 1 + 0.05 * level('instinct'),
-    payout: 0.01 * level('golden-beak'),
+    payout: 0.005 * level('golden-beak'),
     refund: 0.08 * level('insurance'),
+    /** Most cents Assurance gives back in a day. */
+    refundCap: INSURANCE_DAILY_CAP * level('insurance'),
     refill: 1 + 0.5 * level('second-wind'),
   }
 }

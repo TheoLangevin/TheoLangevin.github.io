@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
-import { CHALLENGES, RELICS, RELIC_SETS, RELIC_SLOTS, RESEARCH } from '../../config/lab.js'
+import { CHALLENGES, RELICS, RELIC_SETS, RELIC_SLOTS, RESEARCH, RESEARCH_TIERS, TIER_NAMES } from '../../config/lab.js'
 import * as rules from '../../domain/coop.js'
 import { useCoop } from '../../state/useCoop.js'
 import { duration, eggs } from './format.js'
@@ -36,30 +36,58 @@ export default function Lab({ coop, now }) {
             </button>
           </div>
         )}
-        <ul className="lab__list">
-          {RESEARCH.map((r) => {
-            const level = rules.labLevel(coop, r.id)
-            const max = level >= r.max
-            const cost = max ? 0 : rules.researchCost(coop, r.id)
-            return (
-              <li key={r.id} className="coop-row">
-                <span className="coop-row__icon" aria-hidden="true">
-                  {r.icon}
-                </span>
-                <div className="coop-row__body">
-                  <b>
-                    {r.label} <small>niv. {level}/{r.max}</small>
-                  </b>
-                  <small>{r.detail}</small>
-                  {!max && <small>⏱️ {duration(rules.researchHours(coop, r.id) * 3600)}</small>}
-                </div>
-                <button type="button" className="coop-buy" disabled={max || Boolean(current) || coop.eggs < cost} onClick={() => s.startResearch(r.id)}>
-                  {max ? 'Max' : `🥚 ${eggs(cost)}`}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <p className="lab__done">
+          🧪 <b>{rules.researchDone(coop)}</b> niveaux de recherche en tout
+        </p>
+        {[1, 2, 3, 4].map((tier) => {
+          const open = rules.tierOpen(coop, tier)
+          const list = RESEARCH.filter((r) => (r.tier ?? 1) === tier)
+          const done = list.reduce((a, r) => a + rules.labLevel(coop, r.id), 0)
+          const total = list.reduce((a, r) => a + r.max, 0)
+          return (
+            <div key={tier} className={`lab__tier${open ? '' : ' is-locked'}`}>
+              <h4>
+                {open ? '' : '🔒 '}Étage {tier} · {TIER_NAMES[tier]} <small>{open ? `${done}/${total}` : `s’ouvre à ${RESEARCH_TIERS[tier]} niveaux de recherche (${rules.researchDone(coop)}/${RESEARCH_TIERS[tier]})`}</small>
+              </h4>
+              {open && (
+                <ul className="lab__list">
+                  {list.map((r) => {
+                    const level = rules.labLevel(coop, r.id)
+                    const max = level >= r.max
+                    const lock = rules.researchLock(coop, r.id)
+                    const cost = max ? 0 : rules.researchCost(coop, r.id)
+                    const need = r.requires && RESEARCH.find((x) => x.id === r.requires[0])
+                    const other = r.excludes && RESEARCH.find((x) => x.id === r.excludes)
+                    return (
+                      <li key={r.id} className={`coop-row${r.excludes ? ' lab__doctrine' : ''}${lock === 'excluded' ? ' is-excluded' : ''}`}>
+                        <span className="coop-row__icon" aria-hidden="true">
+                          {r.icon}
+                        </span>
+                        <div className="coop-row__body">
+                          <b>
+                            {r.label} <small>niv. {level}/{r.max}</small>
+                          </b>
+                          <small>{r.detail}</small>
+                          {lock === 'requires' && (
+                            <small className="lab__need">
+                              🔒 Il faut d’abord {need.icon} {need.label} niv. {r.requires[1]}
+                            </small>
+                          )}
+                          {lock === 'excluded' && <small className="lab__need">Tu as choisi {other.label.replace('Doctrine : ', '')}</small>}
+                          {r.excludes && !lock && level === 0 && <small className="lab__need">⚖️ Choix pour toujours : l’une OU l’autre doctrine</small>}
+                          {!max && !lock && <small>⏱️ {duration(rules.researchHours(coop, r.id) * 3600)}</small>}
+                        </div>
+                        <button type="button" className="coop-buy" disabled={max || Boolean(lock) || Boolean(current) || coop.eggs < cost} onClick={() => s.startResearch(r.id)}>
+                          {max ? 'Max' : lock ? '🔒' : `🥚 ${eggs(cost)}`}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          )
+        })}
       </section>
 
       <section className="card lab">

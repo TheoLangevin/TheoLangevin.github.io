@@ -38,6 +38,8 @@ import RoadLink from '../coop/RoadLink.jsx'
 import Adventures from '../coop/Adventures.jsx'
 import Trades from '../coop/Trades.jsx'
 import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
+import { ApexFinale, ApexPanel, ApexTestButton, RainBanner } from '../coop/Apotheosis.jsx'
+import { APEX_RAIN } from '../../config/apotheosis.js'
 import './coop.css'
 import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
 import HenSets, { HenDuos } from '../coop/HenSets.jsx'
@@ -49,6 +51,8 @@ import { BoostBar, Secrets } from '../coop/Boosts.jsx'
 import Lab, { ChallengePicker } from '../coop/Lab.jsx'
 import Garden, { Bourse } from '../coop/Garden.jsx'
 import Council, { CouncilBanner } from '../coop/Council.jsx'
+import { Gear, Tower, Transcend } from '../coop/Summit.jsx'
+import { summitOpen } from '../../domain/summit.js'
 import { moveSpeedup, nextGoal } from '../../domain/goal.js'
 
 /** What each unlock opens, in the order a player meets them. */
@@ -68,6 +72,7 @@ const SECTIONS = [
   { id: 'goals', label: 'Objectifs', parts: ['goals', 'prestige', 'trophies'] },
   { id: 'atelier', label: 'Atelier', parts: ['council', 'lab', 'bourse', 'secrets'] },
   { id: 'more', label: 'Plus', parts: ['estate', 'market', 'skins'] },
+  { id: 'summit', label: '⛰️', parts: ['ascend', 'tower', 'gear'] },
 ]
 
 /** When the newer parts open (one at a time, so a new player is not flooded). */
@@ -76,6 +81,9 @@ const OPENS = {
   bourse: (coop) => coop.lifetime >= 1e9 || Object.keys(coop.stocks ?? {}).length > 0,
   lab: (coop) => coop.moves >= 1 || Boolean(coop.research?.current) || Object.keys(coop.research?.levels ?? {}).length > 0,
   secrets: (coop) => (coop.secrets?.length ?? 0) > 0 || coop.lifetime >= 1e7,
+  ascend: summitOpen,
+  tower: summitOpen,
+  gear: summitOpen,
 }
 
 /** Parts already seen by this player (for the « Nouveau ! » badge). */
@@ -139,6 +147,11 @@ export default function CoopScreen() {
       { id: 'secrets', label: '🤫 Secrets' },
     ].filter((p) => OPENS[p.id](coop)),
     ...(coop.legendAt ? [{ id: 'council', label: '👑 Conseil' }] : []),
+    ...[
+      { id: 'ascend', label: '🌟 Transcendance' },
+      { id: 'tower', label: '🗼 Tour' },
+      { id: 'gear', label: '🛡️ Équipement' },
+    ].filter((p) => OPENS[p.id](coop)),
   ].map((p) => (OPENS[p.id] && !seen.has(p.id) ? { ...p, fresh: true } : p))
   // Four sections instead of nine tabs; each keeps its parts as sub-tabs.
   const sections = SECTIONS.map((section) => ({ ...section, parts: parts.filter((p) => section.parts.includes(p.id)) })).filter((section) => section.parts.length)
@@ -169,10 +182,12 @@ export default function CoopScreen() {
   }
 
   return (
-    <main className="screen screen--coop">
+    <main className={`screen screen--coop${coop.apexAt ? ' coop--apex' : ''}`}>
       <LegendTestBar />
+      <ApexTestButton />
       <WorldBar coop={coop} />
       <FeastBanner />
+      <RainBanner />
       <Stage coop={coop} />
       <NextGoal coop={coop} now={now} shown={new Set(parts.map((p) => p.id))} pick={pick} />
       <CouncilBanner now={now} />
@@ -180,7 +195,11 @@ export default function CoopScreen() {
       {(rules.unlocked(coop, 'upgrades') || coop.grain > 0) && <RoadLink coop={coop} />}
       <div className="coop-nav">
         {sections.length > 1 && (
-          <div className="segmented coop-sections" role="tablist" aria-label="Poulailler">
+          <div
+            className={`segmented coop-sections${sections.some((x) => x.id === 'summit') ? ' has-summit' : ''}`}
+            role="tablist"
+            aria-label="Poulailler"
+          >
             {sections.map((section) => (
               <button
                 key={section.id}
@@ -189,7 +208,7 @@ export default function CoopScreen() {
                 aria-selected={section === current}
                 onClick={() => pick(section.parts.some((p) => p.id === tab) ? tab : section.parts[0].id)}
               >
-                {section.label}
+                {section.id === 'summit' ? <span aria-label="Sommet">⛰️</span> : section.label}
                 {section.id === 'goals' && claimable && <i className="coop-sections__dot" aria-label="à récupérer" />}
                 {section.parts.some((p) => p.fresh) && <i className="coop-sections__dot coop-sections__dot--new" aria-label="nouveau" />}
               </button>
@@ -230,7 +249,11 @@ export default function CoopScreen() {
       {shown === 'garden' && <Garden coop={coop} now={now} />}
       {shown === 'bourse' && <Bourse coop={coop} now={now} />}
       {shown === 'council' && <Council coop={coop} now={now} />}
+      {shown === 'ascend' && <Transcend coop={coop} />}
+      {shown === 'tower' && <Tower coop={coop} />}
+      {shown === 'gear' && <Gear coop={coop} />}
       <LegendFinale />
+      <ApexFinale />
       <PortalOverlay />
       <Away />
     </main>
@@ -287,7 +310,10 @@ function Stage({ coop }) {
   const now = Date.now()
   const frenzy = now < coop.frenzyUntil
   const skin = COOP_SKINS.find((s) => s.id === coop.skin.hen)
-  const pps = rules.production(coop) * rules.eventMultiplier(coop, now)
+  // What is laid now, boosts included (the counter grows at this rate).
+  const rain = useCoop((s) => s.rain)
+  const pps = rules.liveProduction(coop, now) * (rain?.until > now ? APEX_RAIN.prod : 1)
+  const boosts = rules.runningBoosts(coop, now).filter((b) => b.kind === 'prod' || b.kind === 'tap')
   const event = rules.activeEvent(now)
 
   const onTap = (event) => {
@@ -311,6 +337,7 @@ function Stage({ coop }) {
     >
       <IsoFarm coop={coop} />
       {event && <div className="coop-snow" aria-hidden="true" />}
+      {coop.apexAt > 0 && <div className="coop-apex-halo" aria-hidden="true" />}
       {editing && <FarmEditor onClose={() => setEditing(false)} />}
       {wheelOpen && <CoopWheel onClose={() => setWheel(false)} />}
       {contestOpen && <ContestSheet onClose={() => setContest(false)} />}
@@ -323,7 +350,12 @@ function Stage({ coop }) {
         {rules.settling(coop) < 1 && (
           <span className="coop-settle">🚚 Les poules s’installent : {Math.floor(rules.settling(coop) * 100)} %</span>
         )}
-        {frenzy && <span className="coop-frenzy">Frénésie ×3 · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
+        {frenzy && <span className="coop-frenzy">Frénésie ×{String(Math.round(rules.frenzyMultiplier(coop) * 10) / 10).replace('.', ',')} · {Math.ceil((coop.frenzyUntil - now) / 1000)} s</span>}
+        {boosts.map((b) => (
+          <span key={b.id} className="coop-frenzy coop-boostchip">
+            {b.icon} {b.label} · {b.left >= 60_000 ? `${Math.ceil(b.left / 60_000)} min` : `${Math.ceil(b.left / 1000)} s`}
+          </span>
+        ))}
       </div>
       {bonus && <BonusSheet coop={coop} onClose={() => setBonus(false)} />}
       <button
@@ -671,6 +703,7 @@ function Trophies({ coop }) {
   ]
   return (
     <>
+      <ApexPanel coop={coop} />
       <LegendPanel coop={coop} />
       <section className="card coop-prestige">
         <h2>Statistiques</h2>

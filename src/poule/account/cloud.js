@@ -66,9 +66,12 @@ export function createMemoryCloud() {
   const coopSeasons = new Map()
   const bossDays = new Map()
   const defenseWeeks = new Map()
+  const parkWeeks = new Map()
+  const towerWeeks = new Map()
   const trades = new Map()
   const henGifts = new Map()
   const legends = new Map()
+  const apex = new Map()
   const contests = new Map()
   const council = new Map()
   const blessed = new Map()
@@ -216,6 +219,20 @@ export function createMemoryCloud() {
       if (!mine) return null
       return [...all.values()].filter((l) => l.eggs > mine.eggs).length + 1
     },
+    async publishPark(uid, line) {
+      if (!parkWeeks.has(line.week)) parkWeeks.set(line.week, new Map())
+      parkWeeks.get(line.week).set(uid, { pseudo: line.pseudo, rating: line.rating, team: line.team })
+    },
+    async publishTower(uid, line) {
+      if (!towerWeeks.has(line.week)) towerWeeks.set(line.week, new Map())
+      towerWeeks.get(line.week).set(uid, { pseudo: line.pseudo, floor: line.floor })
+    },
+    async towerBoard(week, size = 20) {
+      return [...(towerWeeks.get(week) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.floor - a.floor).slice(0, size)
+    },
+    async parkBoard(week, size = 50) {
+      return [...(parkWeeks.get(week) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.rating - a.rating).slice(0, size)
+    },
     async defenseBoard(week, size = 20) {
       return [...(defenseWeeks.get(week) ?? new Map()).entries()].map(([uid, l]) => ({ uid, ...l })).sort((a, b) => b.wave - a.wave).slice(0, size)
     },
@@ -272,6 +289,12 @@ export function createMemoryCloud() {
     },
     async joinLegends(uid, entry) {
       if (!legends.has(uid)) legends.set(uid, { ...copy(entry), at: Date.now() })
+    },
+    async joinApex(uid, entry) {
+      if (!apex.has(uid)) apex.set(uid, { ...copy(entry), at: Date.now() })
+    },
+    async apexList(size = 50) {
+      return [...apex.entries()].map(([uid, l]) => ({ ...copy(l), uid })).sort((a, b) => a.at - b.at).slice(0, size)
     },
     async legends(size = 100) {
       return [...legends.entries()].map(([uid, l]) => ({ ...copy(l), uid })).sort((a, b) => a.at - b.at).slice(0, size)

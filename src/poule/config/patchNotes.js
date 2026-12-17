@@ -1,9 +1,99 @@
 /**
  * What changed, newest first. The app shows the notes the player has not
  * seen yet once, after an update; all of them stay in Profil → Nouveautés.
- * Add an entry at the top with each update players can notice.
+ * Add an entry at the top with each update players can notice. `quiet: true`:
+ * the note never pops up, it is only listed in Profil → Nouveautés.
  */
 export const PATCH_NOTES = Object.freeze([
+  {
+    id: '2026-12-15-sommet',
+    date: '15 déc. 2026',
+    title: 'Le Sommet ⛰️ pour les plus grandes fermes',
+    items: [
+      '⛰️ À 1 Qd d’œufs pondus, un nouvel onglet s’ouvre au Poulailler : le Sommet.',
+      '🌟 Transcendance : un déménagement en plus grand. Ta ferme et tous tes mondes repartent de zéro, et tu gagnes de l’Essence : chacune donne +50 % de production pour toujours.',
+      '✨ Dépense ton Essence en 11 Vertus : production, toucher, œufs dorés, plumes, labo, frénésie, portails moins chers…',
+      '🗼 La Tour infinie : tape le gardien pendant 30 s, et grimpe d’un coup tous les étages que tu bats. 3 essais par jour, un classement chaque semaine, et ton record donne +1 % de production par étage.',
+      '🛡️ Équipement : casques, plastrons, éperons et amulettes à trouver dans la Tour, du commun au mythique. Améliore-les avec tes éclats 💎 et fusionne-en 3 pour un objet plus rare.',
+    ],
+  },
+  {
+    id: '2026-12-15-songes-dur',
+    date: '15 déc. 2026',
+    title: 'Pays des Songes : mode cauchemar 😱',
+    items: [
+      '🏗️ Les bâtiments du Pays des Songes coûtent maintenant 1 000 fois plus cher qu’avant, et leur prix grimpe de 35 % à chaque achat.',
+      '🔗 Chaque bâtiment demande d’abord 25 exemplaires du précédent.',
+      '🤖 Les automates de la Cité n’y achètent plus rien : tout se fait à la main.',
+    ],
+  },
+  {
+    id: '2026-12-15-songes',
+    date: '15 déc. 2026',
+    title: 'Le Pays des Songes devient un vrai défi 🌙',
+    items: [
+      '🌀 Le dernier monde est maintenant le plus dur : son portail coûte 10 Qn d’œufs.',
+      '🏗️ Ses bâtiments coûtent 20 fois plus cher au départ et leur prix monte bien plus vite.',
+      '🔄 Le Pays des Songes repart de zéro pour tout le monde : son portail est refermé. Les décorations déjà gagnées restent dans ta remise.',
+    ],
+  },
+  {
+    id: '2026-12-15-lab-tree',
+    date: '15 déc. 2026',
+    title: 'Le Labo du poulailler s’agrandit 🔬',
+    items: [
+      '🏗️ Le labo a maintenant 4 étages : Ferme, Biotechnologie, Science des œufs et Cosmologie. Chaque étage s’ouvre quand tu as assez de niveaux de recherche (40, 90 puis 140).',
+      '🧪 22 nouvelles recherches : moins cher à construire, plus de plumes, pluie d’œufs plus riche, expéditions plus rapides et mieux remplies, frénésie plus forte, labo plus rapide…',
+      '🔗 Certaines recherches en demandent d’autres avant : monte bien la première pour débloquer la suivante.',
+      '⚖️ Doctrines : à l’étage 2 et à l’étage 3, choisis une voie pour toujours (production ou toucher, or ou temps). L’autre se ferme.',
+      '🥚 Tout en haut, l’Œuf oméga : +500 % de production pour les fermes qui iront jusque-là.',
+    ],
+  },
+  {
+    id: '2026-12-15-portails',
+    date: '15 déc. 2026',
+    title: 'Portails plus simples et nouvelles unités 🌀',
+    items: [
+      '🌀 Les portails des mondes ne coûtent plus que des œufs : plus besoin de grain. Ton grain sert toujours à la mangeoire.',
+      '🔢 Quatre nouvelles unités au-delà du Qn : Qd (quadrilliard), Qt (quintillion), Qtd (quintilliard) et Sx (sextillion).',
+    ],
+  },
+  {
+    id: '2026-12-15-park-depth',
+    date: '15 déc. 2026',
+    title: 'Poule Park : bonheur, labo, élevage et ligues 🦕',
+    items: [
+      '😄 Tes poules ont des envies : leurs décors préférés, la bonne taille de groupe, et pas de carnivore dans l’enclos d’à côté. Heureuses, elles attirent plus de visiteurs et se battent mieux.',
+      '🔬 Le Labo du parc : éclosions plus rapides, meilleurs gènes, fouilles en plus, ADN plus rare, publicité, entraînement et poules brillantes.',
+      '🚨 Des événements arrivent au parc (évasion, visiteur VIP, tempête…) : à toi de choisir quoi faire.',
+      '🎯 Aux niveaux 10, 20 et 30, chaque poule choisit une compétence pour toujours.',
+      '💞 Élevage : croise deux poules de la même espèce pour transmettre les meilleurs gènes, et peut-être une couleur rare (dorée, albinos, nocturne… arc-en-ciel).',
+      '🏅 Ligues de l’arène, de Bronze à Légende, avec une récompense chaque semaine, et une Encyclopédie qui donne des bonus pour toujours.',
+    ],
+  },
+  {
+    id: '2026-12-14-talents',
+    quiet: true,
+    date: '14 déc. 2026',
+    title: 'Équilibrage des talents de la route ⚖️',
+    items: [
+      '🪙 Bec d’or : +0,5 % par niveau sur chaque encaissement (au lieu de +1 %).',
+      '🛡️ Assurance : toujours 8 % de la mise rendus par niveau, mais jusqu’à 1 000 jetons par jour et par niveau.',
+      'Ensemble, ils rendaient la route gagnante à coup sûr avec de grosses mises : ce n’est plus possible.',
+    ],
+  },
+  {
+    id: '2026-12-14-park',
+    date: '14 déc. 2026',
+    title: 'Le Poule Park ouvre ses portes 🦖',
+    items: [
+      '🦖 Pour les fermes qui ont pondu 1 Qn d’œufs : le Poule Park, un parc de poules préhistoriques.',
+      '⛏️ Fouille sous ta ferme : 5 fouilles gratuites par jour pour déterrer l’ADN de 12 espèces disparues (et de l’ambre).',
+      '🥚 Fais-les éclore dans la couveuse : chaque poule naît avec ses propres gènes, parfois brillante ✨. Croise-les pour obtenir 5 hybrides.',
+      '🏞️ Construis tes enclos et tes kiosques : les visiteurs paient l’entrée, et la renommée du parc booste la production de ta ferme.',
+      '⚔️ Monte une équipe de 3 et bats les 30 dresseurs, puis affronte les équipes des autres joueurs dans l’arène de la semaine.',
+    ],
+  },
   {
     id: '2026-12-11-defense-arena',
     date: '11 déc. 2026',

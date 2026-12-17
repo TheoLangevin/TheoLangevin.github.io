@@ -461,14 +461,14 @@ export default function Game({ setup, tech, towers, skins, tutorial, onExit, onR
                   <button
                     key={`${card.id}-${card.tower ?? ''}`}
                     type="button"
-                    className={`def-card${t ? ' def-card--tower' : ''}`}
+                    className={`def-pick${t ? ' def-pick--tower' : ''}`}
                     style={{ animationDelay: `${i * 0.08}s` }}
                     onClick={() => {
                       E.pickCard(game.current, i)
                       setHud(hudOf(game.current))
                     }}
                   >
-                    <span className="def-card__icon" aria-hidden="true">
+                    <span className="def-pick__icon" aria-hidden="true">
                       {t ? (skins?.[t.id] ?? t.icon) : spec.icon}
                     </span>
                     <b>{spec.label}</b>

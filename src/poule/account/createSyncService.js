@@ -1,4 +1,6 @@
 import { defenseEntry } from '../domain/defense/progress.js'
+import { parkEntry } from '../domain/park/park.js'
+import { towerEntry } from '../domain/summit.js'
 import { familyEventOf, monthOf, weekOf } from '../domain/coop.js'
 import {
   bossEntry,
@@ -77,6 +79,18 @@ export function createSyncService({
       await cloud.publishCoop(uid, coopSeasonEntry(save, pseudo, now()), bossEntry(save, pseudo, now()), defenseEntry(save.coop, pseudo, now().getTime()))
     } catch (error) {
       console.warn('[poule] coop boards refused:', error)
+    }
+    try {
+      const line = parkEntry(save.coop, pseudo, now().getTime())
+      if (line) await cloud.publishPark(uid, line)
+    } catch (error) {
+      console.warn('[poule] park board refused:', error)
+    }
+    try {
+      const line = towerEntry(save.coop, pseudo, now().getTime())
+      if (line) await cloud.publishTower(uid, line)
+    } catch (error) {
+      console.warn('[poule] tower board refused:', error)
     }
   }
 
@@ -490,6 +504,10 @@ export function createSyncService({
     bossBoard: (size) => cloud.bossBoard(now().toISOString().slice(0, 10), size),
     /** « Défends la ferme »: this week's endless board. */
     defenseBoard: (size) => cloud.defenseBoard(weekOf(now().getTime()), size),
+    /** Le Poule Park: this week's arena board (with each player's team). */
+    parkBoard: (size) => cloud.parkBoard(weekOf(now().getTime()), size),
+    /** Le Sommet: this week's tower board. */
+    towerBoard: (size) => cloud.towerBoard(weekOf(now().getTime()), size),
 
     /** Trades of special hens inside the family. */
     async offerTrade({ to, toPseudo, give, want }) {
@@ -509,6 +527,12 @@ export function createSyncService({
       await cloud.joinLegends(uid, { pseudo, eggs: Math.floor(eggs), moves })
     },
     legends: () => cloud.legends(100),
+    /** L'Apothéose: the Firmament, first ones first. */
+    async joinApex({ eggs }) {
+      if (!uid || !pseudo) throw new Error('no-pseudo')
+      await cloud.joinApex(uid, { pseudo, eggs: Math.floor(eggs) })
+    },
+    apexList: () => cloud.apexList(50),
 
     /** The weekly farm contest: a ❤️ for a farm visited, its votes, and the week's best farms. */
     async voteFarm(week, owner, ownerPseudo) {

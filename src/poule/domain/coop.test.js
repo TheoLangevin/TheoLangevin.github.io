@@ -272,7 +272,7 @@ test('nouvelles poules : effets et équilibre', async () => {
 test('mondes : départ assuré, touchers à l’échelle de la production', async () => {
   const w = await import('./worlds.js')
   const { WORLDS } = await import('../config/worlds.js')
-  let s = { ...c.freshCoop(NOW), eggs: 1e20, grain: 1e6 }
+  let s = { ...c.freshCoop(NOW), eggs: 1e26, grain: 1e6 }
   for (const world of WORLDS) s = w.openPortal(s, world.id)
   for (const world of WORLDS) {
     const first = world.buildings[0]
@@ -295,10 +295,12 @@ test('mangeoire : le grain double la production, plafonné à 4 h', async () => 
   for (let i = 0; i < 30; i++) max = c.feed(max, NOW) ?? max
   expect(max.fedUntil).toBe(NOW + 4 * 3_600_000)
   expect(c.validCoop(max)).toBe(true)
-  // portals need grain too
-  const rich = { ...c.freshCoop(NOW), eggs: 1e9 }
-  expect(w.openPortal(rich, 'island')).toBe(null)
-  expect(w.openPortal({ ...rich, grain: 300 }, 'island').grain).toBe(0)
+  // portals cost eggs only: the grain stays for the feeder
+  const rich = { ...c.freshCoop(NOW), eggs: 1e9, grain: 40 }
+  expect(w.openPortal({ ...rich, eggs: 1e3 }, 'island')).toBe(null)
+  const opened = w.openPortal(rich, 'island')
+  expect(opened.grain).toBe(40)
+  expect(opened.eggs).toBe(1e9 - 5e8)
 })
 
 test('expéditions : la poule part, son bonus s’arrête, elle revient avec son butin', () => {

@@ -144,7 +144,8 @@ function Fight({ coop }) {
   const s = useCoop(useShallow((st) => ({ fight: st.fight, tap: st.tap, close: st.closeFight })))
   const [hits, setHits] = useState([])
   const fight = s.fight
-  if (!fight) return null
+  // The summit's tower has its own fight screen (Summit.jsx).
+  if (!fight || !BOSSES[fight.place]) return null
   const boss = BOSSES[fight.place]
   const left = Math.max(0, Math.ceil((fight.endsAt - Date.now()) / 1000))
   const life = Math.max(0, 1 - fight.damage / fight.hp)

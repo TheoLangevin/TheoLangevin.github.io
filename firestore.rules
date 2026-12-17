@@ -85,7 +85,7 @@ service cloud.firestore {
         && save.balanceCents is int && save.balanceCents >= 0
         && save.xp is int && save.xp >= 0
         && save.feathers is int && save.feathers >= 0
-        && save.upgrades is list && save.upgrades.size() <= 50
+        && save.upgrades is list && save.upgrades.size() <= 300
         && save.achievements is list && save.achievements.size() <= 100
         && save.rounds is list && save.rounds.size() <= 1000
         && (!('claims' in save) || (save.claims is list && save.claims.size() <= 600));
@@ -351,6 +351,36 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
+    // Le Sommet: the week's tower line. The floor never above the save's
+    // best of the week (summit.tower.top).
+    match /tower/{week}/entries/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['pseudo', 'floor', 'updatedAt'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.floor is int && request.resource.data.floor >= 1 && request.resource.data.floor <= 100000
+        && request.resource.data.floor <= get(/databases/$(database)/documents/users/$(uid)).data.save.coop.get('summit', {}).get('tower', {}).get('top', 0)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
+    }
+
+    // Le Poule Park: the week's arena line (points and team). Points never
+    // above the save's (or the week's start); the team is capped by the game.
+    match /park/{week}/teams/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['pseudo', 'rating', 'team', 'updatedAt'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.rating is int && request.resource.data.rating >= 0 && request.resource.data.rating <= 100000
+        && (request.resource.data.rating <= 1000
+          || request.resource.data.rating <= get(/databases/$(database)/documents/users/$(uid)).data.save.coop.get('park', {}).get('arena', {}).get('rating', 0))
+        && request.resource.data.team is list && request.resource.data.team.size() >= 1 && request.resource.data.team.size() <= 3
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
+    }
+
     // Trades of special hens between members of a family: the giver offers,
     // the receiver accepts or declines, the giver may cancel while it is open.
     function familyOf(team) {
@@ -434,6 +464,18 @@ service cloud.firestore {
         && request.resource.data.moves is int && request.resource.data.moves >= 20
         && request.resource.data.at == request.time
         && get(/databases/$(database)/documents/leaderboard/$(uid)).data.get('coopTrophies', 0) >= 102;
+    }
+
+    // L'Apothéose: the Firmament. Once, by the player, after their save
+    // shows every platinum trophy (10).
+    match /apex/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['pseudo', 'eggs', 'at'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.eggs is number && request.resource.data.eggs >= 100000000000000000
+        && request.resource.data.at == request.time
+        && get(/databases/$(database)/documents/users/$(uid)).data.save.coop.get('platinum', []).size() >= 10;
     }
 
     match /henGifts/{id} {

@@ -8,7 +8,7 @@ const NOW = Date.UTC(2026, 11, 7, 12)
 
 /** Every world open, each with `lifetime` produced and a few buildings. */
 function allOpen(lifetime = 1e12) {
-  let s = { ...c.freshCoop(NOW), eggs: 1e20, grain: 1e6 }
+  let s = { ...c.freshCoop(NOW), eggs: 1e26, grain: 1e6 }
   for (const world of WORLDS) s = w.openPortal(s, world.id)
   const worlds = {}
   for (const world of WORLDS) worlds[world.id] = { ...s.worlds[world.id], amount: lifetime, lifetime, buildings: { [world.buildings[0].id]: 10 } }
@@ -114,7 +114,7 @@ test('comptoirs : la monnaie du monde achète pour la ferme, prix qui double, li
 })
 
 test('paliers : récompenses une fois, monument pour la ferme au dernier', () => {
-  let s = allOpen(1e20)
+  let s = allOpen(1e24)
   expect(w.stepsReady(s)).toBe(WORLDS.length * WORLD_STEPS.length)
   for (let i = 0; i < WORLD_STEPS.length; i++) s = w.claimStep(s, 'island', i)
   expect(w.claimStep(s, 'island', 0)).toBe(null)
@@ -155,4 +155,55 @@ test('toucher : le gain se lit même avec un énorme stock d’œufs', () => {
   const s = { ...c.freshCoop(NOW), eggs: 6e20 }
   expect(c.tap(s, 1, NOW).eggs - s.eggs).toBe(0)
   expect(c.tapEarned(s, 1, NOW) > 0).toBe(true)
+})
+
+test('le Pays des Songes est le monde le plus dur : portail à 10 Qn, bâtiments plus chers et qui montent plus vite', () => {
+  const byId = (id) => WORLDS.find((world) => world.id === id)
+  const dream = byId('dream')
+  const nebula = byId('nebula')
+  expect(dream.portal).toBe(1e25)
+  expect(dream.growth).toBe(1.35)
+  expect(w.worldCost(dream, dream.buildings[0], 50) / w.worldCost(nebula, nebula.buildings[0], 50)).toBeGreaterThan(1e3)
+  let s = { ...c.freshCoop(NOW), eggs: 1e20 }
+  for (const world of WORLDS.slice(0, -1)) s = w.openPortal(s, world.id)
+  expect(w.isOpen(s, 'nebula')).toBe(true)
+  expect(w.openPortal(s, 'dream')).toBe(null)
+  expect(w.isOpen(w.openPortal({ ...s, eggs: 1e25 }, 'dream'), 'dream')).toBe(true)
+})
+
+test('remise à zéro : le Pays des Songes se referme une fois sur les anciennes sauvegardes', () => {
+  const base = allOpen(1e12)
+  const old = { ...base, world: 'dream', wsteps: ['dream:0', 'island:0'], bosses: { dream: { level: 2, day: '2026-12-15', tries: 0 } } }
+  delete old.resets
+  const up = c.upgradeCoop(old)
+  expect(up.worlds.dream).toBe(undefined)
+  expect(Boolean(up.worlds.nebula)).toBe(true)
+  expect(up.world).toBe('farm')
+  expect(up.wsteps).toEqual(['island:0'])
+  expect(up.bosses.dream).toBe(undefined)
+  expect(up.resets).toBe(1)
+  expect(c.validCoop(up)).toBe(true)
+  // reopened under the new rules: it stays open
+  const again = w.openPortal({ ...up, eggs: 1e25 }, 'dream')
+  expect(Boolean(c.upgradeCoop(again).worlds.dream)).toBe(true)
+  // a new farm needs no reset
+  expect(c.freshCoop(NOW).resets).toBe(1)
+})
+
+test('Pays des Songes : chaque bâtiment demande 25 du précédent, et les automates n’y achètent rien', () => {
+  let s = allOpen(1e12)
+  const dream = WORLDS.find((world) => world.id === 'dream')
+  const [first, second] = dream.buildings
+  s = { ...s, worlds: { ...s.worlds, dream: { ...s.worlds.dream, amount: 1e300, lifetime: 1e300, buildings: {} } } }
+  expect(w.worldBuildingLock(s, 'dream', first.id)).toBe(null)
+  expect(w.worldBuildingLock(s, 'dream', second.id).need).toBe(25)
+  expect(w.buyWorldBuildings(s, 'dream', second.id, 1)).toBe(s)
+  s = w.buyWorldBuildings(s, 'dream', first.id, 25)
+  expect(w.worldBuildingLock(s, 'dream', second.id)).toBe(null)
+  expect(w.worldOwned(w.buyWorldBuildings(s, 'dream', second.id, 1), 'dream', second.id)).toBe(1)
+  // other worlds have no chain
+  expect(w.worldBuildingLock(s, 'island', WORLDS[0].buildings[2].id)).toBe(null)
+  // the automata leave the dream alone
+  const auto = { ...s, worlds: { ...s.worlds, city: { ...s.worlds.city, buildings: { ...s.worlds.city.buildings, robot: 1 }, auto: true } } }
+  if (w.automataOn(auto)) expect(w.automataBuy(auto).coop.worlds.dream).toEqual(auto.worlds.dream)
 })

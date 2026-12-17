@@ -1,0 +1,905 @@
+/* Le Poule Park. */
+
+.park {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  /* Room under the last button: the Jouer button rises above the tab bar, and iPhones keep a strip for the home bar. */
+  padding-bottom: calc(44px + var(--safe-bottom));
+}
+.park h2,
+.park-layer h2 {
+  margin: 0 0 6px;
+  font: 400 20px/1.15 var(--display);
+}
+.park h3,
+.park-layer h3 {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+.park-hero {
+  padding: 16px 16px 12px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #2e7d4f 0 55%, #e8c98a 55% 100%);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--lip);
+}
+.park-hero h1 {
+  margin: 0 0 8px;
+  font: 400 30px/1.05 var(--display);
+  text-shadow: 0 2px 0 #1b4a2e;
+}
+.park-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.park-hero__chips span {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #ffffffe0;
+  color: #1b2147;
+  font-weight: 900;
+  font-size: 14px;
+}
+.park-hero__chips--dark span {
+  background: var(--soft);
+  color: var(--ink);
+}
+/* Six tabs: two rows of three on a phone. */
+.park-tabs {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.park-tabs button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 2px;
+  font-size: clamp(12px, 3.4vw, 14px);
+  white-space: nowrap;
+}
+
+.park-teaser {
+  text-align: center;
+}
+.park-teaser__art {
+  font-size: 36px;
+  letter-spacing: 6px;
+  margin: 0;
+}
+.park-teaser h1 {
+  margin: 4px 0;
+  font: 400 30px/1.05 var(--display);
+}
+.park-bar {
+  display: block;
+  height: 14px;
+  margin: 10px 0 6px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.park-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2ed47a, #ffc934);
+}
+.park-bar--small {
+  width: min(160px, 40vw);
+  height: 8px;
+  margin: 4px 0 0;
+}
+
+/* The park view */
+.park-till {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+.park-till div {
+  display: grid;
+}
+.park-till .big {
+  min-width: 112px;
+}
+.park-board {
+  position: relative;
+  height: min(118vw, 62vh);
+  min-height: 300px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #bfe8ff;
+}
+.park-board canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: manipulation;
+}
+.park-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+}
+.park-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.park-x {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 900;
+}
+
+/* Lists */
+.park-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.park-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: var(--soft, #f1ecdf);
+}
+.park-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.park-tag > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.park-tag b {
+  font-size: 14px;
+}
+.park-tag small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.park-tag__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 3px var(--rar, #0000);
+  font-size: 26px;
+}
+.park-shiny {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 14px;
+  font-style: normal;
+}
+.park-btn {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--navy);
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: 0 3px 0 var(--mint-deep);
+}
+.park-btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+.park-btn--soft {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--lip);
+  outline: 1px solid var(--line);
+}
+.park-btn--danger {
+  background: #ffe1e1;
+  color: #a1261d;
+  outline: none;
+  box-shadow: 0 3px 0 #e8a9a5;
+}
+
+/* Digs and incubator */
+.park-dig {
+  text-align: center;
+}
+.park-dig__art {
+  margin: 0;
+  font-size: 34px;
+}
+.park-found {
+  color: var(--navy);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #fff7df, #ffe9b0);
+  animation: park-pop 0.45s ease-out both;
+}
+.park-found--born {
+  background: linear-gradient(160deg, #e9fff1, #c8f5d9);
+}
+.park-found__icon {
+  font-size: 54px;
+  line-height: 1.1;
+  animation: park-dig 0.6s ease-out both;
+}
+@keyframes park-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes park-dig {
+  from {
+    transform: translateY(30px) scale(0.4) rotate(-20deg);
+  }
+  60% {
+    transform: translateY(-8px) scale(1.15);
+  }
+}
+.park-incubators {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.park-incubator {
+  color: var(--navy);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 140px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: linear-gradient(#fff6e6, #f3e1bf);
+  text-align: center;
+}
+.park-incubator.is-empty {
+  border: 2px dashed var(--line);
+  background: none;
+  color: var(--muted);
+  font-weight: 800;
+}
+.park-incubator.is-ready {
+  background: linear-gradient(#e6fff0, #b9f0cf);
+}
+.park-incubator__egg {
+  font-size: 40px;
+  animation: park-wobble 1.6s ease-in-out infinite;
+}
+.park-incubator.is-ready .park-incubator__egg {
+  animation-duration: 0.5s;
+}
+@keyframes park-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+/* Menagerie */
+.park-zoo > li {
+  display: grid;
+  padding: 0;
+}
+.park-zoo__head {
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  background: none;
+}
+.park-zoo__head .park-tag {
+  flex: 1;
+}
+.park-zoo__head .park-tag small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.park-zoo__marks {
+  flex: none;
+  font-size: 16px;
+}
+.park-zoo__body {
+  display: grid;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+.park-zoo__body p {
+  margin: 0;
+  font-size: 13px;
+}
+.park-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-weight: 900;
+}
+.park-zoo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Arena */
+.park-team {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.park-team li {
+  display: grid;
+  justify-items: center;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--soft, #f1ecdf);
+}
+.park-team__icon {
+  font-size: 34px;
+}
+.park-rival {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--soft, #f1ecdf);
+}
+.park-rival > span:first-child {
+  display: grid;
+}
+.park-rival__team {
+  display: flex;
+  gap: 4px;
+  font-size: 24px;
+}
+.park-rival__team span {
+  position: relative;
+}
+.park-rival__team small {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #1b2147;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+}
+.park-board-list {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding-left: 22px;
+  font-size: 14px;
+}
+.park-board-list li span {
+  display: inline-block;
+  min-width: 60%;
+}
+.park-board-list li.is-me {
+  font-weight: 900;
+}
+
+/* A fight */
+.park-fight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* The visible height (Safari's bars hide part of 100vh on iPhone), and a scroll if the fight is taller. */
+  height: 100vh;
+  height: 100dvh;
+  z-index: 60;
+  display: grid;
+  place-items: safe center;
+  padding: 16px 16px calc(16px + var(--safe-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #0f1330e6;
+}
+.park-fight__box {
+  display: grid;
+  gap: 8px;
+  width: min(440px, 100%);
+  padding: 16px 12px;
+  border-radius: 22px;
+  background: linear-gradient(#ffe7b3 0 50%, #a8e08a 50% 100%);
+  color: #1b2147;
+  text-align: center;
+}
+.park-fight__vs,
+.park-fight__me,
+.park-fight__mid {
+  margin: 0;
+  font-weight: 900;
+}
+.park-fight__mid {
+  font-size: 24px;
+}
+.park-fight__row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.park-fighter {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: #ffffffc0;
+  transition: transform 0.15s;
+}
+.park-fighter small {
+  font-size: 11px;
+  font-weight: 800;
+}
+.park-fighter__icon {
+  font-size: 40px;
+  line-height: 1.1;
+}
+.park-fight__row--a .park-fighter.is-acting {
+  transform: translateY(-10px) scale(1.05);
+}
+.park-fight__row--b .park-fighter.is-acting {
+  transform: translateY(10px) scale(1.05);
+}
+.park-fighter.is-hit .park-fighter__icon {
+  animation: park-shake 0.3s;
+}
+.park-fighter.is-ko {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+@keyframes park-shake {
+  25% {
+    transform: translateX(-6px) rotate(-6deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(6deg);
+  }
+}
+.park-hp {
+  display: block;
+  width: 90%;
+  height: 8px;
+  border-radius: 99px;
+  background: #0002;
+  overflow: hidden;
+}
+.park-hp span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff5a5f, #2ed47a);
+  transition: width 0.25s;
+}
+.park-dmg {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 900 18px/1 var(--display);
+  font-style: normal;
+  color: #fff;
+  text-shadow:
+    0 2px 0 #1b2147,
+    0 0 4px #1b2147;
+  animation: park-float 0.6s ease-out both;
+  pointer-events: none;
+}
+.park-dmg.is-crit {
+  color: #ffc934;
+  font-size: 24px;
+}
+.park-dmg.is-heal {
+  color: #2ed47a;
+}
+.park-dmg.is-dodge {
+  color: #bfe8ff;
+  font-size: 14px;
+}
+@keyframes park-float {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.15);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -26px);
+  }
+}
+.park-fight__actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.park-fight__end h2 {
+  margin: 4px 0;
+  font: 400 28px/1.1 var(--display);
+}
+.park-fight__end p {
+  margin: 4px 0;
+  font-weight: 800;
+}
+
+.park-card__icon {
+  display: grid;
+  place-content: center;
+  font-size: 30px;
+}
+
+.park-hatches {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.park-hatches.is-dear {
+  background: #ffe1e1;
+  color: #a1261d;
+}
+
+.park-pick {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.park-where {
+  padding-left: 50px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.park-list > li.is-elsewhere {
+  opacity: 0.85;
+}
+
+/* Enclosure and kiosk panels: over the bottom of the screen, above the tab bar. */
+.park-sheet__back {
+  position: fixed;
+  inset: 0;
+  z-index: 64;
+  background: #0f133055;
+  border: 0;
+}
+.park-sheet {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + var(--safe-bottom));
+  z-index: 65;
+  max-width: 520px;
+  max-height: 70vh;
+  max-height: calc(100dvh - 120px - var(--safe-bottom));
+  margin: 0 auto;
+  padding-bottom: 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  box-shadow: 0 -6px 30px #0f133055;
+  animation: park-up 0.2s ease-out both;
+}
+@keyframes park-up {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+
+/* ---------- Depth: events, moods, decorations, skills, breeding, encyclopedia, leagues ---------- */
+.park-event {
+  display: grid;
+  gap: 6px;
+  border: 3px solid var(--gold);
+  animation: park-pop 0.35s ease-out both;
+}
+.park-event h2,
+.park-event p {
+  margin: 0;
+}
+.park-event__choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.park-event__choices .park-btn {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  white-space: normal;
+}
+.park-event__choices small {
+  font-weight: 700;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.park-event--done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-color: var(--mint);
+  font-weight: 800;
+}
+.park-boost {
+  font-weight: 900;
+  color: var(--mint-deep);
+}
+.park-boost.is-down {
+  color: var(--red);
+}
+.park-mood {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.park-mood p {
+  margin: 0;
+}
+.park-mood ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 800;
+}
+.park-mood li.is-good {
+  color: var(--mint-deep);
+}
+.park-mood li.is-bad {
+  color: var(--red);
+}
+.park-bar--mood {
+  height: 10px;
+  margin: 2px 0;
+}
+.park-bar--mood span {
+  background: linear-gradient(90deg, #ff5a5f, #ffc934, #2ed47a);
+}
+.park-decors h3 {
+  margin: 8px 0 4px;
+}
+.park-decors__mine,
+.park-decors__shop,
+.park-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.park-chip {
+  display: inline-grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  outline: 1px solid var(--line);
+  font-weight: 800;
+  font-size: 13px;
+}
+.park-chip small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.park-chip.is-liked {
+  outline: 2px solid #ff7aa2;
+}
+.park-chip.is-bye {
+  background: #ffe1e1;
+  color: #a1261d;
+}
+.park-chip.is-on {
+  background: var(--soft);
+}
+.park-chip:disabled {
+  opacity: 0.5;
+}
+.park-mutation {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  font-size: 13px;
+  font-style: normal;
+}
+.park-new {
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--red);
+  color: #fff;
+  font: 900 10px/1.6 var(--body);
+  font-style: normal;
+}
+.park-pickchoice {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 2px dashed var(--gold);
+}
+.park-pickchoice div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.park-pickchoice .park-btn {
+  display: grid;
+  gap: 2px;
+}
+.park-pickchoice small {
+  font-weight: 700;
+  font-size: 11px;
+}
+.park-sub button {
+  font-size: 14px;
+}
+.park-dex {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.park-dex li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 2px var(--rar);
+  text-align: center;
+}
+.park-dex li.is-unknown {
+  opacity: 0.55;
+}
+.park-dex__icon {
+  font-size: 30px;
+}
+.park-dex b {
+  font-size: 12px;
+}
+.park-dex small {
+  font-size: 10px;
+  opacity: 0.8;
+}
+.park-dex__steps {
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.park-dex__steps .is-done {
+  color: var(--gold-deep);
+}
+.park-breed {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.park-breed__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.park-breed select {
+  min-width: 0;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font: 700 12px var(--body);
+}
+.park-breed .park-btn {
+  justify-self: start;
+}
+.park-leagues {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.park-leagues li {
+  display: grid;
+  padding: 4px 0;
+  border-radius: 10px;
+  background: var(--soft);
+  opacity: 0.6;
+}
+.park-leagues li span {
+  font-size: 20px;
+}
+.park-leagues li small {
+  font-size: 10px;
+  font-weight: 800;
+}
+.park-leagues li.is-claimed {
+  opacity: 1;
+}
+.park-leagues li.is-here {
+  opacity: 1;
+  outline: 2px solid var(--gold);
+}
+.park-promo {
+  color: var(--gold-deep);
+  font-size: 18px;
+}
+/* Panels and fights are drawn in <body>, over everything (the tab bar too). */
+.park-layer {
+  position: relative;
+  z-index: 1000;
+  font-family: var(--body);
+  color: var(--ink);
+}
+.park-layer.park-fight {
+  position: fixed;
+}
+.park-sheet header {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  margin: -16px -16px 0;
+  padding: 16px 16px 6px;
+  background: var(--card);
+}

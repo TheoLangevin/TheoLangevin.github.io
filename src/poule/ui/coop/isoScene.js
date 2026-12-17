@@ -185,6 +185,8 @@ const PALETTES = {
   zen: { sky: ['#ffd6e0', '#fff0f4'], grass: ['#a8d88a', '#9ccf7c'], path: '#e9e2d0', dirt: ['#7a5a3a', '#5e4428'] },
   mill: { sky: ['#9fd8ff', '#e6f6ff'], grass: ['#ff9a6b', '#ffb36b'], path: '#f1e3b8', dirt: ['#8a5a2b', '#6d4420'] },
   ocean: { sky: ['#0a3d6b', '#1d7fb3'], grass: ['#f3dfa8', '#ead39a'], path: '#bfe3ff', dirt: ['#7a5a3a', '#5e4428'] },
+  salon: { sky: ['#2a0a0a', '#5a1414'], grass: ['#8a1c1c', '#7a1818'], path: '#d9b27a', dirt: ['#3a1a0a', '#2a1208'] },
+  matrix: { sky: ['#000000', '#002a0a'], grass: ['#0a3d14', '#083510'], path: '#1fff5a', dirt: ['#001a06', '#000f04'] },
   cosmos: { sky: ['#0b0620', '#3b1d6a'], grass: ['#f2c94c', '#e6b73a'], path: '#fff3c4', dirt: ['#4a2a7a', '#341d5c'] },
   space: { sky: ['#0b0f2a', '#2b1d5c'], grass: ['#5a5a7a', '#525270'], path: '#8a8aa8', dirt: ['#3a3a55', '#2a2a40'] },
 }
@@ -211,7 +213,7 @@ export function pickTile(px, py, W, H, edit = false, N = FARM_SIZE) {
 
 export function drawFarm({ width: W, height: H, time, palette = 'day', items: placed = [], paths = null, hens, edit = null, icons = {}, size: N = FARM_SIZE, henIcons = {} }) {
   const p = PALETTES[palette] ?? PALETTES.day
-  const night = palette === 'night' || palette === 'space' || palette === 'village' || palette === 'cosmos'
+  const night = palette === 'night' || palette === 'space' || palette === 'village' || palette === 'cosmos' || palette === 'matrix' || palette === 'salon'
   const village = palette === 'village'
   const { scale, oy } = frame(W, H, Boolean(edit), N)
   let s = `<defs><linearGradient id="iso-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#iso-sky)"/>`

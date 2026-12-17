@@ -1,6 +1,8 @@
 import { FINALE as XMAS_FINALE } from '../config/christmas.js'
 import { COSMIC, LEGEND_DECOR, LEGEND_HEN, PLATINUM, PLATINUM_BONUS } from '../config/legend.js'
 import { APEX_CROWN, APEX_HEN } from '../config/apotheosis.js'
+import { RED_SPEED } from '../config/matrix.js'
+import { matrixOf, redOpen, snapshot, validMatrix } from './matrix.js'
 import { OFFLINE_MAX_HOURS, SWAPS, TALENT_MAX_LEVEL, TALENTS, talentCost } from '../config/feathers.js'
 import {
   BOSS_BASE_HP,
@@ -181,6 +183,8 @@ const LATER_FIELDS = () => ({
   /** L'Apothéose (config/apotheosis.js): when every platinum trophy was won, and whether its finale was seen. */
   apexAt: 0,
   apexSeen: false,
+  /** La pilule (config/matrix.js): the choice after the Apothéose, the red run, the wand. */
+  matrix: null,
   talents: {},
   sets: [],
   duos: [],
@@ -299,6 +303,7 @@ export function validCoop(value) {
   }
   if (!num(value.legendAt) || !int(value.cosmic, COSMIC.max) || typeof value.legendSeen !== 'boolean') return false
   if (!num(value.apexAt) || typeof value.apexSeen !== 'boolean') return false
+  if (!validMatrix(value.matrix)) return false
   if (!isMap(value.talents) || !Object.entries(value.talents).every(([id, n]) => TALENT.has(id) && int(n, TALENT.get(id).max ?? TALENT_MAX_LEVEL))) return false
   const sw = value.featherSwaps
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
@@ -471,6 +476,7 @@ function globalMultiplierOf(coop) {
     (1 + worldsFarmBonus(coop)) *
     (1 + PLATINUM_BONUS * (coop.platinum?.length ?? 0)) *
     (coop.apexAt ? APEX_CROWN : 1) *
+    (coop.matrix?.choice === 'red' ? RED_SPEED : 1) *
     (1 + 0.05 * talent(coop, 'prod')) *
     (1 + COSMIC.bonus * (coop.cosmic ?? 0)) *
     (1 + fameBonus(coop)) *
@@ -499,6 +505,7 @@ export function bonusSummary(coop, now = Date.now()) {
     ['🌍 Mondes', worldsFarmBonus(coop)],
     ['💠 Platine', PLATINUM_BONUS * (coop.platinum?.length ?? 0)],
     ...(coop.apexAt ? [['👑 Couronne de platine', APEX_CROWN - 1]] : []),
+    ...(coop.matrix?.choice === 'red' ? [['🔴 Mémoire de la Matrice', RED_SPEED - 1]] : []),
     ['🎓 Talent production', 0.05 * talent(coop, 'prod')],
     ['🌌 Cosmos', COSMIC.bonus * (coop.cosmic ?? 0)],
     ['🦖 Poule Park', fameBonus(coop)],
@@ -1780,3 +1787,20 @@ export function receiveGift(coop, giftId) {
 
 /** Ends a tower fight (domain/summit.js), with this coop's tap damage as the cap. */
 export const finishTowerFight = (coop, damage, now, rolls = []) => finishTower(coop, damage, now, towerDamage(coop), rolls)
+
+/**
+ * La pilule rouge (config/matrix.js): the coop starts again from nothing.
+ * The farm before is kept, frozen, as a memory; claims stay (nothing is
+ * given twice); the account, titles and boards' past entries are not the
+ * coop's and stay as they are.
+ */
+export function takeRedPill(coop, now) {
+  if (!redOpen(coop, now)) return null
+  const before = matrixOf(coop)
+  const fresh = freshCoop(now)
+  return {
+    ...fresh,
+    claims: coop.claims,
+    matrix: { choice: 'red', at: now, regret: before?.choice === 'blue', start: now, memory: snapshot(coop, now), wand: 0, created: false },
+  }
+}

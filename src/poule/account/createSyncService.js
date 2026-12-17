@@ -527,6 +527,19 @@ export function createSyncService({
       await cloud.joinLegends(uid, { pseudo, eggs: Math.floor(eggs), moves })
     },
     legends: () => cloud.legends(100),
+    /** La pilule rouge: the save as it is, kept before the coop starts again. */
+    async backupSave(save, reason) {
+      if (!uid) return
+      await cloud.backupSave(uid, save, reason)
+    },
+    /** La pilule: the wand holder's creation (once), and what Théo decided. */
+    async submitCreation(entry) {
+      if (!uid || !pseudo) throw new Error('no-pseudo')
+      await cloud.submitCreation(uid, { ...entry, pseudo })
+    },
+    myCreation: () => (uid ? cloud.myCreation(uid) : Promise.resolve(null)),
+    creations: () => cloud.creations(100),
+    setCreationStatus: (owner, status) => cloud.setCreationStatus(owner, status),
     /** L'Apothéose: the Firmament, first ones first. */
     async joinApex({ eggs }) {
       if (!uid || !pseudo) throw new Error('no-pseudo')

@@ -274,8 +274,25 @@ const COMB_SHOWS = new Set([null, 'shades', 'crown', 'star-crown', 'halo', 'laur
 export function HenSprite({ colors = ['#ffffff', '#e4e1d6'], hat = null, neck = null, skin = null }) {
   if (skin === 'roadworks') return <ConeSprite neck={neck} />
   if (skin === 'celeste') return <Hen colors={['#fffdf2', '#f3e2a6']} hat={hat} neck={neck} before={CELESTE_WINGS} after={CELESTE_HALO} />
+  if (skin === 'platine') return <Hen colors={['#f4f8ff', '#c9d6e8', '#9fb4cf', '#eef3ff']} hat={hat} neck={neck} before={PLATINE_AURA} after={PLATINE_CROWN} />
   return <Hen colors={colors} hat={hat} neck={neck} />
 }
+
+/** L'Apothéose's skin (config/apotheosis.js): a prismatic aura and a platinum crown. */
+const PLATINE_AURA = (
+  <g className="platine-aura">
+    <circle cx="46" cy="46" r="40" fill="none" stroke="#9be7ff" strokeWidth="2" opacity=".55" strokeDasharray="6 8" />
+    <circle cx="46" cy="46" r="34" fill="none" stroke="#c8a2ff" strokeWidth="1.5" opacity=".5" strokeDasharray="3 9" />
+  </g>
+)
+const PLATINE_CROWN = (
+  <g className="platine-crown">
+    <path d="M40 10l4-12 6 8 5-11 5 11 6-8 4 12z" fill="#e8f0ff" stroke="#7f95b8" strokeWidth="1.5" strokeLinejoin="round" />
+    <circle cx="55" cy="3" r="2.6" fill="#ff9ad5" />
+    <circle cx="46" cy="6" r="2" fill="#9be7ff" />
+    <circle cx="64" cy="6" r="2" fill="#c8a2ff" />
+  </g>
+)
 
 /** The Legend's skin (config/legend.js): wings of light and a halo. */
 const CELESTE_WINGS = (
@@ -370,6 +387,7 @@ export function BulldozerSprite() {
 export function CarSprite({ color, skin = null }) {
   if (skin === 'roadworks') return <BulldozerSprite />
   if (skin === 'celeste') return <ShootingStar />
+  if (skin === 'platine') return <Comet />
   return <Car color={color} />
 }
 
@@ -387,6 +405,26 @@ function ShootingStar() {
       <path d="M21 4h12l-2 62h-8z" fill={`url(#${tail})`} />
       <path d="M27 50l6 12 13 2-9.5 9 2.3 13L27 80l-11.8 6 2.3-13L8 64l13-2z" fill="#ffd84a" stroke="#fff6c4" strokeWidth="2" />
       <circle cx="27" cy="68" r="4" fill="#fffdf2" />
+    </svg>
+  )
+}
+
+/** A comet, head first down the screen: the traffic of the Apothéose's skin. */
+function Comet() {
+  const tail = useId()
+  return (
+    <svg viewBox="0 0 54 92" aria-hidden="true">
+      <defs>
+        <linearGradient id={tail} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c8a2ff" stopOpacity="0" />
+          <stop offset=".6" stopColor="#9be7ff" stopOpacity=".8" />
+          <stop offset="1" stopColor="#ffffff" />
+        </linearGradient>
+      </defs>
+      <path d="M14 2h26L36 66H18z" fill={`url(#${tail})`} />
+      <circle cx="27" cy="72" r="15" fill="#e8f4ff" />
+      <circle cx="27" cy="72" r="10" fill="#ffffff" />
+      <circle cx="27" cy="72" r="18" fill="none" stroke="#ff9ad5" strokeWidth="2" opacity=".6" />
     </svg>
   )
 }

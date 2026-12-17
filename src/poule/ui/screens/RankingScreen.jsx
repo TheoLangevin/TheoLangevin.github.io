@@ -16,6 +16,7 @@ import LeagueBadge from '../league/LeagueBadge.jsx'
 import { eggs } from '../coop/format.js'
 import './ranking.css'
 import { Pantheon } from '../coop/Legend.jsx'
+import { Firmament } from '../coop/Apotheosis.jsx'
 
 /** "2026-11-25" → "25/11". */
 const dayLabel = (id) => `${id.slice(8, 10)}/${id.slice(5, 7)}`
@@ -351,6 +352,7 @@ export default function RankingScreen({ hidden, go }) {
   return (
     <main className="screen screen--ranking" hidden={hidden}>
       <h1 className="screen__title">Social</h1>
+      <Firmament />
       <Pantheon />
       <SeasonCard onRewards={() => setRewardsOpen(true)} openPlayer={a.openPlayer} />
 

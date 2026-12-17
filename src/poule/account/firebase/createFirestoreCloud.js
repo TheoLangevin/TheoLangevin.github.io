@@ -273,6 +273,16 @@ export function createFirestoreCloud({ db, firestoreSdk }) {
       if ((await getDoc(ref)).exists()) return
       await setDoc(ref, { ...entry, at: serverTimestamp() })
     },
+    /** L'Apothéose: the Firmament (apex/{uid}), written once by the player. */
+    async joinApex(uid, entry) {
+      const ref = doc(db, 'apex', uid)
+      if ((await getDoc(ref)).exists()) return
+      await setDoc(ref, { ...entry, at: serverTimestamp() })
+    },
+    async apexList(size = 50) {
+      const snap = await getDocs(query(collection(db, 'apex'), orderBy('at', 'asc'), limit(size)))
+      return snap.docs.map((entry) => ({ ...entry.data(), uid: entry.id, at: entry.data().at?.toMillis?.() ?? 0 }))
+    },
     async legends(size = 100) {
       const snap = await getDocs(query(collection(db, 'legends'), orderBy('at', 'asc'), limit(size)))
       return snap.docs.map((entry) => ({ ...entry.data(), uid: entry.id, at: entry.data().at?.toMillis?.() ?? 0 }))

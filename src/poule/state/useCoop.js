@@ -4,7 +4,8 @@ import { create } from 'zustand'
 import { BOSS_SECONDS, GOLDEN_EVERY, SET_SITUATIONS, SPECIAL_HENS, TROPHIES, isNightHour, RARE_EGG_CHANCE } from '../config/coop.js'
 import * as rules from '../domain/coop.js'
 import { GIFT_WISHES } from '../config/christmas.js'
-import { COSMIC, FEAST } from '../config/legend.js'
+import { COSMIC, FEAST, PLATINUM } from '../config/legend.js'
+import { APEX_RAIN } from '../config/apotheosis.js'
 import { ARENA_REWARD as PARK_ARENA_REWARD, LADDER_REWARD as PARK_LADDER_REWARD } from '../config/park.js'
 import { FOX } from '../config/farm.js'
 import { COUNCIL_EVENTS, COUNCIL_POLL } from '../config/council.js'
@@ -34,8 +35,10 @@ export const TEST_PAGE = typeof location !== 'undefined' && location.pathname.st
 
 /** A legend's feast (config/legend.js): golden eggs come more often for everyone. */
 const feastOn = () => useCoop.getState().feast?.until > Date.now()
+/** L'Apothéose's Platinum Rain (config/apotheosis.js): production and golden eggs for everyone. */
+const rainOn = () => useCoop.getState().rain?.until > Date.now()
 const nextGoldenAt = (coop, now) =>
-  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * rules.boostFactor(coop, now, 'golden') * rules.councilFactor(useCoop.getState().council?.events, now, 'golden') * (feastOn() ? FEAST.golden : 1))
+  now + ((GOLDEN_EVERY.min + Math.random() * (GOLDEN_EVERY.max - GOLDEN_EVERY.min)) * 1000) / (rules.goldenSpeed(coop) * rules.boostFactor(coop, now, 'golden') * rules.councilFactor(useCoop.getState().council?.events, now, 'golden') * (feastOn() ? FEAST.golden : 1) * (rainOn() ? APEX_RAIN.golden : 1))
 
 /**
  * UI state of the coop. The coop lives here while the tab is open (taps
@@ -60,6 +63,7 @@ export const useCoop = create((set, get) => {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée de platine · +5 % de production' })
     }
     if (coop.legendAt && !coop.legendSeen && !get().legendShow) set({ legendShow: true })
+    if (coop.apexAt && !coop.apexSeen && !get().apexShow && !get().legendShow) set({ apexShow: true })
     for (const trophy of trophies) {
       pushNotice({ kind: 'achievement', title: `${trophy.icon} ${trophy.label}`, detail: 'Trophée du poulailler · +2 % de production' })
     }
@@ -92,7 +96,7 @@ export const useCoop = create((set, get) => {
   function reopen() {
     if (runtime.preview) {
       runtime.preview = false
-      set({ simulating: false, feast: null, legends: { list: [], loading: false }, legendShow: false })
+      set({ simulating: false, feast: null, legends: { list: [], loading: false }, legendShow: false, apexShow: false, rain: null, apexList: [] })
     }
     const opened = runtime.service.coopOpen()
     set({ coop: opened.coop, stamp: opened.stamp, away: opened.away })
@@ -105,6 +109,7 @@ export const useCoop = create((set, get) => {
     if (opened.away || opened.boost > 0 || opened.grain > 0 || opened.welcome) keep(true)
     xmas()
     if (opened.coop.legendAt && !opened.coop.legendSeen) set({ legendShow: true })
+    else if (opened.coop.apexAt && !opened.coop.apexSeen) set({ apexShow: true })
   }
 
   function loop() {
@@ -114,7 +119,7 @@ export const useCoop = create((set, get) => {
     const seconds = Math.min(5, (now - runtime.lastTick) / 1000)
     runtime.lastTick = now
     const council = get().council?.events
-    let next = rules.tick(coop, seconds, now, rules.councilFactor(council, now, 'prod'))
+    let next = rules.tick(coop, seconds, now, rules.councilFactor(council, now, 'prod') * (rainOn() ? APEX_RAIN.prod : 1))
     const patch = {}
     // The garden: hybrids may sprout (checked every 10 s, minute by minute).
     if (next.garden && now - (next.garden.step || 0) >= 60_000) {
@@ -212,6 +217,8 @@ export const useCoop = create((set, get) => {
       get().loadGifts()
       get().loadLegends()
       get().joinPantheon()
+      get().loadApex()
+      get().joinFirmament()
       get().loadContest()
       get().loadCouncil()
       const now = Date.now()
@@ -1004,6 +1011,103 @@ export const useCoop = create((set, get) => {
       } catch (error) {
         console.error(error)
         set({ legends: { ...get().legends, loading: false } })
+      }
+    },
+
+    /* ---------- L'Apothéose (config/apotheosis.js) ---------- */
+    apexShow: false,
+    rain: null,
+    apexList: [],
+
+    /** Test page only: every platinum trophy, in memory, to watch the Apothéose. Nothing is saved. */
+    simulateApex(pseudo = 'Toi') {
+      const coop = get().coop
+      if (!TEST_PAGE || !coop) return
+      keep(true)
+      runtime.preview = true
+      const lifetime = Math.max(coop.lifetime, 1e17)
+      const all = rules.refresh(
+        {
+          ...coop,
+          lifetime,
+          total: Math.max(coop.total, lifetime),
+          trophies: TROPHIES.map((t) => t.id),
+          moves: Math.max(coop.moves, 20),
+          legendAt: coop.legendAt || Date.now() - 86_400_000,
+          legendSeen: true,
+          platinum: PLATINUM.map((t) => t.id),
+          apexAt: 0,
+          apexSeen: false,
+        },
+        Date.now(),
+      ).coop
+      set({
+        coop: all,
+        simulating: true,
+        apexShow: true,
+        rain: { pseudo, until: Date.now() + APEX_RAIN.minutes * 60_000 },
+        apexList: [{ uid: accountSync()?.uid ?? 'me', pseudo, at: Date.now() }],
+      })
+    },
+
+    replayApex: () => set({ apexShow: true }),
+
+    /** The Apothéose was watched: its road rewards, the Firmament, and it is not shown again by itself. */
+    async closeApex() {
+      const coop = get().coop
+      set({ apexShow: false })
+      if (runtime.preview) {
+        set({ coop: { ...coop, apexSeen: true } })
+        pushNotice({ kind: 'level', title: '🧪 Simulation', detail: 'Pour de vrai : Poule de Platine, Route de platine, traînée prismatique et titre arrivent sur la route' })
+        return
+      }
+      if (!coop?.apexAt) return
+      if (!coop.apexSeen) {
+        apply({ ...coop, apexSeen: true }, { sync: true })
+        try {
+          runtime.service?.grantApex()
+          usePoule.getState().reload()
+        } catch (error) {
+          console.error(error)
+        }
+      }
+      get().joinFirmament()
+    },
+
+    /** Writes the player's name in the Firmament (once; needs an account and a pseudo). */
+    async joinFirmament() {
+      if (runtime.preview) return
+      const coop = get().coop
+      const sync = accountSync()
+      if (!coop?.apexAt || !sync?.uid || coop.claims.includes('apex:firmament')) return
+      try {
+        await sync.syncNow?.()
+        await sync.joinApex({ eggs: coop.lifetime })
+        apply({ ...get().coop, claims: [...get().coop.claims.slice(-99), 'apex:firmament'] }, { sync: true })
+        get().loadApex()
+      } catch (error) {
+        console.error(error)
+      }
+    },
+
+    /** The Firmament, and the Platinum Rain when someone reached it lately. */
+    async loadApex() {
+      if (runtime.preview) return
+      const sync = accountSync()
+      if (!sync?.apexList) return
+      try {
+        const list = await sync.apexList()
+        set({ apexList: list })
+        const last = list[list.length - 1]
+        const until = last ? last.at + APEX_RAIN.minutes * 60_000 : 0
+        if (until > Date.now()) {
+          const was = get().rain
+          set({ rain: { pseudo: last.pseudo, until } })
+          if (!was) pushNotice({ kind: 'level', title: `💠 ${last.pseudo} a atteint l’Apothéose !`, detail: `Pluie de platine pour tous : production ×${APEX_RAIN.prod}, œufs dorés ×${APEX_RAIN.golden}` })
+          if (get().coop) set({ goldenAt: Math.min(get().goldenAt, nextGoldenAt(get().coop, Date.now())) })
+        }
+      } catch (error) {
+        console.error(error)
       }
     },
 

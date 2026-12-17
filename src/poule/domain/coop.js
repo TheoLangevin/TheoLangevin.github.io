@@ -905,9 +905,15 @@ export const offlineShare = (coop) =>
 
 const gain = (coop, eggs) => ({ ...coop, eggs: coop.eggs + eggs, total: coop.total + eggs, lifetime: coop.lifetime + eggs })
 
+/**
+ * Taps counted for `n` real taps (trophies, goals, stats): a running tap
+ * boost (Toucher ×5…) counts each one that many times.
+ */
+export const countedTaps = (coop, n, now) => Math.max(0, Math.floor(n)) * Math.max(1, Math.round(Math.min(BOOST_CAP, boostFactor(coop, now, 'tap'))))
+
 /** `n` taps at `now`, each counting for `share` (the tap guard's verdict); `rolls` are random numbers in [0,1) for lucky taps. */
 export function tap(coop, n, now, rolls = [], share = 1) {
-  return { ...gain(coop, tapEarned(coop, n, now, rolls, share)), taps: coop.taps + Math.max(0, Math.floor(n)) }
+  return { ...gain(coop, tapEarned(coop, n, now, rolls, share)), taps: coop.taps + countedTaps(coop, n, now) }
 }
 
 /**

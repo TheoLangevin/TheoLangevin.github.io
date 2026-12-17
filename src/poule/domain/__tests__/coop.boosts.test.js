@@ -17,3 +17,13 @@ describe('production en direct', () => {
     expect(Math.round(c.tick(coop, 1, now).eggs - before)).toBe(Math.round(base * 9))
   })
 })
+
+it('Toucher ×5 : chaque toucher compte 5 fois pour les trophées', () => {
+  const now = Date.UTC(2026, 11, 17, 10)
+  const base = { ...c.freshCoop(now), taps: 0 }
+  expect(c.tap(base, 3, now).taps).toBe(3)
+  const boosted = c.useBoost(c.addBoost(base, 'tap-5'), 'tap-5', now).coop
+  expect(c.tap(boosted, 3, now).taps).toBe(15)
+  // once the boost is over, back to one each
+  expect(c.tap(boosted, 3, now + 11 * 60_000).taps).toBe(3)
+})

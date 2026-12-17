@@ -632,3 +632,400 @@
     animation: none !important;
   }
 }
+
+/* ---------- The flashback: an old tape of the player's farm ---------- */
+.apex-fb {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  filter: sepia(0.85) contrast(1.05) brightness(0.95);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at center, #3a2a14 0%, #120c05 75%);
+  animation: apex-flicker 0.18s steps(2) infinite;
+}
+.apex-fb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 120px 40px #000;
+}
+@keyframes apex-flicker {
+  50% {
+    opacity: 0.94;
+  }
+}
+.apex-fb__vhs {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 16px;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  font: 700 16px/1 ui-monospace, Menlo, monospace;
+  color: #fff;
+  text-shadow: 2px 0 #ff2a6d, -2px 0 #05d9e8;
+  z-index: 2;
+}
+.apex-fb__rec {
+  color: #ff5a5f;
+  animation: apex-blink 1s steps(2) infinite;
+}
+@keyframes apex-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.apex-fb__rew {
+  margin: 0;
+  font: 900 min(40vw, 200px) / 1 ui-monospace, monospace;
+  color: #fff;
+  text-shadow: 6px 0 #ff2a6d, -6px 0 #05d9e8;
+  animation: apex-rew 0.3s linear infinite;
+}
+@keyframes apex-rew {
+  50% {
+    transform: translateX(-12px) skewX(-8deg);
+  }
+}
+.apex-fb--rew {
+  animation: apex-rewind 1.8s ease-in forwards;
+}
+@keyframes apex-rewind {
+  0% {
+    filter: none;
+  }
+  100% {
+    filter: sepia(0.85) blur(1px);
+  }
+}
+.apex-fb__farm {
+  width: min(92vw, 420px);
+  height: min(70vw, 320px);
+}
+.apex-fb__farm > * {
+  width: 100%;
+  height: 100%;
+}
+.apex-fb__line {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: 30ch;
+  color: #fff3d6;
+  font-size: clamp(18px, 5.4vw, 26px);
+  font-style: italic;
+  text-shadow: 0 2px 8px #000;
+  animation: apex-rise 1s ease-out both;
+}
+.apex-fb__line--late {
+  animation-delay: 1.2s;
+}
+.apex-fb__count {
+  margin: 0;
+  font: 900 clamp(28px, 9vw, 48px) / 1 ui-monospace, monospace;
+  color: #ffe7a8;
+}
+.apex-fb__big {
+  margin: 0;
+  font-size: clamp(80px, 28vw, 160px);
+  font-weight: 900;
+  line-height: 1;
+  color: #ffe7a8;
+  animation: apex-pop 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.apex-fb__hens {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 32px;
+}
+.apex-fb__hens li {
+  animation: apex-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 0.06s);
+}
+.apex-fb__trucks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.apex-fb__trucks span {
+  position: absolute;
+  top: calc(12% + var(--i) * 11%);
+  left: -60px;
+  font-size: 34px;
+  animation: apex-truck 1.1s linear infinite;
+  animation-delay: calc(var(--i) * 0.17s);
+}
+@keyframes apex-truck {
+  to {
+    transform: translateX(calc(100vw + 120px));
+  }
+}
+.apex-fb__crown {
+  margin: 0;
+  font-size: 110px;
+  filter: sepia(0) drop-shadow(0 0 30px #ffd84a);
+  animation: apex-pop 1s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.apex-fb--fb-platinum {
+  filter: sepia(0.2) contrast(1.1);
+}
+.apex-fb__ring {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.apex-fb__ring li {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 34px;
+  translate: -50% -50%;
+  transform: rotate(var(--a)) translateY(-100px) rotate(calc(-1 * var(--a)));
+  opacity: 0;
+  animation: apex-light 0.4s ease-out forwards;
+  animation-delay: calc(var(--i) * 0.22s);
+  filter: drop-shadow(0 0 10px #9be7ff);
+}
+@keyframes apex-light {
+  from {
+    opacity: 0;
+    scale: 2.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* ---------- The crash ---------- */
+.apex-crash {
+  position: absolute;
+  inset: 0;
+}
+.apex-crash__screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  padding: 32px;
+  background: #0b5cd6;
+  color: #fff;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 18px;
+}
+.apex-crash__screen p {
+  margin: 0;
+}
+.apex-crash__face {
+  font-size: 110px;
+  line-height: 1;
+}
+.apex-crash__code {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.apex-crash__shard {
+  position: absolute;
+  inset: 0;
+  animation: apex-shard 1.1s cubic-bezier(0.4, 0, 0.8, 0.4) var(--d) forwards;
+}
+.apex-crash__shard .apex-crash__screen {
+  box-shadow: inset 0 0 0 2px #ffffffaa;
+}
+@keyframes apex-shard {
+  to {
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* ---------- The charge: the player sets off the Big Bang ---------- */
+.apex__charge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(10% + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 24px;
+  pointer-events: none;
+}
+.apex__charge-call {
+  margin: 0;
+  font-size: clamp(22px, 6.6vw, 34px);
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 0 18px #ff6b4a;
+  animation: apex-pulse 0.6s ease-in-out infinite;
+}
+@keyframes apex-pulse {
+  50% {
+    scale: 1.08;
+  }
+}
+.apex__charge-bar {
+  width: min(80vw, 360px);
+  height: 16px;
+  border-radius: 999px;
+  background: #ffffff22;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px #ffffff55;
+}
+.apex__charge-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffd84a, #ff6b4a, #ff5cc8, #9be7ff);
+  transition: width 0.1s;
+}
+.apex--shake-1 {
+  animation: apex-quake 0.2s linear infinite;
+}
+.apex--shake-2 {
+  animation: apex-quake 0.12s linear infinite;
+}
+.apex--shake-3 {
+  animation:
+    apex-quake 0.07s linear infinite,
+    apex-glitch 0.5s steps(3) infinite;
+}
+
+/* ---------- After the credits: one last crossing ---------- */
+.apex-post {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.apex-post__tag {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top));
+  left: 16px;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.apex-post__road {
+  position: relative;
+  width: min(92vw, 420px);
+  height: 300px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #10243f;
+  box-shadow:
+    0 0 0 3px #c8a2ff,
+    0 0 40px #9be7ff55;
+}
+.apex-post__lane {
+  position: relative;
+  border-right: 3px dashed #9be7ff66;
+}
+.apex-post__lane:last-child {
+  border-right: 0;
+}
+.apex-post__car {
+  position: absolute;
+  left: 50%;
+  top: -100px;
+  width: 54px;
+  translate: -50% 0;
+  animation: apex-comet 2.2s linear infinite;
+  animation-delay: calc(var(--lane) * 0.55s + var(--k) * 1.1s);
+}
+@keyframes apex-comet {
+  to {
+    transform: translateY(420px);
+  }
+}
+.apex-post__hen {
+  position: absolute;
+  top: 50%;
+  left: -70px;
+  width: 64px;
+  translate: 0 -50%;
+  animation: apex-cross 6s cubic-bezier(0.5, 0, 0.5, 1) 0.6s forwards;
+}
+@keyframes apex-cross {
+  0% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(130px) translateY(-16px);
+  }
+  25% {
+    transform: translateX(150px);
+  }
+  55% {
+    transform: translateX(250px) translateY(-16px);
+  }
+  60% {
+    transform: translateX(270px);
+  }
+  100% {
+    transform: translateX(calc(min(92vw, 420px) + 120px));
+  }
+}
+.apex-post__line {
+  margin: 10px 0 0;
+  font-size: clamp(20px, 6vw, 30px);
+  font-weight: 900;
+  animation: apex-rise 1s ease-out 1.4s both;
+}
+.apex-post__line--late {
+  animation-delay: 4s;
+  color: #9be7ff;
+}
+.apex-post__line--wink {
+  font-size: 16px;
+  font-weight: 700;
+  opacity: 0.8;
+  animation-delay: 7s;
+}
+
+/* ---------- Hens raining over the gifts ---------- */
+.apex-rain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.apex-rain span {
+  position: absolute;
+  top: -60px;
+  animation-name: apex-fall-hen;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes apex-fall-hen {
+  to {
+    transform: translateY(calc(100vh + 120px)) rotate(540deg);
+  }
+}
+.apex__gifts > :not(.apex-rain) {
+  position: relative;
+  z-index: 1;
+}

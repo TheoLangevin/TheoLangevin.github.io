@@ -466,6 +466,18 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/leaderboard/$(uid)).data.get('coopTrophies', 0) >= 102;
     }
 
+    // L'Apothéose: the Firmament. Once, by the player, after their save
+    // shows every platinum trophy (10).
+    match /apex/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['pseudo', 'eggs', 'at'])
+        && ownsPseudo(request.resource.data.pseudo)
+        && request.resource.data.eggs is number && request.resource.data.eggs >= 100000000000000000
+        && request.resource.data.at == request.time
+        && get(/databases/$(database)/documents/users/$(uid)).data.save.coop.get('platinum', []).size() >= 10;
+    }
+
     match /henGifts/{id} {
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
 

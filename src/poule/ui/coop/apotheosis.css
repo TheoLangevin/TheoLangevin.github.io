@@ -1,0 +1,634 @@
+/* L'Apothéose (config/apotheosis.js): the finale of every platinum trophy. */
+
+.apex {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  background: #03020c;
+  color: #f4f8ff;
+  font-family: var(--display, system-ui);
+  touch-action: manipulation;
+}
+
+.apex__sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The omen: three lines in the dark. */
+.apex__omen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+}
+.apex__omen p {
+  margin: 0;
+  font-size: clamp(18px, 5.4vw, 30px);
+  letter-spacing: 0.04em;
+  opacity: 0;
+  filter: blur(8px);
+  animation: apex-omen 1.4s ease-out forwards;
+  animation-delay: calc(var(--i) * 1.5s + 0.3s);
+}
+.apex__omen p:last-child {
+  color: #ff9ad5;
+  font-weight: 900;
+}
+@keyframes apex-omen {
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* The farm shakes, glitches, then falls into the black hole. */
+.apex__farm {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, 480px);
+  height: min(80vw, 380px);
+  translate: -50% -50%;
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 55%, #000 55%, transparent 100%);
+}
+.apex__farm > * {
+  width: 100%;
+  height: 100%;
+}
+.apex--quake .apex__farm {
+  animation:
+    apex-quake 0.11s linear infinite,
+    apex-glitch 0.9s steps(3) infinite;
+}
+.apex--quake {
+  animation: apex-redden 5s ease-in forwards;
+}
+.apex--collapse .apex__farm {
+  animation: apex-fall 4.2s cubic-bezier(0.6, 0, 0.9, 0.4) forwards;
+}
+@keyframes apex-quake {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(-6px, 4px) rotate(-1deg);
+  }
+  50% {
+    transform: translate(5px, -5px) rotate(1deg);
+  }
+  75% {
+    transform: translate(-4px, -3px) rotate(-0.5deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+}
+@keyframes apex-glitch {
+  0% {
+    filter: drop-shadow(4px 0 #ff2a6d) drop-shadow(-4px 0 #05d9e8);
+  }
+  50% {
+    filter: drop-shadow(-7px 0 #ff2a6d) drop-shadow(7px 0 #05d9e8) hue-rotate(40deg);
+  }
+  100% {
+    filter: none;
+  }
+}
+@keyframes apex-redden {
+  to {
+    background: #1a0410;
+  }
+}
+@keyframes apex-fall {
+  to {
+    transform: scale(0) rotate(900deg);
+    opacity: 0;
+    filter: blur(4px) brightness(3);
+  }
+}
+
+/* Captions. */
+.apex__caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 14%;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(22px, 7vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-shadow:
+    0 0 18px #9be7ff,
+    0 0 40px #c8a2ff;
+  animation: apex-rise 1.6s ease-out both;
+}
+.apex__caption--warn {
+  color: #ffd2a8;
+  text-transform: uppercase;
+  letter-spacing: 0.4em;
+  text-shadow: 0 0 22px #ff6b4a;
+}
+.apex__caption--low {
+  top: auto;
+  bottom: 18%;
+}
+@keyframes apex-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+
+/* The Big Bang. */
+.apex__flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: apex-flash 0.9s ease-out forwards;
+}
+.apex--bang {
+  animation: apex-bang 0.8s linear;
+}
+@keyframes apex-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes apex-bang {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(-14px, 10px) scale(1.04);
+  }
+  40% {
+    transform: translate(12px, -12px);
+  }
+  60% {
+    transform: translate(-8px, 6px);
+  }
+  80% {
+    transform: translate(5px, -4px);
+  }
+}
+
+/* The platinum egg, then the hen. */
+.apex__egg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 190px;
+  translate: -50% -55%;
+  animation: apex-descend 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.apex__shell {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.9) 45%, transparent 60%) 0 0 / 300% 100%,
+    linear-gradient(160deg, #ffffff, #c9d6e8 40%, #8ea3c2 70%, #eef3ff);
+  box-shadow:
+    0 0 40px #9be7ff88,
+    inset -10px -14px 30px #6d84a888;
+  animation: apex-sheen 2.2s linear infinite;
+}
+.apex__shell--top {
+  top: 0;
+  height: 52%;
+  border-radius: 75px 75px 10px 10px / 110px 110px 10px 10px;
+  clip-path: polygon(0 0, 100% 0, 100% 86%, 82% 100%, 64% 84%, 46% 100%, 28% 84%, 12% 100%, 0 86%);
+}
+.apex__shell--bottom {
+  bottom: 0;
+  height: 54%;
+  border-radius: 10px 10px 75px 75px / 10px 10px 90px 90px;
+  clip-path: polygon(0 14%, 12% 0, 28% 16%, 46% 0, 64% 16%, 82% 0, 100% 14%, 100% 100%, 0 100%);
+}
+.apex--egg .apex__egg {
+  animation:
+    apex-descend 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    apex-wobble 0.5s ease-in-out 3s 4;
+}
+.apex__egg.is-open {
+  animation: none;
+}
+.apex__egg.is-open .apex__shell--top {
+  animation: apex-lid 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.apex__egg.is-open .apex__shell--bottom {
+  animation: apex-base 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.apex__hen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+  translate: -50% -50%;
+  scale: 0;
+}
+.apex__hen i {
+  font-style: normal;
+  font-size: 40px;
+  margin-bottom: -10px;
+  filter: grayscale(1) brightness(1.9) drop-shadow(0 0 8px #9be7ff);
+  animation: apex-float 2s ease-in-out infinite;
+}
+.apex__hen b {
+  font-size: 96px;
+  filter: grayscale(1) brightness(1.7) contrast(1.1) drop-shadow(0 0 14px #9be7ff) drop-shadow(0 0 28px #ff9ad5);
+}
+@keyframes apex-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.apex__egg.is-open .apex__hen {
+  animation: apex-born 1.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.3s forwards;
+}
+.apex__rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 900px;
+  height: 900px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #9be7ff44, transparent 8%, #c8a2ff44 16%, transparent 24%, #ff9ad544 32%, transparent 40%, #fff3b044 48%, transparent 56%, #7cf7c844 64%, transparent 72%, #9be7ff44 80%, transparent 88%, #c8a2ff44);
+  mask-image: radial-gradient(circle, #000 20%, transparent 65%);
+  opacity: 0;
+  scale: 0.2;
+}
+.apex__egg.is-open .apex__rays {
+  animation:
+    apex-rays-in 1.2s ease-out forwards,
+    apex-spin 9s linear infinite;
+}
+@keyframes apex-descend {
+  from {
+    transform: translateY(-80vh) scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes apex-wobble {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -8deg;
+  }
+  75% {
+    rotate: 8deg;
+  }
+}
+@keyframes apex-sheen {
+  to {
+    background-position:
+      -300% 0,
+      0 0;
+  }
+}
+@keyframes apex-lid {
+  to {
+    transform: translate(-90px, -240px) rotate(-70deg);
+    opacity: 0;
+  }
+}
+@keyframes apex-base {
+  to {
+    transform: translate(70px, 260px) rotate(40deg);
+    opacity: 0;
+  }
+}
+@keyframes apex-born {
+  to {
+    scale: 1.5;
+  }
+}
+@keyframes apex-rays-in {
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes apex-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.apex__born {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14%;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  animation: apex-rise 1.4s ease-out 1.2s both;
+}
+.apex__born b {
+  font-size: clamp(26px, 8vw, 46px);
+  background: linear-gradient(90deg, #ffffff, #9be7ff, #c8a2ff, #ff9ad5, #fff3b0, #ffffff) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: apex-prism 3s linear infinite;
+}
+.apex__born small {
+  font-size: 16px;
+  opacity: 0.85;
+}
+@keyframes apex-prism {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* The credits: a crawl into the stars. */
+.apex__credits {
+  position: absolute;
+  inset: 0;
+  perspective: 420px;
+  overflow: hidden;
+}
+.apex__crawl {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(92vw, 560px);
+  height: 160%;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  transform: rotateX(24deg);
+  mask-image: linear-gradient(to top, #000 55%, transparent 88%);
+}
+.apex__crawl-inner {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #e8f0ff;
+  animation: apex-crawl 55s linear forwards;
+}
+.apex__crawl-inner h2 {
+  margin: 8px 0 18px;
+  font-size: clamp(40px, 13vw, 72px);
+  letter-spacing: 0.12em;
+  background: linear-gradient(180deg, #ffffff, #9fb4cf);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.apex__kicker {
+  color: #9be7ff;
+  font-size: 15px;
+}
+.apex__lead {
+  font-size: 19px;
+  line-height: 1.5;
+  text-align: justify;
+}
+.apex__crawl-inner dl {
+  display: grid;
+  gap: 8px;
+  margin: 26px 0;
+}
+.apex__crawl-inner dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 17px;
+}
+.apex__crawl-inner dt {
+  opacity: 0.8;
+}
+.apex__crawl-inner dd {
+  margin: 0;
+  font-weight: 900;
+  color: #fff3b0;
+}
+.apex__sub {
+  margin-top: 30px;
+  color: #c8a2ff;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.apex__icons {
+  font-size: 26px;
+  line-height: 1.5;
+}
+.apex__end {
+  margin: 60px 0 40px;
+  font-size: 26px;
+  font-weight: 900;
+}
+@keyframes apex-crawl {
+  to {
+    transform: translateY(-230%);
+  }
+}
+.apex__next {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  animation: apex-rise 1s ease-out 6s both;
+}
+
+/* The gifts. */
+.apex__gifts {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: calc(28px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+  text-align: center;
+  background: radial-gradient(circle at 50% 0%, #1d2a55cc, #03020cee 70%);
+}
+.apex__gifts h2 {
+  margin: 0;
+  font-size: clamp(28px, 9vw, 44px);
+  background: linear-gradient(90deg, #ffffff, #9be7ff, #c8a2ff, #ff9ad5, #fff3b0, #ffffff) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: apex-prism 3s linear infinite;
+}
+.apex__gifts p {
+  margin: 0;
+  opacity: 0.85;
+}
+.apex__gifts ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.apex__gifts li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  background: linear-gradient(#0d1430, #0d1430) padding-box, linear-gradient(135deg, #ffffff, #9be7ff, #c8a2ff, #ff9ad5) border-box;
+  border: 2px solid transparent;
+  animation: apex-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 0.12s + 0.2s);
+}
+.apex__gifts li span {
+  font-size: 30px;
+}
+.apex__gifts li small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+@keyframes apex-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+.apex__actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.apex__skip {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  padding: 8px 14px;
+  border: 1px solid #ffffff44;
+  border-radius: 999px;
+  background: #ffffff14;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+}
+
+/* Outside the finale: the letter, the panel, the rain, the Firmament, the farm's halo. */
+.apex-letter p:first-child {
+  font-weight: 900;
+}
+.apex-panel {
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(135deg, #ffffff, #9be7ff, #c8a2ff, #ff9ad5) border-box;
+  border: 2px solid transparent;
+}
+.apex-panel h2 {
+  margin: 0 0 4px;
+}
+.rain-banner {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #dff4ff, #efe3ff, #ffe3f3);
+  color: #1b2147;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.firmament {
+  background:
+    radial-gradient(circle at 20% 0%, #9be7ff33, transparent 50%),
+    radial-gradient(circle at 90% 100%, #c8a2ff33, transparent 50%),
+    #0b1230;
+  color: #f4f8ff;
+}
+.firmament h2 {
+  margin: 0 0 4px;
+}
+.firmament p {
+  margin: 0 0 8px;
+  opacity: 0.85;
+  font-size: 13px;
+}
+.firmament ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.firmament li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ffffff10;
+}
+.firmament li.is-me {
+  box-shadow: inset 0 0 0 2px #9be7ff;
+}
+.firmament li b {
+  color: #9be7ff;
+}
+.firmament li span {
+  font-weight: 900;
+}
+.firmament li small {
+  opacity: 0.7;
+}
+
+/* The halo of a farm that reached it: a prismatic rim, a sheen, stars falling. */
+.coop--apex .coop-stage {
+  box-shadow:
+    0 0 0 3px #e8f0ff,
+    0 0 22px #9be7ff99,
+    0 0 44px #c8a2ff66;
+}
+.coop-apex-halo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 35%, #ffffff44 48%, #c8a2ff33 52%, transparent 65%) 0 0 / 300% 100%,
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 70% 18%, #9be7ff, transparent),
+    radial-gradient(2px 2px at 45% 60%, #ff9ad5, transparent),
+    radial-gradient(1.5px 1.5px at 85% 70%, #fff3b0, transparent);
+  animation: apex-sheen-halo 6s linear infinite;
+}
+@keyframes apex-sheen-halo {
+  to {
+    background-position:
+      -300% 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex *,
+  .coop-apex-halo {
+    animation: none !important;
+  }
+}

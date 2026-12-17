@@ -1,5 +1,6 @@
 import { FINALE as XMAS_FINALE } from '../config/christmas.js'
 import { COSMIC, LEGEND_DECOR, LEGEND_HEN, PLATINUM, PLATINUM_BONUS } from '../config/legend.js'
+import { APEX_CROWN, APEX_HEN } from '../config/apotheosis.js'
 import { OFFLINE_MAX_HOURS, SWAPS, TALENT_MAX_LEVEL, TALENTS, talentCost } from '../config/feathers.js'
 import {
   BOSS_BASE_HP,
@@ -177,6 +178,9 @@ const LATER_FIELDS = () => ({
   trades: {},
   legendAt: 0,
   legendSeen: false,
+  /** L'Apothéose (config/apotheosis.js): when every platinum trophy was won, and whether its finale was seen. */
+  apexAt: 0,
+  apexSeen: false,
   talents: {},
   sets: [],
   duos: [],
@@ -294,6 +298,7 @@ export function validCoop(value) {
     if (!isMap(m) || typeof m.id !== 'string' || m.id.length > 10 || !num(m.start) || m.start > value.lifetime) return false
   }
   if (!num(value.legendAt) || !int(value.cosmic, COSMIC.max) || typeof value.legendSeen !== 'boolean') return false
+  if (!num(value.apexAt) || typeof value.apexSeen !== 'boolean') return false
   if (!isMap(value.talents) || !Object.entries(value.talents).every(([id, n]) => TALENT.has(id) && int(n, TALENT.get(id).max ?? TALENT_MAX_LEVEL))) return false
   const sw = value.featherSwaps
   if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
@@ -465,6 +470,7 @@ function globalMultiplierOf(coop) {
     (1 + collectionBonus(coop)) *
     (1 + worldsFarmBonus(coop)) *
     (1 + PLATINUM_BONUS * (coop.platinum?.length ?? 0)) *
+    (coop.apexAt ? APEX_CROWN : 1) *
     (1 + 0.05 * talent(coop, 'prod')) *
     (1 + COSMIC.bonus * (coop.cosmic ?? 0)) *
     (1 + fameBonus(coop)) *
@@ -492,6 +498,7 @@ export function bonusSummary(coop, now = Date.now()) {
     ['📚 Collections', collectionBonus(coop)],
     ['🌍 Mondes', worldsFarmBonus(coop)],
     ['💠 Platine', PLATINUM_BONUS * (coop.platinum?.length ?? 0)],
+    ...(coop.apexAt ? [['👑 Couronne de platine', APEX_CROWN - 1]] : []),
     ['🎓 Talent production', 0.05 * talent(coop, 'prod')],
     ['🌌 Cosmos', COSMIC.bonus * (coop.cosmic ?? 0)],
     ['🦖 Poule Park', fameBonus(coop)],
@@ -1324,7 +1331,13 @@ export function refresh(coop, now = Date.now()) {
   if (duos.length) next = { ...next, duos: [...(next.duos ?? []), ...duos.map((d) => d.id)] }
   const platinum = next.legendAt ? PLATINUM.filter((t) => !next.platinum.includes(t.id) && statOf(next, t.stat) >= t.at) : []
   if (platinum.length) next = { ...next, platinum: [...next.platinum, ...platinum.map((t) => t.id)] }
-  return { coop: next, trophies: earned, platinum, legend, duos, secrets, research: lab.done, challengeWon: challenge.won, challengeLost: challenge.lost }
+  // L'Apothéose: the last platinum trophy. Its hen comes at the top level, and the crown for good.
+  let apex = false
+  if (next.legendAt && !next.apexAt && next.platinum.length >= PLATINUM.length) {
+    apex = true
+    next = { ...next, apexAt: now, apexSeen: false, hens: { ...next.hens, [APEX_HEN]: HEN_MAX_LEVEL } }
+  }
+  return { coop: next, trophies: earned, platinum, legend, apex, duos, secrets, research: lab.done, challengeWon: challenge.won, challengeLost: challenge.lost }
 }
 
 export const platinumProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)

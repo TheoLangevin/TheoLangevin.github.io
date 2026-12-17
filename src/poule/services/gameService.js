@@ -27,6 +27,7 @@ import { freshPass, passStatus, validPass } from '../domain/pass.js'
 import { advanceWorlds } from '../domain/worlds.js'
 import { ADVENT_DAYS } from '../config/christmas.js'
 import { LEGEND_ITEMS } from '../config/legend.js'
+import { APEX_ITEMS } from '../config/apotheosis.js'
 import { adventOn, adventToday, boxState, claimFinale, freshAdvent, giftsLeft, openBox, openSack, playSleigh, sendGift, validAdvent } from '../domain/advent.js'
 import { coopXpBonus, production, freshCoop, welcomeCoop, offlineCap, offlineGain, offlineShare, omeletteCost, refresh as refreshCoop, rollDay, sellEggs, upgradeCoop, validCoop } from '../domain/coop.js'
 import { BOOST_CAP, BOOST_MULTIPLIER, BOOST_SECONDS, GRAIN_PER_LANE, isNightHour, NIGHT_OFFLINE, OMELETTE_MAX, OMELETTE_XP, ONLINE_GAP, PICKUP_CHANCE, PICKUPS } from '../config/coop.js'
@@ -759,6 +760,15 @@ export function createGameService({
       const coop = storedCoop()
       if (!coop?.legendAt) throw new GameError('legend-no', 'Pas encore une Légende')
       const fresh = LEGEND_ITEMS.filter((id) => !store.upgrades.owned().includes(id))
+      if (fresh.length) write(() => fresh.forEach(grantItem))
+      return fresh
+    },
+
+    /** L'Apothéose: its secret road items, once the coop won every platinum trophy. */
+    grantApex() {
+      const coop = storedCoop()
+      if (!coop?.apexAt) throw new GameError('apex-no', 'Pas encore l’Apothéose')
+      const fresh = APEX_ITEMS.filter((id) => !store.upgrades.owned().includes(id))
       if (fresh.length) write(() => fresh.forEach(grantItem))
       return fresh
     },

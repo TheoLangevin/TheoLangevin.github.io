@@ -38,6 +38,8 @@ import RoadLink from '../coop/RoadLink.jsx'
 import Adventures from '../coop/Adventures.jsx'
 import Trades from '../coop/Trades.jsx'
 import { FeastBanner, LegendFinale, LegendPanel, LegendTestBar } from '../coop/Legend.jsx'
+import { ApexFinale, ApexPanel, ApexTestButton, RainBanner } from '../coop/Apotheosis.jsx'
+import { APEX_RAIN } from '../../config/apotheosis.js'
 import './coop.css'
 import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
 import HenSets, { HenDuos } from '../coop/HenSets.jsx'
@@ -180,10 +182,12 @@ export default function CoopScreen() {
   }
 
   return (
-    <main className="screen screen--coop">
+    <main className={`screen screen--coop${coop.apexAt ? ' coop--apex' : ''}`}>
       <LegendTestBar />
+      <ApexTestButton />
       <WorldBar coop={coop} />
       <FeastBanner />
+      <RainBanner />
       <Stage coop={coop} />
       <NextGoal coop={coop} now={now} shown={new Set(parts.map((p) => p.id))} pick={pick} />
       <CouncilBanner now={now} />
@@ -249,6 +253,7 @@ export default function CoopScreen() {
       {shown === 'tower' && <Tower coop={coop} />}
       {shown === 'gear' && <Gear coop={coop} />}
       <LegendFinale />
+      <ApexFinale />
       <PortalOverlay />
       <Away />
     </main>
@@ -306,7 +311,8 @@ function Stage({ coop }) {
   const frenzy = now < coop.frenzyUntil
   const skin = COOP_SKINS.find((s) => s.id === coop.skin.hen)
   // What is laid now, boosts included (the counter grows at this rate).
-  const pps = rules.liveProduction(coop, now)
+  const rain = useCoop((s) => s.rain)
+  const pps = rules.liveProduction(coop, now) * (rain?.until > now ? APEX_RAIN.prod : 1)
   const boosts = rules.runningBoosts(coop, now).filter((b) => b.kind === 'prod' || b.kind === 'tap')
   const event = rules.activeEvent(now)
 
@@ -331,6 +337,7 @@ function Stage({ coop }) {
     >
       <IsoFarm coop={coop} />
       {event && <div className="coop-snow" aria-hidden="true" />}
+      {coop.apexAt > 0 && <div className="coop-apex-halo" aria-hidden="true" />}
       {editing && <FarmEditor onClose={() => setEditing(false)} />}
       {wheelOpen && <CoopWheel onClose={() => setWheel(false)} />}
       {contestOpen && <ContestSheet onClose={() => setContest(false)} />}
@@ -696,6 +703,7 @@ function Trophies({ coop }) {
   ]
   return (
     <>
+      <ApexPanel coop={coop} />
       <LegendPanel coop={coop} />
       <section className="card coop-prestige">
         <h2>Statistiques</h2>

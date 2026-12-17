@@ -527,6 +527,12 @@ export function createSyncService({
       await cloud.joinLegends(uid, { pseudo, eggs: Math.floor(eggs), moves })
     },
     legends: () => cloud.legends(100),
+    /** L'Apothéose: the Firmament, first ones first. */
+    async joinApex({ eggs }) {
+      if (!uid || !pseudo) throw new Error('no-pseudo')
+      await cloud.joinApex(uid, { pseudo, eggs: Math.floor(eggs) })
+    },
+    apexList: () => cloud.apexList(50),
 
     /** The weekly farm contest: a ❤️ for a farm visited, its votes, and the week's best farms. */
     async voteFarm(week, owner, ownerPseudo) {

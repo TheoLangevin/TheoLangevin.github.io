@@ -71,6 +71,7 @@ export function createMemoryCloud() {
   const trades = new Map()
   const henGifts = new Map()
   const legends = new Map()
+  const apex = new Map()
   const contests = new Map()
   const council = new Map()
   const blessed = new Map()
@@ -288,6 +289,12 @@ export function createMemoryCloud() {
     },
     async joinLegends(uid, entry) {
       if (!legends.has(uid)) legends.set(uid, { ...copy(entry), at: Date.now() })
+    },
+    async joinApex(uid, entry) {
+      if (!apex.has(uid)) apex.set(uid, { ...copy(entry), at: Date.now() })
+    },
+    async apexList(size = 50) {
+      return [...apex.entries()].map(([uid, l]) => ({ ...copy(l), uid })).sort((a, b) => a.at - b.at).slice(0, size)
     },
     async legends(size = 100) {
       return [...legends.entries()].map(([uid, l]) => ({ ...copy(l), uid })).sort((a, b) => a.at - b.at).slice(0, size)

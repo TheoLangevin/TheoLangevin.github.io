@@ -72,6 +72,8 @@ export function createMemoryCloud() {
   const henGifts = new Map()
   const legends = new Map()
   const apex = new Map()
+  const backups = new Map()
+  const creations = new Map()
   const contests = new Map()
   const council = new Map()
   const blessed = new Map()
@@ -289,6 +291,21 @@ export function createMemoryCloud() {
     },
     async joinLegends(uid, entry) {
       if (!legends.has(uid)) legends.set(uid, { ...copy(entry), at: Date.now() })
+    },
+    async backupSave(uid, save, reason) {
+      backups.set(uid, { save: copy(save), reason, at: Date.now() })
+    },
+    async submitCreation(uid, entry) {
+      creations.set(uid, { ...copy(entry), status: 'pending', at: Date.now() })
+    },
+    async myCreation(uid) {
+      return creations.has(uid) ? { ...copy(creations.get(uid)), uid } : null
+    },
+    async creations(size = 100) {
+      return [...creations.entries()].map(([uid, c]) => ({ ...copy(c), uid })).sort((a, b) => b.at - a.at).slice(0, size)
+    },
+    async setCreationStatus(uid, status) {
+      if (creations.has(uid)) creations.get(uid).status = status
     },
     async joinApex(uid, entry) {
       if (!apex.has(uid)) apex.set(uid, { ...copy(entry), at: Date.now() })

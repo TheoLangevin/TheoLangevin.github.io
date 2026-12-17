@@ -340,6 +340,44 @@ function CoopSection({ coop }) {
 }
 
 /** The stats dashboard, for the admin account only (the cloud refuses everyone else). */
+/** La pilule: the creations sent by wand holders (config/matrix.js). Accepted ones are added to the game by hand. */
+function Creations() {
+  const { list, load, decide } = useAccount(useShallow((s) => ({ list: s.creations, load: s.loadCreations, decide: s.setCreation })))
+  useEffect(() => {
+    load()
+  }, [load])
+  if (!list.length) return null
+  return (
+    <Section title="🪄 Créations des Créateurs">
+      <ul className="admin__creations">
+        {list.map((c) => (
+          <li key={c.uid} style={{ borderColor: c.color }}>
+            <span aria-hidden="true">{c.emoji}</span>
+            <div>
+              <b>
+                {c.name} · {c.pseudo}
+              </b>
+              <small>
+                {c.bonus} · « {c.motto} » · {c.status}
+              </small>
+            </div>
+            {c.status === 'pending' && (
+              <span className="admin__creation-actions">
+                <button type="button" onClick={() => decide(c.uid, 'accepted')}>
+                  Accepter
+                </button>
+                <button type="button" onClick={() => decide(c.uid, 'refused')}>
+                  Refuser
+                </button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
 export default function AdminScreen({ go }) {
   const { status, user, admin, load } = useAccount(
     useShallow((state) => ({ status: state.status, user: state.user, admin: state.admin, load: state.loadAdmin })),
@@ -374,6 +412,7 @@ export default function AdminScreen({ go }) {
           {admin.stats.unreadable > 0 ? ` · ${admin.stats.unreadable} sauvegarde(s) illisible(s)` : ''}
         </p>
       )}
+      {allowed && <Creations />}
       {body}
       <button type="button" className="link-button" onClick={() => go('profil')}>
         Retour au profil

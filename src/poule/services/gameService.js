@@ -773,6 +773,15 @@ export function createGameService({
       return fresh
     },
 
+    /** La pilule: the title of the road taken (blue pill, or the wand at the end of the red one). */
+    grantMatrix() {
+      const m = storedCoop()?.matrix
+      const id = m?.choice === 'blue' ? 'title-blue-pill' : m?.wand ? 'title-creator' : null
+      if (!id) throw new GameError('matrix-no', 'Pas de pilule')
+      if (!store.upgrades.owned().includes(id)) write(() => grantItem(id))
+      return id
+    },
+
     /** The advent calendar: state, today's box, every box's state. */
     advent() {
       const now = nowMs()

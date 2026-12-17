@@ -220,3 +220,30 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.admin__creations {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.admin__creations li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid;
+  border-radius: 12px;
+}
+.admin__creations li > span:first-child {
+  font-size: 28px;
+}
+.admin__creations li div {
+  display: grid;
+  flex: 1;
+}
+.admin__creation-actions {
+  display: flex;
+  gap: 6px;
+}

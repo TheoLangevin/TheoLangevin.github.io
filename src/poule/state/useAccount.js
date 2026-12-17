@@ -465,6 +465,22 @@ export const useAccount = create((set, get) => {
       }
     },
 
+    /** La pilule: the creations sent by wand holders, for the admin to accept or refuse. */
+    creations: [],
+    async loadCreations() {
+      if (!runtime.sync?.creations) return
+      try {
+        set({ creations: await runtime.sync.creations() })
+      } catch (error) {
+        console.error(error)
+      }
+    },
+    async setCreation(owner, status) {
+      if (!runtime.sync?.setCreationStatus) return
+      await runtime.sync.setCreationStatus(owner, status)
+      set({ creations: get().creations.map((c) => (c.uid === owner ? { ...c, status } : c)) })
+    },
+
     openDialog: (dialog) => set({ dialog }),
     closeDialog: () => set((state) => ({ dialog: state.dialog === 'conflict' ? 'conflict' : null })),
 

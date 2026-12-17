@@ -720,6 +720,7 @@ function Trophies({ coop }) {
               <span aria-hidden="true">{t.icon}</span>
               <b>{t.label}</b>
               <small>{t.detail}</small>
+              {!done && <em className="coop-trophies__left">{trophyLeftLabel(t, rules.trophyLeft(coop, t))}</em>}
               {!done && <i style={{ '--ratio': rules.trophyProgress(coop, t) }} />}
             </li>
           )
@@ -727,6 +728,24 @@ function Trophies({ coop }) {
       </ul>
     </>
   )
+}
+
+/** « encore 1 234 touchers » : what a trophy still needs, in its own unit. */
+function trophyLeftLabel(trophy, left) {
+  const kind = trophy.stat.split(':')[0]
+  const count = left >= 1e6 ? eggs(left) : left.toLocaleString('fr-FR')
+  const plural = left > 1 ? 's' : ''
+  const unit = {
+    taps: `toucher${plural}`,
+    lifetime: `œuf${plural} à pondre`,
+    building: 'à construire',
+    hens: `poule${plural} spéciale${plural}`,
+    henMax: 'poule à monter au max',
+    golden: `œuf${plural} doré${plural}`,
+    worlds: `monde${plural} à ouvrir`,
+    moves: `déménagement${plural}`,
+  }[kind]
+  return `Encore ${count} ${unit ?? ''}`.trim()
 }
 
 function Market({ coop }) {

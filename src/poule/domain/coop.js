@@ -1285,6 +1285,9 @@ function statOf(coop, stat) {
 
 export const trophyProgress = (coop, trophy) => Math.min(1, statOf(coop, trophy.stat) / trophy.at)
 
+/** What a trophy still needs (taps, eggs, buildings…): 0 once reached. */
+export const trophyLeft = (coop, trophy) => Math.max(0, Math.ceil(trophy.at - statOf(coop, trophy.stat)))
+
 /** Has every trophy of the coop: a Legend. */
 export const isLegend = (coop) => coop.trophies.length >= TROPHIES.length
 

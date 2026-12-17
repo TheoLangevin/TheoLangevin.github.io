@@ -164,3 +164,10 @@ test('Équipement : jamais deux fois le même bonus sur un objet', () => {
         expect(new Set(stats.map((x) => x.key)).size).toBe(stats.length)
       }
 })
+
+test('Trophées : ce qu’il manque encore', () => {
+  const coop = { ...c.freshCoop(NOW), taps: 400 }
+  const trophy = { id: 'taps-1000', stat: 'taps', at: 1000 }
+  expect(c.trophyLeft(coop, trophy)).toBe(600)
+  expect(c.trophyLeft({ ...coop, taps: 5000 }, trophy)).toBe(0)
+})

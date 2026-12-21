@@ -42,7 +42,7 @@ import { ApexFinale, ApexPanel, ApexTestButton, RainBanner } from '../coop/Apoth
 import { APEX_RAIN } from '../../config/apotheosis.js'
 import { CreatorConsole, Decompile, Glitches, MatrixEgg, MatrixTestBar, MemoryCard, PillScene, Wake, WandPanel } from '../coop/Matrix.jsx'
 import './coop.css'
-import { SWAPS, TALENTS, talentCost } from '../../config/feathers.js'
+import { SWAPS, TALENTS, talentPrice } from '../../config/feathers.js'
 import HenSets, { HenDuos } from '../coop/HenSets.jsx'
 import BonusSheet from '../coop/BonusSheet.jsx'
 import FarmEditor from '../coop/FarmEditor.jsx'
@@ -904,10 +904,10 @@ function Prestige({ coop }) {
         <>
           <p className="note">Des talents sans fin : chaque niveau coûte un peu plus que le précédent.</p>
           <ul className="coop-list">
-            {TALENTS.map((t) => {
+            {TALENTS.filter((t) => !t.mastery).map((t) => {
               const level = rules.talent(coop, t.id)
               const top = t.max !== null && level >= t.max
-              const cost = talentCost(level)
+              const cost = talentPrice(t, level)
               const value = t.id === 'offline' ? level * t.each : Math.round(level * t.each * 100)
               return (
                 <li key={t.id} className="coop-row">
@@ -921,13 +921,56 @@ function Prestige({ coop }) {
                       {level > 0 ? `${t.id === 'hatch' ? '−' : '+'}${value} ${t.unit}` : `${t.id === 'hatch' ? '−' : '+'}${t.id === 'offline' ? t.each : Math.round(t.each * 100)} ${t.unit} par niveau`}
                     </small>
                   </div>
-                  <button type="button" className="coop-buy" disabled={top || free < cost} onClick={() => s.buyTalent(t.id)}>
-                    {top ? 'Au max' : `🪶 ${cost}`}
-                  </button>
+                  {t.max === null && !top ? (
+                    <span className="talent-buys">
+                      <button type="button" className="coop-buy" disabled={free < cost} onClick={() => s.buyTalent(t.id)}>
+                        🪶 {eggs(cost)}
+                      </button>
+                      <button type="button" className="coop-sell" disabled={free < cost} onClick={() => s.buyTalent(t.id, 10)}>
+                        ×10
+                      </button>
+                      <button type="button" className="coop-sell" disabled={free < cost} onClick={() => s.buyTalent(t.id, 100_000)}>
+                        Max
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" className="coop-buy" disabled={top || free < cost} onClick={() => s.buyTalent(t.id)}>
+                      {top ? 'Au max' : `🪶 ${eggs(cost)}`}
+                    </button>
+                  )}
                 </li>
               )
             })}
           </ul>
+          {rules.masteryOpen(coop) && (
+            <>
+              <h3 className="talent-title">🌋 Maîtrises</h3>
+              <p className="note">Au-delà des talents : chaque niveau multiplie, mais coûte bien plus cher que le précédent.</p>
+              <ul className="coop-list">
+                {TALENTS.filter((t) => t.mastery).map((t) => {
+                  const level = rules.talent(coop, t.id)
+                  const top = level >= t.max
+                  const cost = talentPrice(t, level)
+                  const now = t.times ? `×${eggs(t.times ** level)} ${t.unit}` : `+${t.id === 'm-time' ? level * t.each : Math.round(level * t.each * 100)} ${t.unit}`
+                  const per = t.times ? `×${String(t.times).replace('.', ',')} ${t.unit} par niveau` : `+${t.id === 'm-time' ? t.each : Math.round(t.each * 100)} ${t.unit} par niveau`
+                  return (
+                    <li key={t.id} className="coop-row">
+                      <span className="coop-row__icon" aria-hidden="true">{t.icon}</span>
+                      <div className="coop-row__body">
+                        <b>
+                          {t.label} · niv. {level} / {t.max}
+                        </b>
+                        <small>{level > 0 ? now : per}</small>
+                      </div>
+                      <button type="button" className="coop-buy" disabled={top || free < cost} onClick={() => s.buyTalent(t.id)}>
+                        {top ? 'Au max' : `🪶 ${eggs(cost)}`}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
         </>
       )}
       {view === 'looks' && (
@@ -962,7 +1005,7 @@ function Prestige({ coop }) {
         <>
           <p className="note">Quelques échanges par jour, pour avancer la couveuse et les aventures.</p>
           <ul className="coop-list">
-            {Object.entries(SWAPS).map(([kind, swap]) => {
+            {Object.entries(SWAPS).filter(([, swap]) => !swap.summit || summitOpen(coop)).map(([kind, swap]) => {
               const left = rules.swapsLeft(coop, kind, Date.now())
               return (
                 <li key={kind} className="coop-row">
@@ -970,11 +1013,12 @@ function Prestige({ coop }) {
                   <div className="coop-row__body">
                     <b>{swap.label}</b>
                     <small>
-                      Encore {left} aujourd’hui · tu en as {kind === 'ticket' ? coop.tickets : coop.fragments}
+                      Encore {left} aujourd’hui
+                      {kind === 'ticket' ? ` · tu en as ${coop.tickets}` : kind === 'fragment' ? ` · tu en as ${coop.fragments}` : kind === 'shards' ? ` · tu en as ${coop.summit?.shards ?? 0}` : ''}
                     </small>
                   </div>
                   <button type="button" className="coop-buy" disabled={left <= 0 || free < swap.feathers} onClick={() => s.swap(kind)}>
-                    🪶 {swap.feathers}
+                    🪶 {eggs(swap.feathers)}
                   </button>
                 </li>
               )

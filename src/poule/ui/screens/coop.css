@@ -2557,3 +2557,23 @@ button.boost-chip b {
   color: var(--gold-deep);
   font-weight: 800;
 }
+
+/* Endless talents: one level, ten, or as many as the feathers allow. */
+.talent-buys {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px;
+  flex: none;
+}
+.talent-buys > :first-child {
+  grid-column: 1 / -1;
+}
+.talent-buys > .coop-sell {
+  width: auto;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.talent-title {
+  margin: 16px 0 4px;
+}

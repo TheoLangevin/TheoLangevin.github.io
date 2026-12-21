@@ -262,7 +262,8 @@ export function validCoop(value) {
   const int = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max
   if (![value.eggs, value.total, value.lifetime, value.frenzyUntil, value.rainUntil, value.seen].every(num)) return false
   if (value.total > value.lifetime * (1 + 1e-9) + 1) return false
-  if (![value.taps, value.golden, value.moves, value.feathers].every((n) => int(n))) return false
+  // Feathers grow with the cube root of the eggs laid: the late game passes a billion (Transcendance, moves).
+  if (![value.taps, value.golden, value.moves, value.feathers].every((n) => int(n, Number.MAX_SAFE_INTEGER))) return false
   const isMap = (m) => Boolean(m) && typeof m === 'object' && !Array.isArray(m)
   if (!isMap(value.buildings) || !isMap(value.hens)) return false
   for (const [id, n] of Object.entries(value.buildings)) if (!BUILDING.has(id) || !int(n, 10000)) return false
@@ -306,7 +307,7 @@ export function validCoop(value) {
   if (!validMatrix(value.matrix)) return false
   if (!isMap(value.talents) || !Object.entries(value.talents).every(([id, n]) => TALENT.has(id) && int(n, TALENT.get(id).max ?? TALENT_MAX_LEVEL))) return false
   const sw = value.featherSwaps
-  if (!int(value.featherSpent, 1e9) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
+  if (!int(value.featherSpent, Number.MAX_SAFE_INTEGER) || !isMap(sw) || !(sw.day === '' || day(sw.day)) || !int(sw.ticket, 100) || !int(sw.fragment, 100)) return false
   if (freeFeathers(value) < 0) return false
   if (!int(value.wheelDry, PITY)) return false
   if (!isMap(value.boosts) || !Object.entries(value.boosts).every(([id, n]) => BOOST.has(id) && int(n, BOOST_MAX))) return false

@@ -164,3 +164,14 @@ test('Équipement : jamais deux fois le même bonus sur un objet', () => {
         expect(new Set(stats.map((x) => x.key)).size).toBe(stats.length)
       }
 })
+
+test('Transcendance et déménagement restent valides au-delà d’un milliard de plumes', () => {
+  // Like Tecool on 21 Dec 2026: 9,7 × 10³⁵ eggs laid, 371 M feathers, a move would bring 2,1 G.
+  const farm = { ...lateFarm(9.7e35), feathers: 371_055_324, featherSpent: 3756 }
+  expect(c.validCoop(farm)).toBe(true)
+  const { coop } = c.transcend(farm)
+  expect(coop.feathers > 1e9).toBe(true)
+  expect(c.validCoop(coop)).toBe(true)
+  const moved = c.moveHouse(farm)
+  expect(c.validCoop(moved.coop ?? moved)).toBe(true)
+})

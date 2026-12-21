@@ -1512,9 +1512,15 @@ export const useCoop = create((set, get) => {
     },
 
     /** A talent's next level, for feathers (config/feathers.js). */
-    buyTalent(id) {
-      const next = rules.buyTalent(get().coop, id)
-      if (!next) return
+    buyTalent(id, count = 1) {
+      // Several levels at once (×10, ×100, as many as the feathers allow: at most 100 000 a tap).
+      let next = get().coop
+      for (let i = 0; i < Math.min(count, 100_000); i++) {
+        const more = rules.buyTalent(next, id)
+        if (!more) break
+        next = more
+      }
+      if (next === get().coop) return
       fxBuy()
       apply(next, { sync: true })
     },
@@ -1525,7 +1531,8 @@ export const useCoop = create((set, get) => {
       if (!next) return
       fxBuy()
       apply(next, { sync: true })
-      pushNotice({ kind: 'achievement', title: kind === 'ticket' ? '🎟️ +1 ticket de couveuse' : '🧩 +1 fragment d’aventure', detail: 'Échangé contre des plumes d’or' })
+      const titles = { ticket: '🎟️ +1 ticket de couveuse', fragment: '🧩 +1 fragment d’aventure', shards: '💎 +500 éclats de Tour', chest: '🎁 Un objet d’équipement', climb: '🗼 +1 essai de Tour aujourd’hui' }
+      pushNotice({ kind: 'achievement', title: titles[kind], detail: 'Échangé contre des plumes d’or' })
     },
   }
 })

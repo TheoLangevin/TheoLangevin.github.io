@@ -208,6 +208,14 @@ export function fuseItems(coop, ids, rolls = [Math.random(), Math.random()]) {
   return { coop: { ...coop, summit: { ...s, bag: [...bag, made], next: s.next + 1 } }, item: made }
 }
 
+/** A gear chest bought with feathers (config/feathers.js SWAPS): an item as rare as the best floor allows. */
+export function chestItem(coop, rolls = [Math.random(), Math.random(), Math.random(), Math.random()]) {
+  const s = summitOf(coop)
+  if (s.bag.length >= GEAR_BAG) return null
+  const slot = SLOTS[Math.min(SLOTS.length - 1, Math.floor(rolls[0] * SLOTS.length))].id
+  return makeItem(s, slot, rollRarity(Math.max(1, s.tower.best), summitEffect(coop, 'luck'), rolls[1]), [rolls[2], rolls[3]])
+}
+
 /* ---------- La Tour infinie ---------- */
 
 export const towerHp = (floor) => TOWER_HP * TOWER_GROWTH ** (floor - 1)

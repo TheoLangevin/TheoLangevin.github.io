@@ -6,6 +6,16 @@
  */
 export const PATCH_NOTES = Object.freeze([
   {
+    id: '2026-12-21-plumes',
+    date: '21 déc. 2026',
+    title: 'Plus de choses à faire avec tes plumes d’or 🪶',
+    items: [
+      '🎓 Les talents Production et Toucher n’ont plus de plafond à 1000. Nouveaux boutons ×10 et Max pour en acheter plusieurs d’un coup.',
+      '🌋 Au niveau 1000 de Production, les Maîtrises s’ouvrent : ponte ×1,2 et toucher ×1,3 par niveau, plus d’œufs dorés, plus d’heures hors ligne.',
+      '💎 Nouveaux échanges si tu as ouvert le Sommet : éclats de Tour, coffre d’équipement et un essai de Tour en plus chaque jour.',
+    ],
+  },
+  {
     id: '2026-12-15-sommet',
     date: '15 déc. 2026',
     title: 'Le Sommet ⛰️ pour les plus grandes fermes',

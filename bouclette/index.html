@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bouclette — Théo Langevin</title>
+<meta name="description" content="Bouclette : une petite brebis à élever en 3D. Nourrir, laver, tondre, tricoter sa laine, la soigner et jouer avec elle, à l’heure et à la saison réelles.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a3283f">
+<link rel="manifest" href="/bouclette/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bouclette">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/bouclette/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/bouclette/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="/src/bouclette/style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Bouclette la brebis, en 3D"></canvas>
+<div id="ui" hidden>
+  <header id="haut">
+    <button id="niveau" data-a="carnet" aria-label="Fiche de Bouclette"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" class="fond"/><circle cx="30" cy="30" r="26" class="arc" id="arc" pathLength="100"/></svg><b id="nNiv">1</b></button>
+    <div id="nom"><strong>Bouclette</strong><span id="stade">Agneau</span></div>
+    <span id="bourse"><img id="iGrelot" alt=""><b id="nGrelots">0</b></span>
+    <button id="menu" data-a="reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div id="jauges"></div>
+  <button id="guide" data-a="missions" hidden></button>
+  <div id="bulle" hidden><img alt=""></div>
+  <div id="flottants"></div>
+  <aside id="gauche">
+    <button data-a="lampe" id="bLampe" aria-label="Lampe"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+    <button data-a="photo" aria-label="Photo"><img data-v="appareil" alt=""></button>
+  </aside>
+  <aside id="droite">
+    <button data-a="missions" id="bMissions" aria-label="Missions du jour"><img data-v="cadeau" alt=""><i id="nMis" hidden></i></button>
+    <button data-a="parler" aria-label="Lui parler"><img data-v="micro" alt=""></button>
+  </aside>
+  <footer id="bas">
+    <nav id="lieux" aria-label="Lieux"></nav>
+    <nav id="dock" aria-label="Actions"></nav>
+  </footer>
+  <section id="plateau" hidden></section>
+  <div id="messages" aria-live="polite"></div>
+</div>
+<noscript><p style="position:fixed;inset:auto 0 20px;text-align:center;color:#fff">Bouclette a besoin de JavaScript pour naître.</p></noscript>
+<section id="feuille" role="dialog" aria-modal="true" hidden></section>
+<section id="partie" hidden></section>
+<section id="scenario" hidden></section>
+<div id="flash"></div>
+<section id="accueil"><div><h1>Bouclette</h1><p id="charge">La bergerie s’éveille…</p><span id="barre"><i></i></span></div></section>
+<script type="module" src="/src/bouclette/jeu.js"></script>
+</body>
+</html>

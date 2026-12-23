@@ -1,20 +1,20 @@
 # TheoLangevin.github.io
 
-Portfolio of Théo Langevin, an immersive 3D version of it, **Shardstorm**, a 3D arena survival game, **La Poule Traverse**, a small road-crossing game played with fake tokens (/poule/), and **Poulaterre**, a hen MMORPG in the making (/poulaterre/). Built with [React](https://react.dev), [Vite](https://vite.dev) and [React Three Fiber](https://r3f.docs.pmnd.rs).
+Portfolio of Théo Langevin, an immersive 3D version of it, **Shardstorm**, a 3D arena survival game, **La Poule Traverse**, a small road-crossing game played with fake tokens (/poule/), **Poulaterre**, a hen MMORPG in the making (/poulaterre/), and **Bouclette**, a 3D pet sheep to raise (/bouclette/). Built with [React](https://react.dev), [Vite](https://vite.dev) and [React Three Fiber](https://r3f.docs.pmnd.rs).
 
 ## Development
 
 ```bash
 npm install
-npm run dev      # local dev server (portfolio on /, game on /game.html, immersive site on /new, La Poule Traverse on /poule, Poulaterre on /poulaterre)
-npm test         # unit tests (game engine, immersive world, La Poule Traverse, Poulaterre)
+npm run dev      # local dev server (portfolio on /, game on /game.html, immersive site on /new, La Poule Traverse on /poule, Poulaterre on /poulaterre, Bouclette on /bouclette)
+npm test         # unit tests (game engine, immersive world, La Poule Traverse, Poulaterre, Bouclette)
 npm run build    # production build in dist/
 npm run preview  # serve the production build locally
 ```
 
 ## Project layout
 
-The site has five pages, each with its own entry point, so the 3D libraries are never loaded by the portfolio.
+The site has six pages, each with its own entry point, so the 3D libraries are never loaded by the portfolio.
 
 ```
 index.html              portfolio page
@@ -22,6 +22,7 @@ game.html               game page
 new/index.html          immersive version of the portfolio (/new)
 poule/index.html        La Poule Traverse (/poule)
 poulaterre/index.html   Poulaterre, the hen MMORPG (/poulaterre)
+bouclette/index.html    Bouclette, the pet sheep (/bouclette)
 src/
 ├── shared/styles/      design tokens, reset and buttons used by both pages
 ├── portfolio/
@@ -150,3 +151,25 @@ __tests__/       unit tests, and a check that database.rules.json matches config
 - **Other hens, live.** Each player's hen is present in her zone at `/zones/{zone}/presents/{uid}` (removed by the server when the connection drops, when the page is hidden, or after 5 minutes without a tap). She is sent as a route, not a stream of positions: where she stands, where she walks to, and the server time, at most once a second; every device finds the same way between the two (deterministic path finding) and walks her along it (`world/presence.js`). Only the player's own zone is listened to. The rules accept a hen only under her own uid, with her account's name and plumage, in a zone of the game, at most every 250 ms. Foxes and the rest are still per player.
 - **Offline demo.** On a local server, `/poulaterre/?demo` runs on the in-memory backend: no network, no account.
 
+### Bouclette (/bouclette)
+
+A virtual pet in the spirit of Tamagotchi: a sheep who lives in real time, in plain JavaScript and three.js (no React), in `src/bouclette/`:
+
+```
+config.js        all the content and balance: food, crops, knits, tricks, levels, badges, facts (data only)
+sim.js, temps.js her life, and the sky: needs, health, growth, absence, weather, seasons (pure, tested)
+sheep.js         the 3D model: about 700 independent locks of wool, the face, the animations
+monde.js         the places (barn, meadow, vegetable garden) and the light
+objets.js        food, tools, clothes, furniture, small animals; formes.js: the helper that builds them; effets.js: particles
+jeu.js           the game loop, gestures, care, tricks, photo, progression
+parties.js       the four mini-games
+ui.js, style.css the interface
+audio.js, voix.js synthesised sounds; she repeats the player's voice (nothing is kept or sent)
+sauvegarde.js    saves
+```
+
+- **Real time.** `vivre()` moves her life forward by a number of hours; `absence()` replays the time the page was closed, in small steps and at a gentler pace. She never dies: at zero health the neighbour takes her in.
+- **Wool is state.** Length, dirt, water, foam and dye are kept per lock (instanced attributes); tools edit the locks around the finger. Growth and dirt computed by the simulation are spread on the locks by `croitre()`.
+- **No asset files.** Models, textures and sounds are made by code; the interface's pictures are photos of the 3D objects taken at start-up.
+- **Saves** live in `localStorage` (`bouclette.v1`), on the device only; a code (Réglages → Sauvegarde) moves a game to another one. `migrer()` fills in what an older save lacks.
+- **Testing by hand.** Réglages → Établi unlocks everything, skips time and forces the season, weather or hour.

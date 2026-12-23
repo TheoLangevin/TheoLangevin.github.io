@@ -1,0 +1,32 @@
+{
+  "name": "Bouclette",
+  "short_name": "Bouclette",
+  "description": "Une petite brebis à élever, à l'heure et à la saison réelles.",
+  "lang": "fr",
+  "start_url": "/bouclette/",
+  "scope": "/bouclette/",
+  "display": "standalone",
+  "background_color": "#b52d47",
+  "theme_color": "#b52d47",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "/bouclette/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/bouclette/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/bouclette/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

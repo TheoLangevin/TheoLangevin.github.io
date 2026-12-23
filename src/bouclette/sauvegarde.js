@@ -10,6 +10,8 @@ export async function connecter() { // dans claude.ai : base privée par joueur 
   try { if (!window.claude?.use) return null; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); const id = await user?.id?.(); if (!db || !id) return null; const doc = db.doc('data/users/' + id + '/bouclette'); const s = await doc.get(); if (s.metadata?.fromCache) return null; distant = doc; if (s.exists) { const d = s.data(); if (d?.s) return migrer(JSON.parse(d.s)); } } catch { /* hors ligne ou refus : la copie locale suffit */ } return null;
 }
 export async function ecrireDistant(S, force) { if (!distant || attente || (!force && Date.now() - dernier < 45e3)) return; attente = true; dernier = Date.now(); try { await distant.set({ v: VERSION, t: S.vu, s: JSON.stringify({ ...S, photos: [] }) }); } catch { /* nouvel essai plus tard */ } attente = false; }
+export const enTexte = (S) => JSON.stringify({ ...S, photos: [] });
+export function depuisTexte(t) { const S = JSON.parse(t); if (!S?.ne || !S.traits) throw new Error('sauvegarde illisible'); return migrer(S); }
 export const exporter = (S) => 'BOUCLETTE1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ ...S, photos: [] }))));
 export function importer(t) { t = t.trim(); if (!t.startsWith('BOUCLETTE1:')) throw new Error('format'); const S = JSON.parse(decodeURIComponent(escape(atob(t.slice(11))))); if (!S.ne || !S.traits) throw new Error('contenu'); return migrer(S); }
 export const effacer = () => { try { localStorage.removeItem(CLE); } catch { /* rien */ } };

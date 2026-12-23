@@ -3,6 +3,8 @@ import { MALADIES, seuil, NOURRITURE, OUVRE, MISSIONS, BADGES, TRICOTS, ACCESSOI
 import { meteo, soleil, saison, jour, hasard } from './temps.js';
 const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
 export const VERSION = 1;
+// Une marque neuve à chaque geste du joueur : deux appareils qui jouent chacun de leur côté ne peuvent pas porter la même.
+export const marque = () => Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
 
 export function nouvelle(ts = Date.now()) {
   const g = Math.floor(Math.random() * 1e9), r = (i) => hasard(g + i * 97);
@@ -17,7 +19,7 @@ export function nouvelle(ts = Date.now()) {
     laine: 0, laineQ: 0, pelotes: {}, teintures: {}, vetements: [], porte: { tete: null, cou: null, corps: null, pattes: null, yeux: null }, acc: {}, collier: '#c8324f', colliers: ['#c8324f'],
     deco: {}, place: {}, jardin: Array.from({ length: 6 }, () => null), tours: {},
     missions: { j: 0, l: [] }, commandes: { j: 0, l: [] }, stats: {}, records: {}, badges: {}, savoirs: [], journal: [], photos: [], cadeau: 0,
-    reglages: { son: true, musique: true, qualite: 'auto' }, atelierLibre: false,
+    reglages: { son: true, musique: true, qualite: 'auto' }, atelierLibre: false, gestes: 0,
   };
 }
 export function migrer(S) { const N = nouvelle(S.ne); for (const k in N) if (S[k] === undefined) S[k] = N[k]; S.reglages = { ...N.reglages, ...S.reglages }; S.porte = { ...N.porte, ...S.porte }; S.v = VERSION; return S; }

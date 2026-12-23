@@ -165,11 +165,13 @@ jeu.js           the game loop, gestures, care, tricks, photo, progression
 parties.js       the four mini-games
 ui.js, style.css the interface
 audio.js, voix.js synthesised sounds; she repeats the player's voice (nothing is kept or sent)
-sauvegarde.js    saves
+sauvegarde.js    saves on the device
+compte/          the Google account: sync (synchro.js), Firestore (nuage.js), sign-in (compte.js)
 ```
 
 - **Real time.** `vivre()` moves her life forward by a number of hours; `absence()` replays the time the page was closed, in small steps and at a gentler pace. She never dies: at zero health the neighbour takes her in.
 - **Wool is state.** Length, dirt, water, foam and dye are kept per lock (instanced attributes); tools edit the locks around the finger. Growth and dirt computed by the simulation are spread on the locks by `croitre()`.
 - **No asset files.** Models, textures and sounds are made by code; the interface's pictures are photos of the 3D objects taken at start-up.
-- **Saves** live in `localStorage` (`bouclette.v1`), on the device only; a code (Réglages → Sauvegarde) moves a game to another one. `migrer()` fills in what an older save lacks.
+- **Saves** live in `localStorage` (`bouclette.v1`); a code (Réglages → Sauvegarde) moves a game without an account. `migrer()` fills in what an older save lacks.
+- **Account (Firebase).** Same Google account as La Poule Traverse and Poulaterre. `compte/synchro.js` keeps the device and `bouclettes/{uid}` in Firestore in step (tested on an in-memory cloud): only the player's gestures count as a change (each stamps `S.gestes` anew), each write is the next revision, and when both sides moved the player chooses. Photos stay on the device. Publish `firestore.rules` for it to work; until then the game says so and keeps saving on the device.
 - **Testing by hand.** Réglages → Établi unlocks everything, skips time and forces the season, weather or hour.

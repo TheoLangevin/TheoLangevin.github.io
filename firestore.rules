@@ -19,6 +19,7 @@ rules_version = '2';
 //   coopSeasons/{month}/entries/{uid}, bosses/{day}/entries/{uid}   coop boards
 //   trades/{id}          trades of special hens inside a family
 //   legends/{uid}        the coop's Pantheon: players who earned every trophy (once, never changed)
+//   bouclettes/{uid}     a player's Bouclette (/bouclette): private, theirs only
 //   henGifts/{uid_n}     Christmas elf hens a player sends (10 at most: n is 1 to 10)
 //
 // Saves are computed in the player's browser, so a determined player can
@@ -126,6 +127,31 @@ service cloud.firestore {
         && request.resource.data.rev == resource.data.rev + 1
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // Bouclette's save is one JSON string, kept opaque: the game checks it when
+    // reading. The size cap leaves ample room (a save weighs about 8 kB).
+    function validBouclette(data) {
+      return data.keys().hasOnly(['save', 'rev', 'createdAt', 'updatedAt'])
+        && data.save is string && data.save.size() > 0 && data.save.size() <= 100000
+        && data.rev is int
+        && data.updatedAt == request.time;
+    }
+
+    match /bouclettes/{uid} {
+      allow read, delete: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && validBouclette(request.resource.data)
+        && request.resource.data.rev == 1
+        && request.resource.data.createdAt == request.time;
+
+      // Each write is the next revision, so two devices cannot silently
+      // overwrite each other.
+      allow update: if isOwner(uid)
+        && validBouclette(request.resource.data)
+        && request.resource.data.rev == resource.data.rev + 1
+        && request.resource.data.createdAt == resource.data.createdAt;
     }
 
     match /pseudos/{name} {

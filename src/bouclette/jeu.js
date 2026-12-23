@@ -11,10 +11,14 @@ import { UI, $ } from './ui.js';
 import { Voix } from './voix.js';
 import { meteo, soleil, saison, jour, forcer, forcage, noel } from './temps.js';
 import { PARTIES } from './parties.js';
+import { createCompte } from './compte/compte.js';
 
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), al = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)], V = THREE.Vector3;
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 VUES.potager.l = 3.3; VUES.naissance = { at: [0, 0.42, 0.1], de: [0, 0.75, 4.6], l: 1.9 }; VUES.bain = { at: [0, 0.8, 0], de: [0, 1.5, 7], l: 2.5 };
+
+// Les boutons qui changent la partie, et pas seulement l'affichage : ils déclenchent l'envoi vers le compte.
+const GESTES = new Set(['lampe', 'lieu', 'don', 'acheter', 'achetergraine', 'achetersoin', 'acheteracc', 'tisane', 'collier', 'porter', 'deco', 'mixer', 'teinter', 'planter', 'remplir', 'litiere', 'commencer', 'livrer', 'vendre', 'mission', 'cadeau', 'regle', 'libre', 'avancer', 'pousse', 'fin', 'importer']);
 
 class Jeu {
   constructor() {
@@ -25,7 +29,7 @@ class Jeu {
     const leger = this.S.reglages.qualite === 'legere' || (navigator.hardwareConcurrency || 8) <= 4 && Math.min(innerWidth, innerHeight) < 500; this.brebis = new Bouclette({ detail: leger ? 0 : 1 }); this.monde.scene.add(this.brebis.root); this.cam = this.monde.cam;
     this.ray = new THREE.Raycaster(); this.ptr = new THREE.Vector2(); this.main = new THREE.Group(); this.monde.scene.add(this.main); this.ui = new UI(this); this.voix = new Voix(); this.vt = {};
     A.regler(this.S.reglages); addEventListener('resize', () => this.taille()); this.taille(); this.gestes(cv);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.sauver(true); A.pause(true); this.cache = Date.now(); } else { A.pause(false); this.retour(); } }); addEventListener('pagehide', () => this.sauver(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.sauver(true); this.compte?.envoyer(); A.pause(true); this.cache = Date.now(); } else { A.pause(false); this.retour(); this.compte?.actualiser(); } }); addEventListener('pagehide', () => this.sauver(true));
   }
   son(n, d) { A.son(n, d); }
   reveil() { A.reveiller(); this.immobile = 0; }
@@ -39,8 +43,17 @@ class Jeu {
     L.push(['toison', O.toisonBrute], ['grelot', O.grelot], ['balle', O.balle], ['livre', O.livre], ['appareil', O.appareil], ['micro', O.micro], ['cadeau', O.cadeau], ['mini', () => O.miniMouton()], ['mini2', () => O.miniMouton('#f08fb0')], ['poule', O.poule], ['chien', O.chien], ['seau', () => { const g = this.monde.seau.clone(); g.position.set(0, 0, 0); return g; }]);
     const b = $('#barre i'); for (let i = 0; i < L.length; i += 9) { Object.assign(this.ui.v, O.vignettes(this.r, L.slice(i, i + 9))); b.style.width = 10 + i / L.length * 85 + '%'; await attendre(0); } this.taille(); this.ui.pret();
     const S = this.S; this.charger(); this.boucle = this.boucle.bind(this); this.t0 = performance.now(); if (S.eclose) this.retour(true); else this.naissance(); requestAnimationFrame(this.boucle); b.style.width = '100%'; await attendre(150); $('#accueil').classList.add('parti'); setTimeout(() => $('#accueil').remove(), 700);
-    Sv.connecter().then((D) => { if (D && D.eclose && D.vu > (this.S.eclose ? this.vuLocal ?? 0 : 0)) { D.photos = this.S.photos; if (this.scen) { this.scen = null; $('#scenario').hidden = true; } this.S = D; this.charger(); this.retour(true); } });
+    Sv.connecter().then((D) => { if (D && D.eclose && D.vu > (this.S.eclose ? this.vuLocal ?? 0 : 0)) this.adopter(D); });
+    this.compte = createCompte({ surChange: (v) => this.surCompte(v), jeu: {
+      etat: () => ({ eclose: this.S.eclose, ne: this.S.ne, gestes: this.S.gestes }), libre: () => !this.partie && this.mode === 'libre',
+      texte: () => { this.S.vu = Date.now(); return Sv.enTexte(Sv.geler(this.S, this.brebis)); }, remplacer: (t) => this.adopter(Sv.depuisTexte(t)),
+      decrire: (t) => { const S = t ? Sv.depuisTexte(t) : this.S; return { ne: S.ne, gestes: S.gestes, vu: S.vu, stade: M.stade(S), age: M.ageJours(S), niveau: S.niveau, grelots: S.grelots }; },
+    } });
   }
+  // remplace la partie en cours par une autre (compte ou autre appareil) ; les photos restent celles de l'appareil
+  adopter(D) { D.photos = this.S.photos; if (this.partie) this.finPartie(); if (this.mode !== 'libre') this.finMode(); this.ui.fermer(); if (this.scen) { this.scen = null; this.scFini = null; this.outil = null; this.prendre(null); this.brebis.surPose = null; $('#scenario').hidden = true; $('#scenario').innerHTML = ''; } this.S = D; this.charger(); this.retour(true); this.ui.dock(); }
+  geste() { if (!this.S.eclose) return; this.S.gestes = M.marque(); this.compte?.change(); }
+  surCompte(v) { const u = this.ui; if (v.conflit && this.vuConflit !== v.conflit) { this.vuConflit = v.conflit; u.ouvrir('conflit'); } else if (!v.conflit) { this.vuConflit = null; if (u.f === 'conflit') u.fermer(); } if (u.f === 'reglages' && u.onglet.reglages === 'compte') u.rendre(true); const n = $('#scNote'); if (n) n.textContent = v.erreur ?? (v.etat === 'en-cours' ? 'Je cherche ta Bouclette…' : ''); }
   charger() { const S = this.S, b = this.brebis; this.vuLocal = S.vu; b.charger(Sv.degeler(S, b.total)); b.setCroissance(S.croissance); b.mCollier.color.set(S.collier); this.monde.lampe = S.lampe ? 1 : 0; this.monde.decorer(S.place); this.habiller(); this.allerLieu(S.lieu, true); this.etat(); }
   retour(premier) {
     const S = this.S; if (!S.eclose || this.scen) return; const t = Date.now(); if (!premier && t - S.vu < 120e3) { S.vu = t; return; }
@@ -54,7 +67,7 @@ class Jeu {
   /* ---------- La naissance ---------- */
   async naissance() {
     const S = this.S, b = this.brebis, e = $('#scenario'); this.scen = 'intro'; b.charger({ len: new Uint8Array(b.total).fill(76), dirt: new Uint8Array(b.total).fill(38), dye: new Uint8Array(b.total) }); b.chaque((f, i) => f.S.setZ(i, 1)); b.majToison(); b.setCroissance(S.croissance); b.etat.dort = true; b.yaw = -0.4; this.monde.aller('bergerie'); this.monde.cadrer('naissance', true); this.monde.lampe = 1; this.monde.ambiance(Date.now(), S);
-    e.hidden = false; const dire = (t, bt, barre) => { e.innerHTML = (this.scen === 'nom' ? '<h1>Bouclette</h1>' : '') + `<p>${t}</p>` + (barre ? '<div class="barre"><i id="nb" style="width:0"></i></div>' : '') + (bt ? `<button class="btn" id="suite">${bt}</button>` : ''); return bt ? new Promise((r) => { $('#suite').onclick = () => { this.reveil(); this.son('tap'); r(); }; }) : null; }; const vivant = () => this.scen;
+    e.hidden = false; const dire = (t, bt, barre) => { e.innerHTML = (this.scen === 'nom' ? '<h1>Bouclette</h1>' : '') + `<p>${t}</p>` + (barre ? '<div class="barre"><i id="nb" style="width:0"></i></div>' : '') + (bt ? `<button class="btn" id="suite">${bt}</button>` : '') + (this.scen === 'intro' ? '<button class="btn clair" data-a="dejaune">J’ai déjà une Bouclette</button><small id="scNote" role="status"></small>' : ''); return bt ? new Promise((r) => { $('#suite').onclick = () => { this.reveil(); this.son('tap'); r(); }; }) : null; }; const vivant = () => this.scen;
     const hr = new Date().getHours(), mo = hr < 5 || hr > 21 ? 'Une nuit' : hr < 12 ? 'Un matin' : hr < 18 ? 'Un après-midi' : 'Un soir'; await dire(`${mo} ${{ hiver: 'd’hiver', printemps: 'de printemps', ete: 'd’été', automne: 'd’automne' }[saison(Date.now())]}, dans la paille, un tout petit agneau vient de naître.`, 'S’approcher'); if (!vivant()) return;
     this.scen = 'seche'; dire('Elle est trempée et elle a froid. Frotte-la doucement avec la serviette.', null, true); this.choisir('serviette'); await new Promise((r) => { this.scFini = r; }); this.outil = null; if (!vivant()) return; this.prendre(null);
     this.scen = 'debout'; b.etat.dort = false; b.etat.humeur = 0.6; this.monde.cadrer('bergerie'); dire('Elle ouvre les yeux…'); await attendre(1400); this.bele({ h: 1.9, d: 0.6 }); b.jouer('bele'); await attendre(1300); b.jouer('secoue'); this.son('secoue'); await attendre(1500); if (!vivant()) return;
@@ -144,7 +157,7 @@ class Jeu {
     if (pref) { S.zoneN = (S.zoneN ?? 0) + 1; if (S.zoneN === 6 && !S.stats.coinTrouve) { M.compte(S, 'coinTrouve'); b.jouer('frotte'); this.ui.dire(`Son endroit préféré, c’est ${{ oreilles: 'derrière les oreilles', cou: 'dans le cou', dos: 'sur le dos', tete: 'sur la tête' }[S.zone]} !`, 'mini', 4500); this.gagner(6); this.son('succes'); M.ecrire(S, 'Tu as trouvé L’ENDROIT. Celui où ma patte se met à bouger toute seule.'); } } if (Math.random() < 0.05) this.savoir();
   }
   coeurs(n = 5, p) { this.monde.fx.jet('coeur', p ?? this.brebis.tetePos(new V()).add(new V(0, 0.2, 0.2)), { n, couleur: ['#ff5f86', '#ff9ab0', '#ffd052'], etale: 0.3, monte: 0.75, vie: 1.8 }); }
-  gagner(n) { const S = this.S, l = M.gagner(S, n); if (l.length && !this.scen) { this.son('niveau'); this.brebis.jouer('joie'); this.coeurs(12); this.niveauAttente = true; const f = () => { if (this.partie || this.ui.f || this.mode !== 'libre') return setTimeout(f, 600); this.ui.ouvrir('niveau'); }; setTimeout(f, 900); M.ecrire(S, `Nous sommes au niveau ${S.niveau}, tous les deux. ${C.PALIERS[S.niveau] ? 'Il paraît que ça ouvre des choses.' : 'Je l’ai senti dans mes sabots.'}`); } }
+  gagner(n) { const S = this.S, l = M.gagner(S, n); this.geste(); if (l.length && !this.scen) { this.son('niveau'); this.brebis.jouer('joie'); this.coeurs(12); this.niveauAttente = true; const f = () => { if (this.partie || this.ui.f || this.mode !== 'libre') return setTimeout(f, 600); this.ui.ouvrir('niveau'); }; setTimeout(f, 900); M.ecrire(S, `Nous sommes au niveau ${S.niveau}, tous les deux. ${C.PALIERS[S.niveau] ? 'Il paraît que ça ouvre des choses.' : 'Je l’ai senti dans mes sabots.'}`); } }
   savoir() { const S = this.S, l = C.SAVOIRS.map((_, i) => i).filter((i) => !S.savoirs.includes(i)); if (!l.length) return; const i = pick(l); S.savoirs.push(i); this.ui.dire(`Nouveau savoir : ${C.SAVOIRS[i][0]}`, 'livre', 4200); this.gagner(2); }
   guide() { const S = this.S, s = S.stats; if (!(s.caresse >= 5)) return 'Passe le doigt sur elle pour la <b>caresser</b>'; if (!(s.repas >= 1)) return 'Touche <b>Nourrir</b>, puis glisse du foin vers sa bouche'; if (!(s.eau >= 1)) return 'Touche le <b>seau</b> pour qu’elle boive'; if (!(s.brosse >= 25)) return 'Dans <b>Soigner</b>, brosse sa laine'; if (S.niveau >= 2 && !s.pre && !S.dort) return 'Le <b>pré</b> est ouvert, emmène-la dehors'; if (S.niveau >= 6 && !s.tonte) return 'Tu peux la <b>tondre</b> dans Soigner'; return ''; }
 
@@ -254,9 +267,13 @@ class Jeu {
 
   /* ---------- Toutes les actions des boutons ---------- */
   action(a, d = {}, el) {
+    if (GESTES.has(a)) this.geste();
     const S = this.S, b = this.brebis, u = this.ui, k = d.k; if (this.eviterClic && performance.now() - this.eviterClic < 350) return; const eveil = () => { if (S.dort) { u.dire('Elle dort. Rallume la lampe pour la réveiller.', 'pelote_nuit'); return false; } return true; };
     switch (a) {
       case 'ferme': return u.fermer(); case 'onglet': u.onglet[u.f] = k; this.son('tap'); return u.rendre(); case 'fin': return this.finMode(); case 'rien': return;
+      case 'connexion': this.compte?.connexion({ fin: (r) => { if (r.action === 'envoyer' || r.action === 'noter') u.dire('Bouclette est enregistrée sur ton compte.', 'livre', 4000); } }); return; case 'deconnexion': this.compte?.deconnexion(); return;
+      case 'dejaune': this.compte?.connexion({ force: true, fin: (r) => { const n = $('#scNote'); if (n && r.vide) n.textContent = 'Ce compte n’a pas encore de Bouclette. Celle-ci n’attend que toi !'; } }); return;
+      case 'conflit': return u.ouvrir('conflit'); case 'garder': u.fermer(); this.compte?.choisir(k); return;
       case 'carnet': case 'soigner': case 'jouer': case 'atelier': case 'missions': case 'reglages': return u.ouvrir(a);
       case 'jauge': { const T = { faim: ['Faim', S.faim < 40 ? 'Donne-lui du foin, la base de ses repas.' : 'Son ventre est content.'], soif: ['Soif', S.soif < 40 ? 'Touche le seau pour qu’elle boive.' : 'Bien hydratée.'], energie: ['Énergie', S.energie < 40 ? 'Éteins la lampe pour qu’elle dorme.' : 'En pleine forme.'], propre: ['Propreté', S.salete > 0.3 ? 'Brosse-la, ou offre-lui un bain.' : 'Elle brille.'], joie: ['Moral', S.joie < 50 ? 'Joue avec elle, caresse-la, change-lui les idées.' : 'Elle est heureuse.'], sante: ['Santé', S.maladie ? 'Elle est malade : examine-la.' : S.sante < 60 ? 'Nourris-la bien, elle se remet.' : 'Rien à signaler.'] }[k]; this.son('tap'); return u.dire(`${T[0]} ${Math.round(u.valeur(k))} %. ${T[1]}`); }
       case 'lieu': { const n = C.OUVRE[k] ?? 1; if (!M.nivOK(S, n)) { this.son('non'); return u.dire(`S’ouvre au niveau ${n}.`); } if (k === S.lieu) return; if (!eveil()) return; this.son('ouvre'); return this.allerLieu(k); }
@@ -284,7 +301,7 @@ class Jeu {
       case 'mission': { const q = S.missions.l[k]; if (q.fini || q.x < q.n) return; q.fini = true; S.grelots += q.g; this.gagner(7); this.son('piece'); if (S.missions.l.every((x) => x.fini) && !S.missions.bonus) { S.missions.bonus = true; S.grelots += 25; this.son('succes'); u.dire('Les trois missions : +25 grelots', 'grelot'); } u.maj(); return u.rendre(true); }
       case 'cadeau': { if (!this.cadeauDispo()) return; const t = Date.now(); S.cadeau = jour(t); const j = new Date(t), dn = j.getMonth() === 11 ? j.getDate() : 0, l = []; const g = 10 + Math.floor(Math.random() * 16); S.grelots += g; l.push([g + ' grelots', 'grelot']); if (dn >= 20 && dn <= 26 && !S.acc.noel) { S.acc.noel = 1; S.porte.tete = 'noel'; this.habiller(); l.push(['un bonnet de Noël', 'a_noel']); } else if (dn >= 20 && dn <= 26 && !S.deco.sapin) { S.deco.sapin = 1; S.place.coin = 'sapin'; this.monde.decorer(S.place); l.push(['un sapin décoré', 'd_sapin']); } else { const x = pick(Object.entries(C.NOURRITURE).filter(([, f]) => f.prix && M.nivOK(S, f.niv - 1))); S.inv[x[0]] = (S.inv[x[0]] ?? 0) + 2; l.push(['2 × ' + x[1].nom.toLowerCase(), x[0]]); } this.son('niveau'); u.fermer(); b.jouer('joie'); this.coeurs(8); this.sauver(); return u.dire(`Dans le paquet : ${l.map((x) => x[0]).join(' et ')} !`, l.at(-1)[1], 5000); }
       case 'regle': S.reglages[k] = !S.reglages[k]; A.regler(S.reglages); this.sauver(); return u.rendre(true); case 'libre': S.atelierLibre = !S.atelierLibre; u.maj(); return u.rendre(true); case 'copier': navigator.clipboard?.writeText($('#code').value).then(() => u.dire('Code copié.')).catch(() => { $('#code').select(); u.dire('Sélectionné : copie-le à la main.'); }); return;
-      case 'importer': try { const N = Sv.importer($('#code').value); this.S = N; this.charger(); u.fermer(); this.retour(true); u.dire('Partie chargée.'); } catch { this.son('non'); u.dire('Ce code n’est pas valide.'); } return; case 'effacer': if (!u.sur) { u.sur = true; return u.rendre(true); } u.sur = false; Sv.effacer(); this.S = M.nouvelle(); u.fermer(); this.charger(); $('#ui').hidden = true; return this.naissance();
+      case 'importer': try { const N = Sv.importer($('#code').value); this.S = N; this.charger(); u.fermer(); this.retour(true); u.dire('Partie chargée.'); } catch { this.son('non'); u.dire('Ce code n’est pas valide.'); } return; case 'effacer': if (!u.sur) { u.sur = true; return u.rendre(true); } u.sur = false; Sv.effacer(); this.compte?.recommence(); this.S = M.nouvelle(); u.fermer(); this.charger(); $('#ui').hidden = true; return this.naissance();
       case 'avancer': { S.vu = Date.now() - k * 3600e3; for (const p of S.jardin) if (p) p.eau = Math.max(p.eau, 0); const r = M.absence(S, Date.now()); this.croitre(); this.etat(); this.monde.ambiance(Date.now(), S); u.maj(); return u.dire(`${k} h plus tard…${r.malade && S.maladie ? ' elle a un souci de santé.' : ''}`); } case 'pousse': if (k === 'laine') { b.chaque((f, i) => f.S.setX(i, Math.max(f.S.getX(i), 0.95))); b.majToison(); } if (k === 'grelots') S.grelots += 200; if (k === 'plantes') { for (const i of ['carotte', 'betterave', 'oignon', 'guede', 'myrtille', 'thym']) S.inv[i] = (S.inv[i] ?? 0) + 10; } if (k === 'grandir') S.croissance = Math.min(1, S.croissance + 0.25); this.croitre(); u.maj(); return this.son('succes');
     }
   }
